@@ -1,0 +1,988 @@
+[
+  {
+    "id": "ember-road",
+    "version": 1,
+    "title": "The Ember Road",
+    "summary": "Read a ledger, reason about thresholds, and total the watch’s incoming supplies.",
+    "effect": "The North Beacon lights the road into the Ashen Reach.",
+    "prerequisite": null,
+    "cycles": [
+      {
+        "quest": "ember-ledger",
+        "reading": {
+          "title": "Values and variables",
+          "topic": "State and integer arithmetic",
+          "sections": [
+            {
+              "title": "Start with a value",
+              "text": "A literal writes a value directly. An integer such as `4` measures a count. A string such as `\"4\"` is text. Quotes distinguish the label from the number even when they look similar."
+            },
+            {
+              "title": "Read and update state",
+              "text": "A program’s state is the values it holds at a given moment. Python evaluates the right side of `=` before rebinding the name on the left. In `fuel = fuel + 2`, the right-hand fuel is the previous value."
+            },
+            {
+              "title": "Convert recorded input",
+              "text": "In a terminal, `input()` reads a line as text, even when someone types digits. The local exercises supply text as a function argument so they can run without interactive input. `int(\"4\")` yields the number 4, which can be added or subtracted."
+            }
+          ],
+          "run": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "Which expression produces the number 7?",
+                "choices": [
+                  "\"5\" + \"2\"",
+                  "int(\"5\") + 2",
+                  "\"5\" + 2"
+                ],
+                "answer": 1,
+                "feedback": "Convert the recorded text before doing arithmetic."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What does the program display?",
+                "choices": [
+                  "3",
+                  "5",
+                  "8"
+                ],
+                "answer": 2,
+                "feedback": "Read the old value 5, add 3 and store 8.",
+                "code": "fuel = 5\nfuel = fuel + 3\nprint(fuel)"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What value type does input() produce after someone types 12?",
+                "choices": [
+                  "Text",
+                  "Integer",
+                  "Boolean"
+                ],
+                "answer": 0,
+                "feedback": "Terminal input comes in as a string."
+              }
+            ],
+            [
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "Which expression produces an integer?",
+                "choices": [
+                  "\"8\"",
+                  "int(\"8\")",
+                  "\"8\" + \"1\""
+                ],
+                "answer": 1,
+                "feedback": "int converts text to an integer."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What is spare at the end?",
+                "choices": [
+                  "6",
+                  "2",
+                  "8"
+                ],
+                "answer": 1,
+                "feedback": "Subtract 4 from the previous value, 6.",
+                "code": "spare = 6\nspare = spare - 4"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What is traced when you write the current values of fuel and spare?",
+                "choices": [
+                  "The program’s current state",
+                  "The number of future iterations",
+                  "The Python version"
+                ],
+                "answer": 0,
+                "feedback": "State records values at a particular point in execution."
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "beacon-rules",
+        "reading": {
+          "title": "Conditions and thresholds",
+          "topic": "Boolean logic and branch priority",
+          "sections": [
+            {
+              "title": "Compare values",
+              "text": "A comparison evaluates to a Boolean, either `True` or `False`. Equality uses `==`. The boundary is included in `<=` and `>=`, and excluded in `<` and `>`."
+            },
+            {
+              "title": "Combine conditions",
+              "text": "`and` needs both parts to be true. `or` needs at least one. `not` reverses a Boolean. For example, `ice and not cleared` is true only when there is ice and nobody has cleared it."
+            },
+            {
+              "title": "Read the decision path",
+              "text": "An `if` executes its indented block when its condition is true. `else` can supply the other path. A `return` exits the function immediately. Write the higher-priority rule first when both rules might match."
+            }
+          ],
+          "run": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"\n\nprint(road_status(True, True))"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Is 4 < 4 true?",
+                "choices": [
+                  "Yes",
+                  "No"
+                ],
+                "answer": 1,
+                "feedback": "Strictly less excludes equality."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Which pair makes storm and not staffed true?",
+                "choices": [
+                  "True, True",
+                  "False, True",
+                  "True, False"
+                ],
+                "answer": 2,
+                "feedback": "A storm is active and the staffing flag is false."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "What does this function return at x = 0?",
+                "choices": [
+                  "\"closed\"",
+                  "\"guarded\"",
+                  "\"open\""
+                ],
+                "answer": 0,
+                "feedback": "The first return runs and ends the call.",
+                "code": "def route(x):\n    if x <= 0:\n        return \"closed\"\n    if x < 3:\n        return \"guarded\"\n    return \"open\""
+              }
+            ],
+            [
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Which expression accepts a charge of exactly 3?",
+                "choices": [
+                  "charge > 3",
+                  "charge < 3",
+                  "charge >= 3"
+                ],
+                "answer": 2,
+                "feedback": "Greater-or-equal includes the boundary."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "When is rain or snow false?",
+                "choices": [
+                  "Both are false",
+                  "Only snow is true",
+                  "Both are true"
+                ],
+                "answer": 0,
+                "feedback": "If either flag is true, or is true."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "What is returned for strength = 1?",
+                "choices": [
+                  "\"normal\"",
+                  "\"low\"",
+                  "Both strings"
+                ],
+                "answer": 1,
+                "feedback": "Returning from the matching block skips later code.",
+                "code": "if strength < 2:\n    return \"low\"\nreturn \"normal\""
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "supply-watch",
+        "reading": {
+          "title": "Loops and accumulators",
+          "topic": "Iteration and the running total",
+          "sections": [
+            {
+              "title": "Read a list in order",
+              "text": "A list stores values in order, such as `[2, 4, 1]`. A `for` loop binds the loop variable to each value in turn, then runs its indented body. An empty list causes zero iterations."
+            },
+            {
+              "title": "Name the property the loop preserves",
+              "text": "An accumulator holds a running result. An invariant is a statement that stays true between iterations. If the accumulator counts qualifying scores, it equals the number of qualifying scores already inspected."
+            },
+            {
+              "title": "Keep setup and the final result outside the loop",
+              "text": "Initialize a count before the first iteration. Inside the loop update it only when a value qualifies. Give the result back after the loop so every item gets a turn."
+            }
+          ],
+          "run": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "What is total after the second item?",
+                "choices": [
+                  "1",
+                  "4",
+                  "5"
+                ],
+                "answer": 2,
+                "feedback": "Start at 1, add 3 to get 4, then add 1 to get 5.",
+                "code": "total = 1\nfor item in [3, 1, 9]:\n    total += item"
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "How many times does the body run for []?",
+                "choices": [
+                  "0",
+                  "1",
+                  "It runs until return"
+                ],
+                "answer": 0,
+                "feedback": "An empty list contains no values to bind."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Where should you initialize a count that spans all iterations?",
+                "choices": [
+                  "Inside the condition",
+                  "Before the loop",
+                  "Immediately before returning"
+                ],
+                "answer": 1,
+                "feedback": "Initialize once before counting; inside the body would reset it repeatedly."
+              }
+            ],
+            [
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "What is count after the loop?",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "answer": 1,
+                "feedback": "Two scores reach the threshold, including the exact boundary.",
+                "code": "count = 0\nfor score in [5, 2, 6]:\n    if score >= 5:\n        count += 1"
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Which invariant describes counting valid records?",
+                "choices": [
+                  "The count equals the sum of record values.",
+                  "The count is always zero.",
+                  "The count equals the valid records examined so far."
+                ],
+                "answer": 2,
+                "feedback": "The accumulator represents a count of processed records."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Why place an unconditional return after the loop?",
+                "choices": [
+                  "Returning inside can stop after the first item.",
+                  "A loop cannot read a return value.",
+                  "Returning after the loop makes an empty list invalid."
+                ],
+                "answer": 0,
+                "feedback": "An early return would leave later values unprocessed."
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 3,
+      "variants": [
+        [
+          {
+            "reference": "ember-ledger",
+            "topic": "State and integer arithmetic",
+            "prompt": "What does the program print?",
+            "choices": [
+              "53",
+              "8",
+              "5"
+            ],
+            "answer": 1,
+            "feedback": "The integer conversion makes addition numeric.",
+            "code": "fuel = int(\"5\")\nfuel = fuel + 3\nprint(fuel)"
+          },
+          {
+            "reference": "beacon-rules",
+            "topic": "Boolean logic and branch priority",
+            "prompt": "Which test includes 6 and excludes 7?",
+            "choices": [
+              "x < 6",
+              "x >= 6",
+              "x <= 6"
+            ],
+            "answer": 2,
+            "feedback": "The inclusive upper bound admits exactly 6."
+          },
+          {
+            "reference": "supply-watch",
+            "topic": "Iteration and the running total",
+            "prompt": "What is total after checking the empty list?",
+            "choices": [
+              "0",
+              "2",
+              "None"
+            ],
+            "answer": 1,
+            "feedback": "The loop never runs, so the initial total is unchanged.",
+            "code": "total = 2\nfor amount in []:\n    total += amount"
+          },
+          {
+            "reference": "supply-watch",
+            "topic": "Iteration and the running total",
+            "prompt": "Which line creates the bug in a count of positive values?",
+            "choices": [
+              "Line 1",
+              "Line 2",
+              "Line 3"
+            ],
+            "answer": 2,
+            "feedback": "Initializing in the loop erases the accumulated count.",
+            "code": "1  count = 0\n2  for value in values:\n3      count = 0\n4      if value > 0:\n5          count += 1"
+          }
+        ],
+        [
+          {
+            "reference": "ember-ledger",
+            "topic": "State and integer arithmetic",
+            "prompt": "What is stock now?",
+            "choices": [
+              "\"8\"",
+              "6",
+              "10"
+            ],
+            "answer": 1,
+            "feedback": "The string is converted before subtraction.",
+            "code": "stock = int(\"8\")\nstock = stock - 2"
+          },
+          {
+            "reference": "beacon-rules",
+            "topic": "Boolean logic and branch priority",
+            "prompt": "Which values make wind < 5 and staffed true?",
+            "choices": [
+              "wind 5, staffed True",
+              "wind 3, staffed False",
+              "wind 4, staffed True"
+            ],
+            "answer": 2,
+            "feedback": "Both parts must be true; 5 does not satisfy a strict upper bound."
+          },
+          {
+            "reference": "supply-watch",
+            "topic": "Iteration and the running total",
+            "prompt": "How many values are counted by the strict comparison?",
+            "choices": [
+              "1",
+              "2",
+              "3"
+            ],
+            "answer": 0,
+            "feedback": "Only 2 is strictly above 1.",
+            "code": "count = 0\nfor x in [0, 1, 2]:\n    if x > 1:\n        count += 1"
+          },
+          {
+            "reference": "beacon-rules",
+            "topic": "Boolean logic and branch priority",
+            "prompt": "For x = 0, which branch should be moved first so the function returns \"empty\"?",
+            "choices": [
+              "The x < 5 check",
+              "The x == 0 check",
+              "The final return"
+            ],
+            "answer": 1,
+            "feedback": "The more specific zero rule must run before the overlapping low rule.",
+            "code": "if x < 5:\n    return \"low\"\nif x == 0:\n    return \"empty\"\nreturn \"ok\""
+          }
+        ]
+      ]
+    },
+    "mission": "beacon-commission"
+  },
+  {
+    "id": "ashen-reach",
+    "version": 1,
+    "title": "The Ashen Reach",
+    "summary": "Load a courier’s skiff and dispatch a rescue manifest with a medical reserve.",
+    "effect": "Blackglass Bridge opens to the signal crews.",
+    "prerequisite": "ember-road",
+    "cycles": [
+      {
+        "quest": "skyport-courier",
+        "reading": {
+          "title": "Validation and changing state",
+          "topic": "Loop control and state invariants",
+          "sections": [
+            {
+              "title": "Inspect a candidate before changing state",
+              "text": "Choose the rule that makes a candidate valid before updating any variables. For cargo, a valid weight is strictly positive. The capacity rule is separate: the candidate fits when `used + weight <= capacity`. Equality means an exact fit."
+            },
+            {
+              "title": "Know which action continues the route",
+              "text": "`continue` skips the rest of the current iteration and checks the next item. `break` ends the loop. Choose based on whether a rejection affects only this item or prevents all further work."
+            },
+            {
+              "title": "Trace the invariant",
+              "text": "Track accepted items and their total together. Before and after each iteration, the total equals the sum of the accepted items. A rejection leaves both unchanged. If a reserve must stay free, shorten the available capacity before checking candidates. A list grows in order with `append()`."
+            }
+          ],
+          "run": "total = 0\nfor value in [2, -1, 3]:\n    if value <= 0:\n        continue\n    total += value\nprint(total)"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Remaining space is 2. Which weight fits exactly?",
+                "choices": [
+                  "0",
+                  "2",
+                  "3"
+                ],
+                "answer": 1,
+                "feedback": "Positive weight 2 uses all remaining space."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Which keyword checks the next parcel after a rejection?",
+                "choices": [
+                  "break",
+                  "return",
+                  "continue"
+                ],
+                "answer": 2,
+                "feedback": "continue ends just the current iteration."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "A rejected parcel has weight 8. Used space was 3. What is used space now?",
+                "choices": [
+                  "3",
+                  "8",
+                  "11"
+                ],
+                "answer": 0,
+                "feedback": "A rejection leaves the accumulator unchanged."
+              }
+            ],
+            [
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Capacity is 9 and reserve is 2. What capacity is available for cargo?",
+                "choices": [
+                  "9",
+                  "7",
+                  "11"
+                ],
+                "answer": 1,
+                "feedback": "Subtract the reserve from total capacity."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Which keyword ends the loading loop when the hatch is blocked?",
+                "choices": [
+                  "break",
+                  "continue",
+                  "append"
+                ],
+                "answer": 0,
+                "feedback": "break stops the loop immediately."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Starting at total 0, what is printed?",
+                "choices": [
+                  "0",
+                  "4",
+                  "2"
+                ],
+                "answer": 2,
+                "feedback": "The invalid value is skipped. The positive value contributes 2.",
+                "code": "total = 0\nfor weight in [-4, 2]:\n    if weight <= 0:\n        continue\n    total += weight\nprint(total)"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 3,
+      "variants": [
+        [
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "What is remaining after the second iteration?",
+            "choices": [
+              "1",
+              "3",
+              "-3"
+            ],
+            "answer": 1,
+            "feedback": "The first candidate consumes 2; 6 does not fit and leaves remaining unchanged.",
+            "code": "remaining = 5\nfor weight in [2, 6, 1]:\n    if weight > remaining:\n        continue\n    remaining -= weight"
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "A loader rejects a parcel that exactly fills the available room. Which guard could cause this bug?",
+            "choices": [
+              "weight > remaining",
+              "weight <= 0",
+              "weight >= remaining"
+            ],
+            "answer": 2,
+            "feedback": "Using >= rejects the exact fit."
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "Why is used changed only after acceptance?",
+            "choices": [
+              "Used equals the sum of accepted weights.",
+              "Used should count rejected parcels.",
+              "No candidates are accepted after a rejection."
+            ],
+            "answer": 0,
+            "feedback": "The statement stays true even when a candidate is rejected."
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "What is printed?",
+            "choices": [
+              "3",
+              "7",
+              "1"
+            ],
+            "answer": 2,
+            "feedback": "After the first accepted item, break exits on the value 9.",
+            "code": "count = 0\nfor item in [3, 9, 1]:\n    if item > 5:\n        break\n    count += 1\nprint(count)"
+          }
+        ],
+        [
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "What does the program print?",
+            "choices": [
+              "6",
+              "2",
+              "4"
+            ],
+            "answer": 2,
+            "feedback": "The oversized item is skipped. The accepted values sum to 4.",
+            "code": "used = 0\nfor weight in [3, 8, 1]:\n    if used + weight > 5:\n        continue\n    used += weight\nprint(used)"
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "Which decision protects a reserve of 3 on a skiff with capacity 8 and used cargo 4?",
+            "choices": [
+              "Accept a candidate of weight 2",
+              "Accept a candidate of weight 1",
+              "Use 8 as the remaining cargo space"
+            ],
+            "answer": 1,
+            "feedback": "Only one cargo unit is free after accounting for reserve and accepted load."
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "Which input distinguishes skipping an oversized parcel from stopping at it?",
+            "choices": [
+              "[9, 1] with room for 5",
+              "[1] with room for 5",
+              "[] with room for 0"
+            ],
+            "answer": 0,
+            "feedback": "Only skipping considers the smaller parcel after the oversized one."
+          },
+          {
+            "reference": "skyport-courier",
+            "topic": "Loop control and state invariants",
+            "prompt": "A branch appends an accepted weight but leaves used unchanged. What may go wrong on a later iteration?",
+            "choices": [
+              "A valid item always becomes negative.",
+              "Iteration changes the order of incoming weights.",
+              "The loader may accept more than capacity allows."
+            ],
+            "answer": 2,
+            "feedback": "The loader treats occupied capacity as available."
+          }
+        ]
+      ]
+    },
+    "mission": "courier-dispatch"
+  },
+  {
+    "id": "signal-ridge",
+    "version": 1,
+    "title": "Signal Ridge",
+    "summary": "Unify the weather rule and search the records that drive the dawn relay.",
+    "effect": "The dawn relay broadcasts verified reports.",
+    "prerequisite": "ashen-reach",
+    "cycles": [
+      {
+        "quest": "signal-functions",
+        "reading": {
+          "title": "Functions and return values",
+          "topic": "Decomposition and local state",
+          "sections": [
+            {
+              "title": "Give a calculation a name",
+              "text": "A `def` defines a function; writing its name with parentheses calls it. Parameters receive a call’s inputs. The returned value belongs to the caller, which can store or test it. Printing a value displays it and does not return it."
+            },
+            {
+              "title": "Use the scope of a call",
+              "text": "Parameters and names created inside a function are local to that call unless explicitly shared. A helper can answer a question about one item while its caller owns the running count."
+            },
+            {
+              "title": "Separate one rule from repetition",
+              "text": "If every watch post uses the same decision rule, put it in one helper. Pass each observation to that helper inside the loop. When the rule changes, only the helper needs to change."
+            }
+          ],
+          "run": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count\n\nprint(count_warm([11, 12, 13]))"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "What does the function return for level(2)?",
+                "choices": [
+                  "3",
+                  "2",
+                  "None"
+                ],
+                "answer": 0,
+                "feedback": "The return hands level(2) the value 3.",
+                "code": "def level(value):\n    return value + 1"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Who should own the running total when a helper decides if one observation qualifies?",
+                "choices": [
+                  "The caller",
+                  "The helper",
+                  "Every observer"
+                ],
+                "answer": 0,
+                "feedback": "The caller sees all observations and owns the total."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "What can you do with a returned Boolean?",
+                "choices": [
+                  "Only print it",
+                  "Use it in an if statement",
+                  "Use it as a line number only"
+                ],
+                "answer": 1,
+                "feedback": "Return values can be used like other values."
+              }
+            ],
+            [
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Which statement runs the function named verify?",
+                "choices": [
+                  "def verify(flag):",
+                  "verify(True)",
+                  "return True"
+                ],
+                "answer": 1,
+                "feedback": "A call includes parentheses and supplies an argument."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "A helper only prints a number and has no return statement. What does the caller receive?",
+                "choices": [
+                  "The printed number",
+                  "An empty string",
+                  "None"
+                ],
+                "answer": 2,
+                "feedback": "Printing and returning are different operations."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Where should a shared threshold rule live?",
+                "choices": [
+                  "In one reusable helper",
+                  "Copied into each call",
+                  "Only in the test output"
+                ],
+                "answer": 0,
+                "feedback": "A helper gives the rule one definition."
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "storehouse-records",
+        "reading": {
+          "title": "Lists and dictionary records",
+          "topic": "Key lookup, memory, and linear search",
+          "sections": [
+            {
+              "title": "Store many records in a list",
+              "text": "Use a list when order matters. Its first index is zero. Use a dictionary for a single record with named fields, such as `{\"name\": \"East\", \"charge\": 4}`."
+            },
+            {
+              "title": "Choose how to look up a field",
+              "text": "Use `record[\"name\"]` for a required key. Use `record.get(\"charge\", 0)` for an optional key: the default is used only when the key is absent, never to replace an existing zero or False."
+            },
+            {
+              "title": "Count work and stored results",
+              "text": "A linear scan inspects each item once at most. If there are n records, it makes up to n inspections. Returning at the first match can save work. Collecting every match uses space for as many entries as match, while a single-match search needs just one answer."
+            }
+          ],
+          "run": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))"
+        },
+        "quiz": {
+          "minimum": 2,
+          "variants": [
+            [
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "What does record.get(\"ready\", True) return for {\"ready\": False}?",
+                "choices": [
+                  "True",
+                  "False",
+                  "None"
+                ],
+                "answer": 1,
+                "feedback": "The key exists, so its stored value is used."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "A linear scan finds no match among 8 records. How many are inspected?",
+                "choices": [
+                  "1",
+                  "4",
+                  "8"
+                ],
+                "answer": 2,
+                "feedback": "Without a match the search must inspect all 8."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "Which list index selects the first entry?",
+                "choices": [
+                  "0",
+                  "1",
+                  "-1"
+                ],
+                "answer": 0,
+                "feedback": "The first entry uses index zero."
+              }
+            ],
+            [
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "Which expression supplies zero if \"charge\" is missing?",
+                "choices": [
+                  "record[\"charge\"]",
+                  "record.get(\"charge\", 0)",
+                  "record[0]"
+                ],
+                "answer": 1,
+                "feedback": "get allows a default."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "A search stops as soon as the first entry matches. How many records were inspected?",
+                "choices": [
+                  "0",
+                  "1",
+                  "All records"
+                ],
+                "answer": 1,
+                "feedback": "A match on the first inspection ends the search."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "What grows if you append a name for every match?",
+                "choices": [
+                  "The input records",
+                  "The size of the result list",
+                  "The number of fields per record"
+                ],
+                "answer": 1,
+                "feedback": "Each append adds one entry to the output list."
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 3,
+      "variants": [
+        [
+          {
+            "reference": "signal-functions",
+            "topic": "Decomposition and local state",
+            "prompt": "What does call(2) return?",
+            "choices": [
+              "5",
+              "3",
+              "None"
+            ],
+            "answer": 0,
+            "feedback": "The inner call returns 3, then the outer function adds 2.",
+            "code": "def bump(n):\n    return n + 1\n\ndef call(n):\n    return bump(n) + 2"
+          },
+          {
+            "reference": "storehouse-records",
+            "topic": "Key lookup, memory, and linear search",
+            "prompt": "Which statement retrieves False when verified is missing?",
+            "choices": [
+              "record[\"verified\"]",
+              "record.get(\"verified\", False)",
+              "record.get(False, \"verified\")"
+            ],
+            "answer": 1,
+            "feedback": "The second argument supplies a missing-key fallback."
+          },
+          {
+            "reference": "storehouse-records",
+            "topic": "Key lookup, memory, and linear search",
+            "prompt": "The selected name is last among 12 entries. How many does a first-match linear scan inspect?",
+            "choices": [
+              "1",
+              "6",
+              "12"
+            ],
+            "answer": 2,
+            "feedback": "Every preceding entry must be checked before reaching the match."
+          },
+          {
+            "reference": "signal-functions",
+            "topic": "Decomposition and local state",
+            "prompt": "Which expression is the bug if check should return the Boolean it computes?",
+            "choices": [
+              "return score >= 3",
+              "print(score >= 3) with no return",
+              "check(score) in a caller"
+            ],
+            "answer": 1,
+            "feedback": "Printing is output. The caller needs a returned Boolean."
+          }
+        ],
+        [
+          {
+            "reference": "signal-functions",
+            "topic": "Decomposition and local state",
+            "prompt": "What does twice(3) return?",
+            "choices": [
+              "5",
+              "8",
+              "6"
+            ],
+            "answer": 2,
+            "feedback": "The two calls to add_one turn 3 into 5. Adding one more yields 6.",
+            "code": "def add_one(n):\n    return n + 1\n\ndef twice(n):\n    return add_one(add_one(n)) + 1"
+          },
+          {
+            "reference": "storehouse-records",
+            "topic": "Key lookup, memory, and linear search",
+            "prompt": "What does charge.get(\"level\", 4) return?",
+            "choices": [
+              "0",
+              "4",
+              "None"
+            ],
+            "answer": 0,
+            "feedback": "An existing zero is a valid stored value.",
+            "code": "charge = {\"level\": 0}"
+          },
+          {
+            "reference": "storehouse-records",
+            "topic": "Key lookup, memory, and linear search",
+            "prompt": "A list scan collects six matches out of ten records. How many entries are stored in the output?",
+            "choices": [
+              "10",
+              "6",
+              "1"
+            ],
+            "answer": 1,
+            "feedback": "The list stores one entry per match."
+          },
+          {
+            "reference": "signal-functions",
+            "topic": "Decomposition and local state",
+            "prompt": "Why pass amount into a helper as a parameter?",
+            "choices": [
+              "The helper can work with each call’s own value.",
+              "It forces all calls to share one local value.",
+              "The caller can never see a return value."
+            ],
+            "answer": 0,
+            "feedback": "Parameters carry inputs into an individual call."
+          }
+        ]
+      ]
+    },
+    "mission": "relay-at-dawn",
+    "review": "storehouse-delve"
+  }
+]

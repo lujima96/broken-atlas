@@ -1,36 +1,44 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Circle, Code2, Compass, Flame,
-  Gem, Map, MapPin, Menu, Mountain, Settings2, Shield, Sparkles,
-} from 'lucide-react'
-import { beginnerQuest, founderQuest, getQuest, quests, type Quest } from './content'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { BookOpen, Check, ChevronRight, ClipboardList, Code2, Compass, FileText, Flame, Gem, LockKeyhole, Map, MapPin, Menu, Mountain, Settings2, Shield, Sparkles } from 'lucide-react'
+import { beginnerQuest, chapters, founderQuest, quests, type CodingQuest, type Quest } from './content'
+import { abandonTest, assessmentKey, buildCampaign, chapterKey, recordAssessment, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, type ChapterPath, type Step, type StepKind } from './campaign'
+import { AssessmentPage, ChapterReferences, ReadingPage } from './ChapterLearning'
 import { Delve, WorldEffect } from './Learning'
-import { loadProgress, recordKey, saveProgress, saveRecovery, type Progress, type QuestRecord, type Track } from './progress'
+import { loadProgress, recordKey, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
 import { Dialog } from './Dialog'
 
 const QuestWorkspace = lazy(() => import('./QuestWorkspace').then(module => ({ default: module.QuestWorkspace })))
-
-type View = 'quest' | 'map' | 'ledger'
-type SaveState = 'saved' | 'saving' | 'unavailable'
-
 const blankRecord: QuestRecord = {}
+const optional = (step: Step) => step.kind === 'mission-variant' || step.kind === 'review'
 
-const lessonGroups = [
-  { title: 'Core lessons', quests: quests.filter(quest => quest.kind === 'quest') },
-  { title: 'Challenges', quests: quests.filter(quest => quest.kind !== 'quest') },
-]
-
-export function accessible(quest: Quest, progress: Progress) {
-  if (progress.records[recordKey(quest)]?.completedAt) return true
-  if (progress.track === 'founder' && quest.id === founderQuest) return true
-  return quest.prerequisites.every(id => {
-    const prerequisite = getQuest(id)
-    return prerequisite && progress.records[recordKey(prerequisite)]?.completedAt
-  })
-}
+type View = 'chapter' | 'map' | 'ledger'
+type SaveState = 'saved' | 'saving' | 'unavailable'
 
 function CompassMark() {
   return <span className="compass-mark" aria-hidden="true"><Compass size={23} strokeWidth={1.35} /></span>
+}
+
+function StepIcon({ step }: { step: Step }) {
+  const Icon = step.state === 'passed' ? Check : step.state === 'locked' ? LockKeyhole :
+    step.kind === 'reading' ? BookOpen : step.kind === 'quiz' ? ClipboardList : step.kind === 'test' ? Shield : step.kind === 'review' ? Gem : Code2
+  return <Icon size={15} aria-hidden="true" />
+}
+
+function PathSteps({ path, active, open, rail = false }: {
+  path: ChapterPath; active: string; open: (id: string) => void; rail?: boolean
+}) {
+  return <ol className={rail ? 'rail-steps' : 'chapter-steps'} aria-label={`${path.chapter.title} steps`}>
+    {path.steps.map(step => <li key={step.id}>
+      <button className={`path-step ${step.state}`} disabled={step.state === 'locked'} onClick={() => open(step.id)}
+        aria-current={active === step.id ? 'step' : undefined} title={step.reason}>
+        <span className="path-marker"><StepIcon step={step} /></span>
+        <span className="path-step-text"><strong>{step.title}</strong>
+          <span>{step.title === stepLabels[step.kind] ? '' : `${stepLabels[step.kind]} · `}{stateLabels[step.state]}</span>
+          {step.reason && !rail && <span className="lock-reason">{step.reason}</span>}
+        </span>
+      </button>
+    </li>)}
+  </ol>
 }
 
 export function App() {
@@ -38,8 +46,9 @@ export function App() {
   const current = useRef<Progress | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const [saved, setSaved] = useState<SaveState>('saved')
-  const [view, setView] = useState<View>('quest')
+  const [view, setView] = useState<View>('chapter')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [referencesOpen, setReferencesOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
@@ -47,7 +56,9 @@ export function App() {
     void loadProgress().then(value => {
       if (!mounted) return
       const start = new URLSearchParams(window.location.search).get('start')
-      if (start === 'beginner' && !Object.keys(value.records).length) value = { ...value, active: beginnerQuest, track: 'beginner' }
+      if (start === 'beginner' && !Object.keys(value.records).length && !Object.keys(value.readings).length && !Object.keys(value.assessments).length) {
+        value = { ...value, active: stepId('reading', beginnerQuest), track: 'beginner' }
+      }
       current.current = value
       setProgress(value)
     })
@@ -56,13 +67,22 @@ export function App() {
       saveRecovery(current.current)
       void saveProgress(current.current).catch(() => {})
     }
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (current.current?.activeTest) {
+        const ended = abandonTest(current.current)
+        current.current = ended
+        window.clearTimeout(timer.current)
+        if (event.persisted) setProgress(ended)
+      }
+      flush()
+    }
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush() }
-    window.addEventListener('pagehide', flush)
+    window.addEventListener('pagehide', onPageHide)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       mounted = false
       window.clearTimeout(timer.current)
-      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
@@ -70,6 +90,7 @@ export function App() {
   const update = useCallback((change: (value: Progress) => Progress, redraw = true) => {
     if (!current.current) return
     const next = change(current.current)
+    if (next === current.current) return
     current.current = next
     if (redraw) setProgress(next)
     setSaved('saving')
@@ -90,39 +111,134 @@ export function App() {
 
   if (!progress) return <div className="loading-shell" role="status"><CompassMark /> Opening the Atlas…</div>
 
-  const quest = getQuest(progress.active) ?? quests[0]
-  const record = progress.records[recordKey(quest)] ?? blankRecord
+  const paths = buildCampaign(chapters, quests, progress, founderQuest)
+  const active = resolveStep(paths, progress.active, progress.track === 'founder')
+  const path = paths.find(item => item.steps.includes(active))!
+  const { chapter } = path
+  const remainingSteps = path.steps.slice(path.steps.indexOf(active) + 1)
+  const next = remainingSteps.find(item => !optional(item)) ?? paths[paths.indexOf(path) + 1]?.steps[0]
   const { settings } = progress
-  const finished = quests.filter(item => progress.records[recordKey(item)]?.completedAt)
+  const quest = active.quest
+  const record = quest ? progress.records[recordKey(quest)] ?? blankRecord : blankRecord
+  const key = assessmentKey(chapter, active)
+  const noteKey = chapterKey(chapter)
+  const reading = progress.readings[key]
+  const assessment = active.kind === 'test' ? chapter.test : active.cycle?.quiz
+  const assessmentRecord = progress.assessments[key]
+  const activeTest = progress.activeTest?.key === key ? progress.activeTest : undefined
+  const restored = paths.filter(item => item.restored)
   const independent = quests.filter(item => progress.records[recordKey(item)]?.independentAt)
-  const selectedIndex = quests.findIndex(item => item.id === quest.id)
-  const next = quests[selectedIndex + 1]
-  const previous = quests[selectedIndex - 1]
+  const theme = { 'data-contrast': settings.contrast, 'data-reduced-motion': settings.reducedMotion, style: { '--editor-size': `${settings.fontSize}px` } as CSSProperties }
 
-  function openQuest(item: Quest) {
-    if (!current.current || !accessible(item, current.current)) return
-    update(value => ({ ...value, active: item.id }))
-    setView('quest')
+  function showChapter(kind?: StepKind) {
+    setView('chapter')
     setSidebarOpen(false)
+    setReferencesOpen(false)
+    if (kind !== 'reading') window.scrollTo(0, 0)
+    window.requestAnimationFrame(() => document.getElementById('quest-title')?.focus({ preventScroll: true }))
+  }
+
+  function select(id: string) {
+    const step = paths.flatMap(path => path.steps).find(item => item.id === id)
+    if (!step || step.state === 'locked' || current.current?.activeTest) return
+    update(value => ({ ...value, active: id }))
+    showChapter(step.kind)
+  }
+
+  function openView(target: View) {
+    if (current.current?.activeTest) return
+    setView(target)
+    setSidebarOpen(false)
+    window.scrollTo(0, 0)
   }
 
   function openTrack(track: Track) {
-    update(value => ({ ...value, active: track === 'founder' ? founderQuest : beginnerQuest, track }))
-    setView('quest')
-    setSidebarOpen(false)
+    if (current.current?.activeTest) return
+    const id = stepId('reading', track === 'founder' ? founderQuest : beginnerQuest)
+    update(value => ({ ...value, active: id, track }))
+    showChapter('reading')
   }
 
-  return <div className="app" data-contrast={settings.contrast} data-reduced-motion={settings.reducedMotion} style={{ '--editor-size': `${settings.fontSize}px` } as React.CSSProperties}>
-    <a className="skip-link" href="#main">Skip to quest content</a>
+  function openReading(id: string) {
+    select(stepId('reading', id))
+  }
+
+  function finishReading() {
+    if (active.kind !== 'reading' || !quest || current.current?.activeTest) return
+    update(value => ({
+      ...value, active: stepId('quiz', quest.id),
+      readings: { ...value.readings, [key]: { position: value.readings[key]?.position ?? 0, finished: true } },
+    }))
+    showChapter()
+  }
+
+  function saveDraft(draft: AssessmentDraft) {
+    if (active.kind !== 'quiz') return
+    update(value => value.activeTest ? value : ({
+      ...value, assessments: { ...value.assessments, [key]: { ...(value.assessments[key] ?? { attempts: [] }), draft } },
+    }), false)
+  }
+
+  function startTest() {
+    if (active.kind !== 'test' || active.state === 'passed') return
+    update(value => {
+      if (value.activeTest) return value
+      const variant = (value.assessments[key]?.nextVariant ?? 0) % chapter.test.variants.length
+      const next = { ...value, active: active.id, activeTest: { key, variant } }
+      saveRecovery(next)
+      return next
+    })
+    setSettingsOpen(false)
+    setReferencesOpen(false)
+    window.scrollTo(0, 0)
+  }
+
+  function endTest() {
+    const firstReading = path.steps[0]
+    update(value => ({ ...abandonTest(value), active: firstReading.id }))
+    showChapter('reading')
+  }
+
+  function submitAssessment(draft: AssessmentDraft) {
+    if (!assessment || (active.kind !== 'quiz' && active.kind !== 'test')) return
+    const score = scoreAssessment(assessment, draft.variant, draft.answers)
+    if (score === null) return
+    update(value => {
+      if (active.kind === 'test' && (value.activeTest?.key !== key || value.activeTest.variant !== draft.variant)) return value
+      if (active.kind === 'quiz' && value.activeTest) return value
+      return recordAssessment({ ...value, activeTest: undefined }, key, {
+        ...draft, at: Date.now(), score, result: score >= assessment.minimum ? 'passed' : 'failed',
+      })
+    })
+    window.scrollTo(0, 0)
+  }
+
+  if (activeTest) return <div className="app test-shell" {...theme}>
+    <header className="test-topbar"><div className="brand"><CompassMark /><span>The Broken Atlas</span></div><span><Shield size={16} /> Closed-book test</span></header>
+    <main className="test-main" id="main">
+      <p className="micro">{chapter.title}</p>
+      <h1>Chapter test</h1>
+      <AssessmentPage key={`${key}-active-${activeTest.variant}`} assessment={chapter.test} record={assessmentRecord} active={activeTest}
+        closed onSubmit={submitAssessment} onExit={endTest} />
+    </main>
+  </div>
+
+  const phase = active.kind === 'transfer' || active.kind === 'mission-variant' ? 'transfer' : 'practice'
+  const mission = active.kind === 'mission' || active.kind === 'mission-variant'
+  const stepTitle = active.kind === 'reading' && quest && path.checkpoint ? quest.title : active.title
+  const stepSummary = active.kind === 'reading' ? active.cycle!.reading.topic : quest?.competency ?? chapter.summary
+
+  return <div className="app" {...theme}>
+    <a className="skip-link" href="#main">Skip to chapter content</a>
     <header className="topbar">
       <div className="top-brand">
         <button className="icon-button mobile-menu" aria-expanded={sidebarOpen} aria-label="Toggle campaign navigation" onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={21} /></button>
-        <button className="brand" onClick={() => setView('quest')} aria-label="The Broken Atlas, quest workspace"><CompassMark /><span>The Broken Atlas</span></button>
+        <button className="brand" onClick={() => openView('chapter')} aria-label="The Broken Atlas, chapter path"><CompassMark /><span>The Broken Atlas</span></button>
       </div>
       <nav className="top-nav" aria-label="Main">
-        <button className={view === 'quest' ? 'current' : ''} aria-current={view === 'quest' ? 'page' : undefined} onClick={() => setView('quest')}><Code2 size={16} /><span>Quest workspace</span></button>
-        <button className={view === 'map' ? 'current' : ''} aria-current={view === 'map' ? 'page' : undefined} onClick={() => setView('map')}><Map size={16} /><span>World map</span></button>
-        <button className={view === 'ledger' ? 'current' : ''} aria-current={view === 'ledger' ? 'page' : undefined} onClick={() => setView('ledger')}><BookOpen size={16} /><span>Guild ledger</span></button>
+        <button className={view === 'chapter' ? 'current' : ''} aria-current={view === 'chapter' ? 'page' : undefined} onClick={() => openView('chapter')}><BookOpen size={16} /><span>Chapter path</span></button>
+        <button className={view === 'map' ? 'current' : ''} aria-current={view === 'map' ? 'page' : undefined} onClick={() => openView('map')}><Map size={16} /><span>World map</span></button>
+        <button className={view === 'ledger' ? 'current' : ''} aria-current={view === 'ledger' ? 'page' : undefined} onClick={() => openView('ledger')}><Sparkles size={16} /><span>Guild ledger</span></button>
       </nav>
       <div className="top-actions">
         <div className={'save-status ' + saved} aria-live="polite"><span />{saved === 'saved' ? 'Saved locally' : saved === 'saving' ? 'Saving…' : 'Save unavailable'}</div>
@@ -132,28 +248,16 @@ export function App() {
 
     <aside className={'campaign ' + (sidebarOpen ? 'sidebar-open' : '')} aria-label="Campaign">
       <div className="rail-top">
-        <div className="micro rail-kicker">Campaign</div>
-        <button className="region-nav" onClick={() => { setView('map'); setSidebarOpen(false) }}><span className="region-icon"><Mountain size={20} /></span><span><strong>The Ashen Reach</strong><small>Python Foundations</small></span><ChevronDown size={13} className="region-chevron" /></button>
+        <div className="micro rail-kicker">Python Foundations</div>
+        <button className="region-nav" onClick={() => openView('map')}><span className="region-icon"><Mountain size={20} /></span><span><strong>{chapter.title}</strong><small>{path.restored ? 'Chapter restored' : 'Chapter route'}</small></span><ChevronRight size={13} className="region-chevron" /></button>
       </div>
-      <nav className="lesson-nav" aria-label="Region quests">
-        {lessonGroups.map(group => <div className="lesson-group" key={group.title}>
-          <p className="micro">{group.title}</p>
-          {group.quests.map(item => {
-            const done = progress.records[recordKey(item)]?.completedAt
-            const active = item.id === quest.id && view === 'quest'
-            const unlocked = accessible(item, progress)
-            return <button key={item.id} className={['lesson-link', active ? 'active' : '', done ? 'done' : ''].join(' ')}
-              onClick={() => openQuest(item)} disabled={!unlocked} aria-current={active ? 'page' : undefined}>
-              <span className="lesson-number">{done ? <Check size={13} /> : item.kind === 'delve' ? <Gem size={13} /> : item.kind === 'boss' ? <Shield size={13} /> : item.number}</span>
-              <span>{item.title}</span>{active && <ChevronRight className="active-chevron" size={15} />}
-            </button>
-          })}
-        </div>)}
+      <nav className="lesson-nav" aria-label="Chapter steps">
+        <PathSteps path={path} active={view === 'chapter' ? active.id : ''} open={select} rail />
       </nav>
       <div className="rail-bottom">
         <div className="region-progress">
-          <div><span>Region restored</span><strong>{finished.length} / {quests.length}</strong></div>
-          <div className="region-progress-track" aria-hidden="true"><span style={{ width: `${finished.length / quests.length * 100}%` }} /></div>
+          <div><span>Regions restored</span><strong>{restored.length} / {paths.length}</strong></div>
+          <div className="region-progress-track" aria-hidden="true"><span style={{ width: `${restored.length / paths.length * 100}%` }} /></div>
         </div>
         <button className="beginner-link" onClick={() => openTrack(progress.track === 'founder' ? 'beginner' : 'founder')}>
           {progress.track === 'founder' ? <BookOpen size={14} /> : <Compass size={14} />}
@@ -164,57 +268,70 @@ export function App() {
     {sidebarOpen && <button className="sidebar-scrim" aria-label="Close campaign navigation" onClick={() => setSidebarOpen(false)} />}
 
     <main className="main" id="main">
-      {view === 'quest' && <>
-        <div className="breadcrumbs"><button onClick={() => setView('map')}><MapPin size={14} /> The Ashen Reach</button><ChevronRight size={13} /><span>{quest.kind === 'delve' ? 'Delve' : quest.kind === 'boss' ? 'Region boss' : `Lesson ${quest.number}`}</span></div>
-        <section className={'hero ' + (record.completedAt ? 'hero-restored' : '')} aria-labelledby="quest-title">
+      {view === 'chapter' && <>
+        <div className="breadcrumbs"><button onClick={() => openView('map')}><MapPin size={14} /> {chapter.title}</button><ChevronRight size={13} /><span>{stepLabels[active.kind]}</span><ChevronRight size={13} /><span className={active.state === 'passed' ? 'success' : ''}>{stateLabels[active.state]}</span></div>
+        <section className={'hero ' + (path.restored ? 'hero-restored' : '')} aria-labelledby="quest-title">
           <div className="hero-content">
-            <div className="hero-kicker micro"><span className="gold-diamond" /> {quest.kind === 'quest' ? 'Python Foundations' : quest.kind === 'delve' ? 'Replayable delve' : 'Integrated challenge'}</div>
-            <h1 id="quest-title">{quest.title}</h1>
-            <p>{quest.competency}<span className="hero-divider" />{quest.effort} min</p>
+            <div className="hero-kicker micro"><span className="gold-diamond" /> {quest?.number === '04.b' && !mission ? (path.checkpoint ? 'Founder checkpoint · Lesson 04.b' : 'Lesson 04.b') : stepLabels[active.kind]}</div>
+            <h1 id="quest-title" tabIndex={-1}>{stepTitle}</h1>
+            <p>{stepSummary}</p>
           </div>
-          <div className="hero-label"><MapPin size={13} />{quest.location}{record.completedAt ? ' · Restored' : ''}</div>
+          {quest && <div className="hero-label"><MapPin size={13} />{quest.location}{path.restored ? ' · Restored' : ''}</div>}
         </section>
-        {quest.kind === 'delve' ? <div className="delve-layout">
+        {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as CodingQuest}
+          initialPosition={reading?.position ?? 0} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
+          onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false)} />}
+        {(active.kind === 'quiz' || active.kind === 'test') && assessment && <div className="assessment-layout">
+          <AssessmentPage key={active.id} assessment={assessment} record={assessmentRecord} closed={active.kind === 'test'}
+            onStart={startTest} onDraft={saveDraft} onSubmit={submitAssessment} onRead={openReading}
+            onContinue={next && next.state !== 'locked' ? () => select(next.id) : undefined} />
+          <aside className="panel reading-index"><div className="panel-heading"><BookOpen size={16} /><h2>Chapter references</h2></div>
+            <div className="study-aside"><p>{active.kind === 'test' ? 'Study before you start the closed-book attempt.' : 'Use the reading to check your reasoning.'}</p>
+              <button className="button subtle" onClick={() => setReferencesOpen(true)}><FileText size={15} /> Readings and notes</button>
+            </div>
+          </aside>
+        </div>}
+        {quest?.kind === 'delve' && <div className="delve-layout">
           <Delve key={recordKey(quest)} quest={quest} record={record} onFinish={round => updateRecord(quest, item => ({
-            ...item,
-            completedAt: item.completedAt ?? Date.now(),
-            delveRound: round,
-            reviewedAt: item.reviewedAt ?? (item.completedAt && Date.now() - item.completedAt >= 86_400_000 ? Date.now() : undefined),
+            ...item, completedAt: item.completedAt ?? Date.now(), delveRound: round, reviewedAt: item.reviewedAt ?? (round > 1 ? Date.now() : undefined),
           }))} />
-          <div className="panel"><div className="panel-heading"><BookOpen size={16} /><h2>Quest brief</h2></div><div className="feedback-body"><p>{quest.story}</p></div><WorldEffect quest={quest} record={record} /></div>
-        </div> : <Suspense fallback={<div className="workspace-loading" role="status">Opening code workspace…</div>}><QuestWorkspace key={recordKey(quest)} quest={quest} record={record}
-          update={(change, redraw) => updateRecord(quest, change, redraw)} onMap={() => setView('map')} /></Suspense> }
-
-        <footer className="quest-footer">
-          {previous && accessible(previous, progress) ? <button className="text-button footer-prev" onClick={() => openQuest(previous)}><ArrowLeft size={15} />{previous.title}</button> : <span />}
-          {next && <button className="text-button footer-next" onClick={() => openQuest(next)} disabled={!accessible(next, progress)}>{next.title}<ArrowRight size={15} /></button>}
-        </footer>
+          <div className="panel"><div className="panel-heading"><BookOpen size={16} /><h2>Review brief</h2></div><div className="feedback-body"><p>{quest.story}</p></div><WorldEffect quest={quest} record={record} /></div>
+        </div>}
+        {quest && quest.kind !== 'delve' && active.kind !== 'reading' && active.kind !== 'quiz' && <Suspense fallback={<div className="workspace-loading" role="status">Opening code workspace…</div>}>
+          <QuestWorkspace key={active.id} quest={quest} record={record} phase={phase} mission={mission}
+            update={(change, redraw) => updateRecord(quest, change, redraw)} onMap={() => openView('map')} onReferences={() => setReferencesOpen(true)}
+            onNext={next && next.state !== 'locked' ? () => select(next.id) : undefined} nextLabel={next?.title}
+            onVariant={active.kind === 'mission' ? () => select(stepId('mission-variant', quest.id)) : undefined} />
+        </Suspense>}
+        {active.kind !== 'reading' && active.kind !== 'quiz' && active.kind !== 'test' && next && <footer className="quest-footer chapter-footer">
+          {next.state === 'locked' ? <span><LockKeyhole size={14} /> {next.title} · {next.reason}</span>
+            : <button className="button subtle" onClick={() => select(next.id)}>Continue to {next.title}</button>}
+        </footer>}
       </>}
       {view === 'map' && <>
         <div className="breadcrumbs"><Map size={14} /><span>World map</span></div>
-        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Campaign region</div><h1>The Ashen Reach</h1><p>{finished.length} of {quests.length} locations restored</p></div></section>
-        <section className="panel atlas-panel" aria-label="Locations in the Ashen Reach">
-          <div className="panel-heading"><Map size={17} /><h2>Region routes</h2></div>
-          <div className="map-route">
-            {quests.map((item, index) => {
-              const done = finished.includes(item)
-              const unlocked = accessible(item, progress)
-              return <button className={'map-location ' + (done ? 'map-done' : '')} disabled={!unlocked} key={item.id} onClick={() => openQuest(item)}>
-                <span className="map-marker">{done ? <Flame size={18} /> : <Circle size={14} />}</span><small>{item.location}</small><strong>{item.title}</strong><span>{done ? 'Restored' : unlocked ? 'Available' : 'Locked'}</span>{index < quests.length - 1 && <i aria-hidden="true" />}
-              </button>
-            })}
+        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Python Foundations</div><h1>World Map</h1><p>{restored.length} of {paths.length} regions restored</p></div></section>
+        <div className="chapter-map">{paths.map(item => <details key={item.chapter.id} className="panel chapter-card" open={item.chapter.id === chapter.id ? true : undefined}>
+          <summary><span className="chapter-symbol">{item.restored ? <Flame size={21} /> : item.opened ? <Mountain size={21} /> : <LockKeyhole size={19} />}</span>
+            <span><strong>{item.chapter.title}</strong><small>{item.restored ? 'Restored' : item.opened ? 'Available' : 'Locked'}</small></span><ChevronRight size={16} />
+          </summary>
+          <div className="chapter-card-body">
+            <p>{item.restored ? item.chapter.effect : item.reason ?? item.chapter.summary}</p>
+            {item.checkpoint && <p className="checkpoint-label">Founder checkpoint · Lesson 04.b</p>}
+            <PathSteps path={item} active={active.id} open={select} />
           </div>
-        </section>
+        </details>)}</div>
       </>}
       {view === 'ledger' && <>
         <div className="breadcrumbs"><BookOpen size={14} /><span>Guild ledger</span></div>
         <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Competencies</div><h1>Guild Ledger</h1><p>{independent.length} independent {independent.length === 1 ? 'demonstration' : 'demonstrations'}</p></div></section>
         <section className="panel ledger-panel">
           <div className="panel-heading"><Sparkles size={17} /><h2>Logic</h2></div>
-          {quests.map(item => {
+          {paths.map(item => <div className="ledger-row" key={item.chapter.id}><div><strong>{item.chapter.title}</strong><small>{item.chapter.summary}</small></div><span>{item.restored ? 'Region restored' : item.opened ? 'In training' : 'Locked'}</span></div>)}
+          {quests.filter(item => item.kind !== 'boss').map(item => {
             const state = progress.records[recordKey(item)]
             return <div className="ledger-row" key={item.id}><div><strong>{item.competency}</strong><small>{item.title}</small></div>
-              <span>{state?.independentAt ? 'Demonstrated independently' : state?.reviewedAt ? 'Delayed review complete' : state?.assisted ? 'Completed with help' : state?.completedAt ? 'Practice complete' : 'In training'}</span>
+              <span>{state?.independentAt ? 'Demonstrated independently' : state?.reviewedAt ? 'Review complete' : state?.assisted ? 'Completed with help' : state?.completedAt ? 'Practice complete' : 'In training'}</span>
             </div>
           })}
           <div className="ledger-remaining"><span>Systems · Later in the campaign</span><span>Models · Later in the campaign</span></div>
@@ -222,6 +339,11 @@ export function App() {
       </>}
     </main>
 
+    {referencesOpen && <Dialog title="Chapter readings and notes" close={() => setReferencesOpen(false)}>
+      <ChapterReferences chapter={chapter} notes={progress.notes[noteKey] ?? ''} onRead={openReading}
+        canRead={id => path.steps.some(step => step.id === stepId('reading', id) && step.state !== 'locked')}
+        onNotes={notes => update(value => ({ ...value, notes: { ...value.notes, [noteKey]: notes } }))} />
+    </Dialog>}
     {settingsOpen && <Dialog title="Workspace settings" close={() => setSettingsOpen(false)}>
       <div className="settings-body">
         <label className="setting-row">High contrast <input type="checkbox" checked={settings.contrast} onChange={event => update(value => ({ ...value, settings: { ...value.settings, contrast: event.target.checked } }))} /></label>

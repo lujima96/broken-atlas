@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BookOpen, Check, ChevronDown, CircleHelp, CircleX, FlaskConical, Lightbulb, MapPin, Minus, RadioTower, Route, Target } from 'lucide-react'
+import { Check, ChevronDown, CircleX, FlaskConical, Lightbulb, MapPin, Minus, RadioTower, Route, Target } from 'lucide-react'
 import type { CodingQuest, Question, Quest, Task } from './content'
 import type { Phase, QuestRecord } from './progress'
 import type { Diagnostic, ExecutionResult } from './runner'
@@ -32,7 +32,7 @@ export function Choice({ question, onCorrect }: { question: Question; onCorrect?
   </form>
 }
 
-export function Brief({ quest, phase, predicted, onPredict }: { quest: CodingQuest; phase: Phase; predicted: boolean; onPredict: () => void }) {
+export function Brief({ quest, phase, mission }: { quest: CodingQuest; phase: Phase; mission: boolean }) {
   const task = phase === 'practice' ? quest.task : quest.transfer
   return <div className="brief-body">
     <section>
@@ -47,18 +47,14 @@ export function Brief({ quest, phase, predicted, onPredict }: { quest: CodingQue
       <h3>Example</h3>
       <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{task.entry}({task.cases[0].args.map(pythonValue).join(', ')}){'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{pythonValue(task.cases[0].expected)}</span></pre>
     </section>
-    {phase === 'practice' && <>
-      <details className="brief-detail">
-        <summary><BookOpen size={15} /> Concept & worked example <ChevronDown size={14} /></summary>
-        <p><Rich text={quest.concept} /></p>
-        <pre className="example">{quest.example.code}</pre>
-        <p><Rich text={quest.example.note} /></p>
-      </details>
-      <details className="brief-detail">
-        <summary><CircleHelp size={15} /> Predict before you run {predicted && <Check className="success" size={14} />}<ChevronDown size={14} /></summary>
-        <Choice question={quest.prediction} onCorrect={onPredict} />
-      </details>
-    </>}
+    {mission && <section className="coding-rubric">
+      <h3>Passing rubric</h3>
+      <ul className="requirements">
+        <li>Pass all {task.cases.length} visible checks, including the boundary cases.</li>
+        <li>Answer the reasoning question correctly.</li>
+        {task.reflectionPrompt && <li><Rich text={task.reflectionPrompt} /></li>}
+      </ul>
+    </section>}
   </div>
 }
 
@@ -143,18 +139,16 @@ export function Delve({ quest, record, onFinish }: { quest: Extract<Quest, {kind
   const roundSize = 4
   const completed = index + 1 >= roundSize
   const questionIndex = (round * roundSize + index) % quest.questions.length
-  const dueAt = (record.completedAt ?? 0) + 86_400_000
-  const due = Boolean(record.completedAt && Date.now() >= dueAt)
   return <section className="panel delve">
     <div className="panel-heading"><Route size={17} /><h2>Trace the records</h2></div>
     <div className="delve-content">
       <p><Rich text={quest.concept} /></p>
       {finished ? <div>
-        <h3>{due || record.reviewedAt ? 'Delve complete' : 'Archive restored'}</h3>
-        <p>{record.reviewedAt ? 'Your delayed review was recorded.' : 'A delayed review becomes available one day after the first completion.'}</p>
+        <h3>Review complete</h3>
+        <p>You can replay with another set of questions whenever you like.</p>
         <button className="button primary" onClick={() => { setRound(round + 1); setIndex(0); setPassed(false); setFinished(false) }}>Replay delve</button>
       </div> : <>
-        <div className="micro">Trace {index + 1} of {roundSize}{due && !record.reviewedAt ? ' · Delayed review available' : ''}</div>
+        <div className="micro">Trace {index + 1} of {roundSize}</div>
         <Choice key={questionIndex} question={quest.questions[questionIndex]} onCorrect={() => setPassed(true)} />
         {passed && <button className="button primary" onClick={() => {
           if (completed) { onFinish(round + 1); setFinished(true) }

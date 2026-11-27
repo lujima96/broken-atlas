@@ -1,4 +1,5 @@
 import { founderQuest, type Quest } from './content'
+import { abandonTest } from './campaign'
 import type { RunMode } from './runner'
 
 export type Track = 'founder' | 'beginner'
@@ -32,11 +33,41 @@ export interface Settings {
   reducedMotion: boolean
   fontSize: number
 }
+export interface AssessmentAttempt {
+  variant: number
+  at: number
+  answers: Array<number | null>
+  score: number
+  result: 'passed' | 'failed' | 'abandoned'
+}
+export interface AssessmentDraft {
+  variant: number
+  answers: Array<number | null>
+}
+export interface AssessmentRecord {
+  attempts: AssessmentAttempt[]
+  passed?: AssessmentAttempt
+  draft?: AssessmentDraft
+  nextVariant?: number
+}
+export interface ReadingRecord {
+  position: number
+  finished?: boolean
+}
+export interface ActiveTest {
+  key: string
+  variant: number
+}
+
 export interface Progress {
   active: string
   track: Track
   settings: Settings
   records: Record<string, QuestRecord>
+  assessments: Record<string, AssessmentRecord>
+  readings: Record<string, ReadingRecord>
+  notes: Record<string, string>
+  activeTest?: ActiveTest
 }
 
 const storageKey = 'broken-atlas-recovery-v1'
@@ -45,6 +76,9 @@ const defaults: Progress = {
   track: 'founder',
   settings: { contrast: false, reducedMotion: false, fontSize: 14 },
   records: {},
+  assessments: {},
+  readings: {},
+  notes: {},
 }
 let connection: Promise<IDBDatabase> | undefined
 
@@ -61,10 +95,14 @@ function database() {
   return connection
 }
 
+function restoreProgress(value: Partial<Progress> | undefined): Progress {
+  return abandonTest({ ...defaults, ...value })
+}
+
 export async function loadProgress(): Promise<Progress> {
   try {
     const recovery = localStorage.getItem(storageKey)
-    if (recovery) return JSON.parse(recovery) as Progress
+    if (recovery) return restoreProgress(JSON.parse(recovery))
   } catch {
     // IndexedDB can still be available when synchronous recovery is restricted.
   }
@@ -72,7 +110,7 @@ export async function loadProgress(): Promise<Progress> {
     const db = await database()
     return await new Promise((resolve, reject) => {
       const request = db.transaction('progress').objectStore('progress').get('local')
-      request.onsuccess = () => resolve(request.result ?? defaults)
+      request.onsuccess = () => resolve(restoreProgress(request.result))
       request.onerror = () => reject(request.error)
     })
   } catch {

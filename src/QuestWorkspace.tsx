@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, Braces, Check, ChevronDown, ChevronUp, CircleHelp, Code2, Copy, Download, FileCode2,
+  BookOpen, Braces, Check, ChevronDown, ChevronUp, CircleHelp, Code2, Copy, Download, FileCode2, FileText,
   FlaskConical, Lightbulb, Map, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Shield, Terminal, X,
 } from 'lucide-react'
 import { Dialog } from './Dialog'
@@ -24,12 +24,17 @@ type Modal = 'reset' | 'solution'
 interface Props {
   quest: CodingQuest
   record: QuestRecord
+  phase: Phase
+  mission: boolean
   update: (change: (record: QuestRecord) => QuestRecord, redraw?: boolean) => void
   onMap: () => void
+  onReferences: () => void
+  onNext?: () => void
+  nextLabel?: string
+  onVariant?: () => void
 }
 
-export function QuestWorkspace({ quest, record, update, onMap }: Props) {
-  const [phase, setPhase] = useState<Phase>(record.phase ?? 'practice')
+export function QuestWorkspace({ quest, record, phase, mission, update, onMap, onReferences, onNext, nextLabel, onVariant }: Props) {
   const task = phase === 'practice' ? quest.task : quest.transfer
   const [tab, setTab] = useState<Tab>('Tests')
   const [mobilePane, setMobilePane] = useState<MobilePane>(() => window.matchMedia('(max-width: 980px)').matches ? 'brief' : 'editor')
@@ -47,6 +52,7 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
   const [editorRevision, setEditorRevision] = useState(0)
   const [copied, setCopied] = useState(false)
   const [explanationChecked, setExplanationChecked] = useState(false)
+  const [reflectionConfirmed, setReflectionConfirmed] = useState(false)
   const [reflection, setReflection] = useState(record.reflection?.[phase] ?? '')
   const startingCode = record.code?.[phase] ?? task.starter
   const code = useRef(startingCode)
@@ -70,25 +76,13 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
   function clearResult() {
     tested.current = null
     setExplanationChecked(false)
+    setReflectionConfirmed(false)
     setTestResult(null)
     setStale(false)
     setConsoleResult(null)
     setConsoleError('')
     setConsoleOpen(false)
     editor.current?.mark(null)
-  }
-
-  function changePhase(target: Phase) {
-    if (operating.current || target === phase) return
-    const nextTask = target === 'practice' ? quest.task : quest.transfer
-    clearResult()
-    code.current = record.code?.[target] ?? nextTask.starter
-    setPhase(target)
-    setReflection(record.reflection?.[target] ?? '')
-    update(item => ({ ...item, phase: target }))
-    setTab('Tests')
-    setMobilePane('brief')
-    setEditorRevision(value => value + 1)
   }
 
   async function run(mode: RunMode) {
@@ -214,7 +208,7 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
     <div className="mobile-tabs" role="group" aria-label="Quest panels">
       {(['brief', 'editor', 'feedback'] as const).map(pane => <button key={pane} aria-pressed={mobilePane === pane} onClick={() => setMobilePane(pane)}>{pane}</button>)}
     </div>
-    {phase === 'transfer' && <div className="transfer-banner"><Shield size={17} /><span>Independent variant</span><button className="text-button" onClick={() => changePhase('practice')} disabled={Boolean(busy)}>Return to practice</button></div>}
+    {phase === 'transfer' && <div className="transfer-banner"><Shield size={17} /><span>Independent problem · Readings and notes available</span></div>}
     <div className={'workspace ' + (briefCollapsed ? 'brief-collapsed' : '')} data-mobile-pane={mobilePane}>
       <section className="panel brief-panel" aria-label="Quest brief">
         <div className="panel-heading">
@@ -222,7 +216,10 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
           <button className="icon-button collapse-brief" aria-label="Collapse brief" onClick={() => setBriefCollapsed(true)}><PanelLeftClose size={16} /></button>
         </div>
         {phase === 'practice' && <p className="story">{quest.story}</p>}
-        <Brief key={phase} quest={quest} phase={phase} predicted={Boolean(record.prediction)} onPredict={() => update(item => ({ ...item, prediction: true }))} />
+        <div className="workspace-references"><button className="text-button" onClick={onReferences}><FileText size={15} /> Chapter readings and notes</button>
+          {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
+        </div>
+        <Brief quest={quest} phase={phase} mission={mission} />
       </section>
 
       <section className="panel code-panel" aria-label="Code workspace">
@@ -278,7 +275,7 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
           onHint={() => update(item => ({ ...item, hints: Math.min(3, (item.hints ?? 0) + 1) }))}
           onSolution={() => { setSolution(null); setModal('solution') }} />}
         {tab === 'Explanation' && <div className="feedback-body explanation-body">
-          {completed && <div className="completion"><Check size={18} /><strong>{phase === 'transfer' ? 'Independent mastery recorded' : record.assisted ? 'Completed with help' : 'Practice complete'}</strong></div>}
+          {completed && <div className="completion"><Check size={18} /><strong>{phase === 'transfer' ? 'Independent mastery recorded' : record.assisted ? 'Completed with help' : mission ? 'Mission passed' : 'Practice passed'}</strong></div>}
           {!completed && (eligible ? <>
             <Choice key={phase} question={task.explanation} onCorrect={task.reflectionPrompt ? () => setExplanationChecked(true) : explain} />
             {task.reflectionPrompt && <div className="reflection">
@@ -286,18 +283,21 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
               <textarea id="reflection" value={reflection} maxLength={2500} onChange={event => {
                 const value = event.target.value
                 setReflection(value)
+                setReflectionConfirmed(false)
                 update(item => ({ ...item, reflection: { ...item.reflection, [phase]: value } }), false)
               }} />
-              <button className="button primary" onClick={explain} disabled={!explanationChecked || !reflection.trim()}>Record completion</button>
+              <label className="reflection-check"><input type="checkbox" checked={reflectionConfirmed} onChange={event => setReflectionConfirmed(event.target.checked)} /> My explanation includes the requested trace or example.</label>
+              <button className="button primary" onClick={explain} disabled={!explanationChecked || !reflection.trim() || !reflectionConfirmed}>Record completion</button>
             </div>}
           </> : <p className="feedback-note">Pass the visible cases with your current code to open the explanation check.</p>)}
-          {phase === 'practice' && completed && !record.independentAt && <><p>A fresh variant checks whether you can apply the same idea without hints.</p><button className="button primary" disabled={Boolean(busy)} onClick={() => changePhase('transfer')}>Start independent variant</button></>}
-          {phase === 'transfer' && completed && <button className="button subtle" onClick={onMap}>View world map</button>}
+          {completed && <div className="completion-actions">
+            {onNext && <button className="button primary" onClick={onNext}>Continue to {nextLabel}</button>}
+            {onVariant && !record.independentAt && <button className="button subtle" onClick={onVariant}>Start independent variant</button>}
+          </div>}
         </div>}
-        {tab === 'World' && <WorldEffect quest={quest} record={record}>
+        {tab === 'World' && (mission ? <WorldEffect quest={quest} record={record}>
           <button className="button subtle" onClick={onMap}><Map size={15} /> Open world map</button>
-          {phase === 'practice' && record.completedAt && !record.independentAt && <button className="button primary" disabled={Boolean(busy)} onClick={() => changePhase('transfer')}>Start independent variant</button>}
-        </WorldEffect>}
+        </WorldEffect> : <div className="feedback-body"><p>Pass the chapter’s final mission to restore this region.</p><button className="button subtle" onClick={onMap}><Map size={15} /> Open world map</button></div>)}
       </section>
     </div>
 

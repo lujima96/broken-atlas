@@ -1,6 +1,6 @@
 # The Broken Atlas
 
-The Ashen Reach is the first playable region of a Python-to-applied-ML course. The prototype opens at **04.b Skyport Courier** for the founder. Choose **Start at Python zero** in the campaign sidebar to begin with Ember Ledger. A fresh browser can also open `/?start=beginner`.
+The first three chapters of a desktop-first Python-to-applied-ML course cover values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
 
 ## Run locally
 
@@ -13,17 +13,18 @@ npm test
 npm run build
 ```
 
-Vite serves the app. The build outputs a static Site in `dist/`. The build scripts copy the pinned Pyodide files from the installed package. The browser loads them on demand for coding quests, without a separate Python install. The initial Python download includes the WebAssembly runtime and standard library.
+Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtime from the installed package. Python loads on demand for a coding step or an explicitly run reading example, and runs in a dedicated worker.
 
 ## Learning flow
 
-- Five Python quests cover values and conversion, conditions, loops, validation and state, and decomposition with functions. The storehouse delve rotates through list, dictionary, and state traces. Relay at Dawn is a cumulative boss.
-- Visible tests run locally in a dedicated worker. A practice completion requires passing the cases and answering its explanation. It restores a location and makes the next quest available. A fresh variant asks for a different implementation and records independent mastery separately.
-- The hints ladder is authored. A learner can explicitly reveal a worked solution after the third hint and still demonstrate mastery later.
-- The latest code, quest version, hints, recent attempt summaries, map effects, and settings are saved on the current browser. IndexedDB stores the record with a recovery copy in browser storage. The editor can export a Python file.
+- Read a concept, pass its quiz, and solve the practice and fresh coding problems. Reading quizzes publish their passing score, allow references and notes, and offer immediate retries with another question set.
+- Pass a chapter test after all required cycles. An active attempt hides in-app references. Exiting or reloading ends the attempt, and a new attempt uses the next equivalent variant.
+- Pass the integrated coding mission with its documented tests and explanation rubric. Readings, notes, and Python documentation are available during the mission. Passing the test and mission restores the region and opens the next chapter.
+- The hint ladder is authored. Learners can explicitly reveal a worked solution after the third hint and demonstrate independence on a fresh problem. Optional review and mission variants never block progression.
+- Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
 
-## Author a quest
+## Author a chapter
 
-Edit [the region curriculum](src/content/ashen-reach.json). Each coding quest has a practice contract, a fresh variant, deterministic cases, and short explanation checks. Its version is part of the draft and progress key. Add reference implementations in `authoring/solutions/` and run `npm test`. The test suite exercises every reference solution in the same Pyodide runtime and grader used by the browser. Practice solutions are lazy-loaded when explicitly revealed. Transfer reference files are used by the test suite.
+Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.
 
-Visible checks and explanation choices are delivered to the browser. This prototype is intended for trusted, self-authored code and provides local learning feedback. Server-held assessment, accounts, synchronization, later course stages, and managed training compute are future milestones.
+The browser receives the local questions, answers, and visible cases. Closed-book attempts hide references within the app. Server-held assessment, accounts, progress sync, and later course stages are future milestones.

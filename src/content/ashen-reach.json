@@ -2,13 +2,10 @@
   {
     "id": "ember-ledger",
     "number": "01",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [],
     "title": "Ember Ledger",
     "competency": "Values and variables",
     "story": "The guild is taking inventory at the foot of the Reach. Give the keeper a reliable count before the first beacon can be supplied.",
-    "effort": 12,
     "effect": "The supply ledger is open.",
     "location": "Ember Outpost",
     "kind": "quest",
@@ -133,20 +130,16 @@
         "answer": 1,
         "feedback": "Subtraction requires numeric operands."
       }
-    }
+    },
+    "chapter_id": "ember-road"
   },
   {
     "id": "beacon-rules",
     "number": "02",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "ember-ledger"
-    ],
     "title": "Beacon Rules",
     "competency": "Conditions and thresholds",
     "story": "The first beacon can survive a squall if it shields its lens at low charge. The watch needs an explicit rule for each state.",
-    "effort": 15,
     "effect": "The North Beacon can hold a steady signal.",
     "location": "North Beacon",
     "kind": "quest",
@@ -287,20 +280,16 @@
         "answer": 0,
         "feedback": "The priority rule applies in both staffed and unstaffed conditions."
       }
-    }
+    },
+    "chapter_id": "ember-road"
   },
   {
     "id": "supply-watch",
     "number": "03",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "beacon-rules"
-    ],
     "title": "Supply Watch",
     "competency": "Loops and accumulators",
     "story": "Scouts report sightings from the supply road. The watch needs the number of reports that meet a minimum confidence level.",
-    "effort": 17,
     "effect": "The watch can count reliable reports.",
     "location": "Supply Road",
     "kind": "quest",
@@ -442,20 +431,16 @@
         "answer": 0,
         "feedback": "The result measures the combined weights, so each qualifying value contributes its own amount."
       }
-    }
+    },
+    "chapter_id": "ember-road"
   },
   {
     "id": "skyport-courier",
     "number": "04.b",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "supply-watch"
-    ],
     "title": "Skyport Courier",
     "competency": "Loops, validation & state",
     "story": "The wind has settled over the Ashen Reach. A courier waits to cross the ridge, but their skiff can only carry so much. Write the loading rule that clears the route.",
-    "effort": 20,
     "effect": "The Skyport route is cleared for courier traffic.",
     "location": "Skyport",
     "kind": "quest",
@@ -638,20 +623,16 @@
         "answer": 1,
         "feedback": "The rack is blocked by the first oversized valid parcel. Invalid entries are still skipped."
       }
-    }
+    },
+    "chapter_id": "ashen-reach"
   },
   {
     "id": "signal-functions",
     "number": "05",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "skyport-courier"
-    ],
     "title": "Signal Functions",
     "competency": "Decomposition and return values",
     "story": "Now that couriers can cross, the neighboring watch posts need to agree on one rule for clearing weather signals. Put the rule in one place.",
-    "effort": 20,
     "effect": "Watch posts share a consistent signal rule.",
     "location": "Signal Station",
     "kind": "quest",
@@ -841,20 +822,16 @@
         "answer": 0,
         "feedback": "Calling the helper gives the new rule one place to live."
       }
-    }
+    },
+    "chapter_id": "signal-ridge"
   },
   {
     "id": "storehouse-delve",
     "number": "06",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "signal-functions"
-    ],
     "title": "Storehouse Delve",
     "competency": "Trace lists and dictionaries",
     "story": "The archive keeper has three damaged notes. Reconstruct how their state changes, then come back later to recall the rules.",
-    "effort": 10,
     "effect": "The storehouse records can be read again.",
     "location": "Guild Archive",
     "kind": "delve",
@@ -940,20 +917,16 @@
         "answer": 1,
         "feedback": "The optional verification key needs a default when it is absent."
       }
-    ]
+    ],
+    "chapter_id": "signal-ridge"
   },
   {
     "id": "relay-at-dawn",
     "number": "07",
-    "module_id": "ashen-reach",
     "version": 1,
-    "prerequisites": [
-      "storehouse-delve"
-    ],
     "title": "Relay at Dawn",
     "competency": "Integrate functions, records and state",
     "story": "Dawn is approaching. Unreliable reports are flooding the relay. Write the dispatcher that selects a safe batch without overrunning the watch’s quota.",
-    "effort": 30,
     "effect": "The Ashen Reach can relay verified reports at dawn.",
     "location": "Dawn Relay",
     "kind": "boss",
@@ -1176,6 +1149,592 @@
         "feedback": "A rejected report must not reserve either its ID or its capacity."
       },
       "reflectionPrompt": "Walk through a report ID that is rejected once and accepted later. Explain why your code can still accept it."
+    },
+    "chapter_id": "signal-ridge"
+  },
+  {
+    "id": "beacon-commission",
+    "chapter_id": "ember-road",
+    "number": "Mission",
+    "title": "Commission the North Beacon",
+    "version": 1,
+    "kind": "boss",
+    "competency": "Numbers, thresholds, and iteration",
+    "location": "North Beacon",
+    "story": "The watch has a starting fuel tally and a string of deliveries. Commission the North Beacon using one unambiguous operating rule.",
+    "effect": "The North Beacon lights the road into the Ashen Reach.",
+    "concept": "Keep fuel numeric as you add deliveries, then apply the operating rules in priority order.",
+    "example": {
+      "code": "count = int(\"3\")\nfor shipment in [1, 2]:\n    count += shipment",
+      "note": "The running count ends at 6."
+    },
+    "prediction": {
+      "prompt": "What is count after the first shipment?",
+      "choices": [
+        "3",
+        "4",
+        "6"
+      ],
+      "answer": 1,
+      "feedback": "Add one to the starting three."
+    },
+    "hints": [
+      "What should happen to the fuel total on a negative delivery?",
+      "Accumulate usable deliveries first, then make one decision about the final total.",
+      "Check the shutdown rule before checking a storm with low fuel."
+    ],
+    "task": {
+      "filename": "beacon_commission.py",
+      "entry": "commission_beacon",
+      "starter": "def commission_beacon(start_text, deliveries, storm):\n    pass\n",
+      "objective": "Return the operating state after processing the day’s usable fuel deliveries.",
+      "rules": [
+        "Convert `start_text` to an integer, even if it records a deficit.",
+        "Add only strictly positive deliveries to the starting fuel.",
+        "Return `\"dark\"` when final fuel is zero or lower. Otherwise, return `\"shielded\"` if a storm is active and fuel is below 4.",
+        "Return `\"lit\"` in all other cases."
+      ],
+      "cases": [
+        {
+          "name": "Several deliveries",
+          "args": [
+            "1",
+            [
+              1,
+              0,
+              -2,
+              3
+            ],
+            false
+          ],
+          "expected": "lit"
+        },
+        {
+          "name": "Exact boundary in a storm",
+          "args": [
+            "1",
+            [
+              3
+            ],
+            true
+          ],
+          "expected": "lit"
+        },
+        {
+          "name": "Small reserve in a storm",
+          "args": [
+            "1",
+            [
+              0,
+              2
+            ],
+            true
+          ],
+          "expected": "shielded"
+        },
+        {
+          "name": "Deficit after deliveries",
+          "args": [
+            "-3",
+            [
+              2,
+              -4
+            ],
+            true
+          ],
+          "expected": "dark"
+        },
+        {
+          "name": "Empty delivery list",
+          "args": [
+            "0",
+            [],
+            false
+          ],
+          "expected": "dark"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why do you check whether the fuel is zero or lower before checking for a storm?",
+        "choices": [
+          "A beacon without fuel must be dark even in a storm.",
+          "The storm uses a text value.",
+          "The fuel should be reset when a storm starts."
+        ],
+        "answer": 0,
+        "feedback": "The shutdown rule has priority even when both conditions are true."
+      },
+      "reflectionPrompt": "Explain what the fuel variable represents after each delivery. Include a boundary example that distinguishes the two storm outcomes."
+    },
+    "transfer": {
+      "filename": "beacon_commission.py",
+      "entry": "commission_signal",
+      "starter": "def commission_signal(start_text, readings, sealed):\n    pass\n",
+      "objective": "Classify a signal after accumulating changes reported by the watch.",
+      "rules": [
+        "Convert `start_text` to an integer and add each nonzero reading, including negative changes.",
+        "Return `\"sealed\"` if `sealed` is true, regardless of the total.",
+        "Otherwise, return `\"silent\"` for a final total strictly below 2 and `\"ready\"` for totals of 2 or higher."
+      ],
+      "cases": [
+        {
+          "name": "Sealed with ample charge",
+          "args": [
+            "4",
+            [
+              2
+            ],
+            true
+          ],
+          "expected": "sealed"
+        },
+        {
+          "name": "Negative changes count",
+          "args": [
+            "4",
+            [
+              -3
+            ],
+            false
+          ],
+          "expected": "silent"
+        },
+        {
+          "name": "Exact threshold",
+          "args": [
+            "0",
+            [
+              0,
+              2
+            ],
+            false
+          ],
+          "expected": "ready"
+        },
+        {
+          "name": "No observations",
+          "args": [
+            "1",
+            [],
+            false
+          ],
+          "expected": "silent"
+        }
+      ],
+      "explanation": {
+        "prompt": "For an unsealed signal with total 2, which rule applies?",
+        "choices": [
+          "silent",
+          "ready",
+          "sealed"
+        ],
+        "answer": 1,
+        "feedback": "The silent rule applies only below 2."
+      }
+    }
+  },
+  {
+    "id": "courier-dispatch",
+    "chapter_id": "ashen-reach",
+    "number": "Mission",
+    "title": "Dispatch at Blackglass Bridge",
+    "version": 1,
+    "kind": "boss",
+    "competency": "Validation, loop control, and state invariants",
+    "location": "Blackglass Bridge",
+    "story": "A rescue skiff must cross Blackglass Bridge with a medical reserve intact. Send the dispatcher an exact account of what rides, what is rejected, and what remains.",
+    "effect": "The guild opens Blackglass Bridge and stations signal crews beyond it.",
+    "concept": "Keep acceptance, rejection, and remaining capacity separate. Changing one field should preserve the limits on the others.",
+    "example": {
+      "code": "remaining = 7\nremaining -= 3\nprint(remaining)",
+      "note": "Only an accepted item changes the remaining space."
+    },
+    "prediction": {
+      "prompt": "What does the example print?",
+      "choices": [
+        "3",
+        "4",
+        "7"
+      ],
+      "answer": 1,
+      "feedback": "Subtract three units of accepted cargo."
+    },
+    "hints": [
+      "Which outcome should change remaining space?",
+      "Track three values: accepted items, rejected count, and the space still available to cargo.",
+      "Reject invalid or overweight entries and continue. Append and subtract together only when an item fits."
+    ],
+    "task": {
+      "filename": "courier_dispatch.py",
+      "entry": "dispatch_skiff",
+      "starter": "def dispatch_skiff(weights, capacity, reserve):\n    pass\n",
+      "objective": "Build a manifest for the rescue skiff. Return a three-item list containing the accepted weights, the number of rejected parcels, and the remaining cargo space.",
+      "rules": [
+        "Capacity and reserve are nonnegative integers. Cargo space starts at `capacity - reserve`, or zero if the reserve exceeds capacity.",
+        "Read weights in order. Reject nonpositive weights and parcels that would exceed remaining cargo space.",
+        "Keep checking later parcels after a rejection. Subtract space only for accepted parcels.",
+        "Return the accepted weights in order, the rejected count, and the remaining cargo space, in that order."
+      ],
+      "cases": [
+        {
+          "name": "Mixed manifest",
+          "args": [
+            [
+              2,
+              0,
+              9,
+              1
+            ],
+            7,
+            2
+          ],
+          "expected": [
+            [
+              2,
+              1
+            ],
+            2,
+            2
+          ]
+        },
+        {
+          "name": "Exactly full",
+          "args": [
+            [
+              3,
+              2,
+              1
+            ],
+            7,
+            2
+          ],
+          "expected": [
+            [
+              3,
+              2
+            ],
+            1,
+            0
+          ]
+        },
+        {
+          "name": "Reserve exceeds capacity",
+          "args": [
+            [
+              1,
+              -1
+            ],
+            1,
+            3
+          ],
+          "expected": [
+            [],
+            2,
+            0
+          ]
+        },
+        {
+          "name": "Empty manifest",
+          "args": [
+            [],
+            8,
+            3
+          ],
+          "expected": [
+            [],
+            0,
+            5
+          ]
+        },
+        {
+          "name": "Reject first, accept later",
+          "args": [
+            [
+              6,
+              4
+            ],
+            7,
+            3
+          ],
+          "expected": [
+            [
+              4
+            ],
+            1,
+            0
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Which invariant holds after every iteration?",
+        "choices": [
+          "Remaining cargo space equals initial cargo space minus the sum of accepted weights.",
+          "The count of rejected items equals the number of accepted items.",
+          "A rejected item decreases the remaining space."
+        ],
+        "answer": 0,
+        "feedback": "Only accepted weights consume space, and the reserve was subtracted before the loop."
+      },
+      "reflectionPrompt": "Explain why an oversized item leaves the remaining space unchanged. Trace one rejected parcel and one accepted parcel."
+    },
+    "transfer": {
+      "filename": "courier_dispatch.py",
+      "entry": "dispatch_priority",
+      "starter": "def dispatch_priority(weights, capacity):\n    pass\n",
+      "objective": "Load the priority rack and report the result when its hatch becomes blocked.",
+      "rules": [
+        "Accept only positive weights that fit within the remaining capacity.",
+        "Ignore nonpositive entries. Count them as skipped only while the hatch is open.",
+        "The first oversized positive weight blocks the hatch. Stop immediately and leave it uncounted.",
+        "Return a list containing the loaded weights, skipped count, and remaining capacity."
+      ],
+      "cases": [
+        {
+          "name": "Hatch blocks",
+          "args": [
+            [
+              0,
+              2,
+              7,
+              1
+            ],
+            5
+          ],
+          "expected": [
+            [
+              2
+            ],
+            1,
+            3
+          ]
+        },
+        {
+          "name": "Exact fill and invalid entry",
+          "args": [
+            [
+              2,
+              3,
+              -1
+            ],
+            5
+          ],
+          "expected": [
+            [
+              2,
+              3
+            ],
+            1,
+            0
+          ]
+        },
+        {
+          "name": "Initial blockage",
+          "args": [
+            [
+              5,
+              1
+            ],
+            4
+          ],
+          "expected": [
+            [],
+            0,
+            4
+          ]
+        },
+        {
+          "name": "Empty rack",
+          "args": [
+            [],
+            9
+          ],
+          "expected": [
+            [],
+            0,
+            9
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use break for an oversized positive parcel?",
+        "choices": [
+          "It pauses the loop until more cargo arrives.",
+          "The blocked hatch prevents considering every later parcel.",
+          "It means the parcel was accepted."
+        ],
+        "answer": 1,
+        "feedback": "An oversized positive parcel ends the entire loading pass."
+      },
+      "reflectionPrompt": "Explain what stops the loop and give an input where continuing would change the result."
+    }
+  },
+  {
+    "id": "storehouse-records",
+    "chapter_id": "signal-ridge",
+    "number": "06",
+    "title": "Storehouse Records",
+    "version": 1,
+    "kind": "quest",
+    "competency": "Lists, dictionaries, and linear search",
+    "location": "Guild Archive",
+    "story": "Registers from different watch posts describe lamps by name. Recover the operating entries without assuming every record has the same fields.",
+    "effect": "The archive has an index of the ready lamps.",
+    "concept": "A list keeps records in order. A dictionary describes one record with named keys. Looping over n records inspects at most n records. The list you return stores a new result without needing to rewrite the input.",
+    "example": {
+      "code": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))",
+      "note": "The missing charge field falls back to zero."
+    },
+    "prediction": {
+      "prompt": "What does the example print?",
+      "choices": [
+        "\"East\"",
+        "0",
+        "None"
+      ],
+      "answer": 1,
+      "feedback": "The second argument to get is the fallback for a missing key."
+    },
+    "hints": [
+      "Which fields identify one ready lamp?",
+      "Use get for optional fields and bracket access for the name.",
+      "Check the record inside the loop. Append its name only when both conditions hold."
+    ],
+    "task": {
+      "filename": "storehouse_records.py",
+      "entry": "ready_lamps",
+      "starter": "def ready_lamps(records):\n    # Collect the names of lamps that are ready.\n    pass\n",
+      "objective": "Return the names of ready lamps in record order.",
+      "rules": [
+        "Each record has a string `name`. Optional fields are integer `charge` and Boolean `repair`, defaulting to zero and False.",
+        "A lamp is ready at charge 3 or higher when it is marked as needing no repair."
+      ],
+      "cases": [
+        {
+          "name": "Mixed records",
+          "args": [
+            [
+              {
+                "name": "East",
+                "charge": 3
+              },
+              {
+                "name": "West",
+                "charge": 9,
+                "repair": true
+              },
+              {
+                "name": "Roof"
+              }
+            ]
+          ],
+          "expected": [
+            "East"
+          ]
+        },
+        {
+          "name": "No records",
+          "args": [
+            []
+          ],
+          "expected": []
+        },
+        {
+          "name": "Maintain order",
+          "args": [
+            [
+              {
+                "name": "A",
+                "charge": 5
+              },
+              {
+                "name": "B",
+                "charge": 3
+              }
+            ]
+          ],
+          "expected": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use get for the charge?",
+        "choices": [
+          "It supplies a default if the charge key is missing.",
+          "get removes the charge field.",
+          "Charge is a list index."
+        ],
+        "answer": 0,
+        "feedback": "Bracket lookup would raise a KeyError for a missing optional key."
+      }
+    },
+    "transfer": {
+      "filename": "storehouse_records.py",
+      "entry": "find_station",
+      "starter": "def find_station(records, minimum):\n    pass\n",
+      "objective": "Find the first confirmed watch station with enough charge.",
+      "rules": [
+        "Each record has a string `name` and optional `confirmed` and `charge` fields. Missing fields count as False and zero.",
+        "Return the first qualifying name at charge `minimum` or higher. Return `None` when none qualify."
+      ],
+      "cases": [
+        {
+          "name": "First match",
+          "args": [
+            [
+              {
+                "name": "A",
+                "charge": 8
+              },
+              {
+                "name": "B",
+                "charge": 3,
+                "confirmed": true
+              },
+              {
+                "name": "C",
+                "charge": 9,
+                "confirmed": true
+              }
+            ],
+            3
+          ],
+          "expected": "B"
+        },
+        {
+          "name": "No match",
+          "args": [
+            [
+              {
+                "name": "A",
+                "charge": 1,
+                "confirmed": true
+              }
+            ],
+            2
+          ],
+          "expected": null
+        },
+        {
+          "name": "Empty records",
+          "args": [
+            [],
+            0
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why return from inside the loop on a match?",
+        "choices": [
+          "To finish the search as soon as the first match is found.",
+          "A return is required in every iteration.",
+          "To rewrite the matching dictionary."
+        ],
+        "answer": 0,
+        "feedback": "The contract needs the earliest qualifying item, so nothing later can change the result."
+      }
     }
   }
 ]
