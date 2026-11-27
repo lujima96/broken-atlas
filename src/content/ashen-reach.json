@@ -2234,5 +2234,867 @@
       "Read a record state with one default, and its current count with a different default.",
       "Set counts[state] to its old count or zero, plus one."
     ]
+  },
+  {
+    "id": "charge-input",
+    "chapter_id": "relayworks",
+    "number": "Practice",
+    "version": 1,
+    "title": "Triage a Charge",
+    "competency": "Catch conversion failures at the input boundary",
+    "story": "The intake clerk needs a usable charge or an explicit missing value.",
+    "hints": [
+      "What Python exception does int raise for text such as \"unknown\"?",
+      "Keep the try block around the conversion. Then check the converted number.",
+      "Return None for invalid text or a negative reading. Return the integer for the remaining cases."
+    ],
+    "location": "The Relayworks",
+    "effect": "The Relayworks can turn incoming records into a dependable report.",
+    "task": {
+      "filename": "clean_charge.py",
+      "entry": "clean_charge",
+      "starter": "def clean_charge(text):\n    # Convert the text into a usable integer.\n    pass\n",
+      "objective": "Return a nonnegative integer charge from a string, or `None` if the reading is unusable.",
+      "rules": [
+        "Allow surrounding whitespace and an optional plus sign, as `int()` does.",
+        "Return `None` for any failed integer conversion or negative result.",
+        "Zero is a valid reading."
+      ],
+      "cases": [
+        {
+          "name": "Zero",
+          "args": [
+            "0"
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Whitespace",
+          "args": [
+            "  +7  "
+          ],
+          "expected": 7
+        },
+        {
+          "name": "Non-numeric",
+          "args": [
+            "unknown"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Negative",
+          "args": [
+            "-1"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Empty",
+          "args": [
+            ""
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can a test of the returned value distinguish zero from invalid input?",
+        "choices": [
+          "Zero and None are different values.",
+          "Python raises ValueError for \"0\".",
+          "A valid result is always greater than zero."
+        ],
+        "answer": 0,
+        "feedback": "Zero is a measured integer. None indicates absence or failure under this contract."
+      }
+    },
+    "kind": "exercise"
+  },
+  {
+    "id": "parse-relay-row",
+    "chapter_id": "relayworks",
+    "number": "Practice",
+    "version": 1,
+    "title": "Parse a Relay Row",
+    "competency": "Validate the shape and contents of an incoming record",
+    "story": "Receive one line of holdings from an outpost and turn it into a reliable record.",
+    "hints": [
+      "How many fields should split produce?",
+      "After validating the field count, strip the name and convert the charge.",
+      "Reject bad shape, empty names, failed conversion, and negative charges. Return a dictionary only for a valid row."
+    ],
+    "location": "The Relayworks",
+    "effect": "The Relayworks can turn incoming records into a dependable report.",
+    "task": {
+      "filename": "parse_reading.py",
+      "entry": "parse_reading",
+      "starter": "def parse_reading(line):\n    # Separate shape checks from conversion.\n    pass\n",
+      "objective": "Convert `name,charge` into a dictionary with keys `beacon` and `charge`.",
+      "rules": [
+        "Split on commas. A valid row has exactly two fields.",
+        "Strip surrounding whitespace from the beacon name. Reject an empty name.",
+        "Convert charge with `int()`. It must be zero or greater.",
+        "Return `None` when any rule fails."
+      ],
+      "cases": [
+        {
+          "name": "Typical row",
+          "args": [
+            "East,8"
+          ],
+          "expected": {
+            "beacon": "East",
+            "charge": 8
+          }
+        },
+        {
+          "name": "Spaces and zero",
+          "args": [
+            "  West , 0 "
+          ],
+          "expected": {
+            "beacon": "West",
+            "charge": 0
+          }
+        },
+        {
+          "name": "Too many fields",
+          "args": [
+            "East,2,extra"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Blank name",
+          "args": [
+            ",3"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Bad number",
+          "args": [
+            "East,unknown"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Negative",
+          "args": [
+            "East,-2"
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why guard for exactly two fields before reading the field values?",
+        "choices": [
+          "Every row contains a valid charge.",
+          "Missing or extra fields violate the row contract.",
+          "Python can only split a string once."
+        ],
+        "answer": 1,
+        "feedback": "The shape check prevents indexing missing fields and accepting extra data."
+      }
+    },
+    "kind": "quest",
+    "transfer": {
+      "filename": "parse_switch.py",
+      "entry": "parse_switch",
+      "starter": "def parse_switch(line):\n    pass\n",
+      "objective": "Parse `name|state` into a dictionary with keys `beacon` and `online`.",
+      "rules": [
+        "Accept exactly two fields separated by a pipe.",
+        "Strip whitespace around both fields. The name must be nonempty.",
+        "Accept exact lowercase `on` and `off` and return a Boolean in `online`. Return `None` for any other row."
+      ],
+      "cases": [
+        {
+          "name": "Online",
+          "args": [
+            "South|on"
+          ],
+          "expected": {
+            "beacon": "South",
+            "online": true
+          }
+        },
+        {
+          "name": "Offline with spaces",
+          "args": [
+            " South | off "
+          ],
+          "expected": {
+            "beacon": "South",
+            "online": false
+          }
+        },
+        {
+          "name": "Bad state",
+          "args": [
+            "South|ON"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Extra field",
+          "args": [
+            "South|on|note"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Missing name",
+          "args": [
+            "  |off"
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "What should the function return for a valid off row?",
+        "choices": [
+          "None, since False means no record.",
+          "A dictionary containing online=False.",
+          "The string \"off\"."
+        ],
+        "answer": 1,
+        "feedback": "A parsed offline record is still valid. The Boolean describes its state."
+      }
+    },
+    "concept": "Validate the shape and contents of an incoming record",
+    "example": {
+      "code": "print(len(\"North,2\".split(\",\")))",
+      "note": "Splitting the record shows its two fields."
+    },
+    "prediction": {
+      "prompt": "In the worked example, which input line is skipped without printing anything?",
+      "choices": [
+        "South,3",
+        "The blank line",
+        "North,unknown"
+      ],
+      "answer": 1,
+      "feedback": "The blank line triggers continue before unpacking. The invalid charge reaches the exception handler and prints a message."
+    }
+  },
+  {
+    "id": "report-format",
+    "chapter_id": "relayworks",
+    "number": "Practice",
+    "version": 1,
+    "title": "Format a Stable Report",
+    "competency": "Produce predictable output from a dictionary",
+    "story": "The watch compares reports from different routes and needs consistent ordering.",
+    "hints": [
+      "What order does sorted give you for dictionary keys?",
+      "Look up the charge for each sorted key. Build one string per key.",
+      "Append the invalid count as the last line, including when there are no beacons."
+    ],
+    "location": "The Relayworks",
+    "effect": "The Relayworks can turn incoming records into a dependable report.",
+    "task": {
+      "filename": "report_lines.py",
+      "entry": "report_lines",
+      "starter": "def report_lines(latest, invalid_count):\n    pass\n",
+      "objective": "Return report lines for the latest readings and the number of invalid rows.",
+      "rules": [
+        "`latest` maps beacon names to nonnegative integer charges.",
+        "Sort the names with ordinary Python string sorting and emit one `name: charge` line for each.",
+        "Return the lines as a list of strings without newline characters. Append `Invalid rows: n` at the end."
+      ],
+      "cases": [
+        {
+          "name": "Unsorted readings",
+          "args": [
+            {
+              "Z": 7,
+              "Alpha": 3
+            },
+            2
+          ],
+          "expected": [
+            "Alpha: 3",
+            "Z: 7",
+            "Invalid rows: 2"
+          ]
+        },
+        {
+          "name": "No readings",
+          "args": [
+            {},
+            0
+          ],
+          "expected": [
+            "Invalid rows: 0"
+          ]
+        },
+        {
+          "name": "Valid zero",
+          "args": [
+            {
+              "East": 0
+            },
+            1
+          ],
+          "expected": [
+            "East: 0",
+            "Invalid rows: 1"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why sort names at the output boundary?",
+        "choices": [
+          "It makes the report order independent of input arrival order.",
+          "It makes invalid rows valid.",
+          "It changes each recorded charge into a string in storage."
+        ],
+        "answer": 0,
+        "feedback": "A deterministic output order is easier to compare and test."
+      }
+    },
+    "kind": "quest",
+    "transfer": {
+      "filename": "lowest_beacon.py",
+      "entry": "lowest_beacon",
+      "starter": "def lowest_beacon(readings):\n    pass\n",
+      "objective": "Return the name of the beacon with the lowest charge.",
+      "rules": [
+        "`readings` maps names to integer charges, including zero.",
+        "For a tie, return the first name in ordinary Python string sort order.",
+        "Return `None` when the dictionary is empty."
+      ],
+      "cases": [
+        {
+          "name": "Lowest is not first inserted",
+          "args": [
+            {
+              "A": 8,
+              "B": 0,
+              "C": 4
+            }
+          ],
+          "expected": "B"
+        },
+        {
+          "name": "Tie resolves by name",
+          "args": [
+            {
+              "Z": 2,
+              "A": 2,
+              "B": 7
+            }
+          ],
+          "expected": "A"
+        },
+        {
+          "name": "Empty",
+          "args": [
+            {}
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "What should happen on an equal charge when names are already visited in sorted order?",
+        "choices": [
+          "Replace the earlier name every time.",
+          "Keep the first name that matched that charge.",
+          "Return None whenever there is a tie."
+        ],
+        "answer": 1,
+        "feedback": "Replacing only on a strictly lower charge preserves the first name on a tie."
+      }
+    },
+    "concept": "Produce predictable output from a dictionary",
+    "example": {
+      "code": "print(sorted({\"West\": 3, \"East\": 0}))",
+      "note": "Sorting the dictionary orders its keys without changing stored charges."
+    },
+    "prediction": {
+      "prompt": "Which line does the worked example print first?",
+      "choices": [
+        "West: 8",
+        "East: 2",
+        "Invalid rows: 0"
+      ],
+      "answer": 1,
+      "feedback": "The loop visits the sorted names. East comes before West."
+    }
+  },
+  {
+    "id": "cutoff-regression",
+    "chapter_id": "relayworks",
+    "number": "Practice",
+    "version": 1,
+    "title": "Catch a Cutoff Regression",
+    "competency": "Write tests that fail when behavior regresses",
+    "story": "A one-character change could leave the wrong lanterns marked low. Write tests that catch it.",
+    "hints": [
+      "Which value sits exactly on the cutoff?",
+      "Use self.assertFalse for a reading of 3 and self.assertTrue for a reading of 2.",
+      "Add one assertion to each test method. Keep the production function as supplied."
+    ],
+    "location": "The Relayworks",
+    "effect": "The Relayworks can turn incoming records into a dependable report.",
+    "task": {
+      "filename": "beacon_status.py",
+      "starter": "def is_low(charge):\n    return charge < 3\n\n\nif __name__ == \"__main__\":\n    print(is_low(3))\n",
+      "project": {
+        "archive": "beacon-status-tests",
+        "argv": [],
+        "files": {
+          "test_status.py": "import unittest\n\nfrom beacon_status import is_low\n\n\nclass LowChargeTests(unittest.TestCase):\n    def test_boundary(self):\n        self.fail(\"Replace this line with an assertion for charge 3\")\n\n    def test_below_cutoff(self):\n        self.fail(\"Replace this line with an assertion for charge 2\")\n"
+        }
+      },
+      "objective": "Write tests for the low-charge rule in `test_status.py`.",
+      "rules": [
+        "Keep the supplied implementation in `beacon_status.py`. Work in the `test_status.py` tab.",
+        "Charge 3 is on the boundary and is not low. Charge 2 is below the boundary and is low.",
+        "Use `unittest` assertions. Each test should pass normally and fail when its specific behavior is broken."
+      ],
+      "cases": [
+        {
+          "name": "Run the boundary example",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "False\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Your tests pass on the normal module",
+          "project": {
+            "type": "unittest",
+            "module": "test_status"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your tests catch an inclusive cutoff",
+          "project": {
+            "type": "unittest",
+            "module": "test_status",
+            "defect": {
+              "beacon_status.py": "def is_low(charge):\n    return charge <= 3\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Your tests catch a narrowed cutoff",
+          "project": {
+            "type": "unittest",
+            "module": "test_status",
+            "defect": {
+              "beacon_status.py": "def is_low(charge):\n    return charge < 2\n"
+            }
+          },
+          "expected": "catches defect"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why check both 2 and 3?",
+        "choices": [
+          "Adjacent values catch changes on either side of the cutoff.",
+          "Python only tests even inputs.",
+          "Both should have the same result."
+        ],
+        "answer": 0,
+        "feedback": "The two inputs catch different one-character changes to the rule."
+      }
+    },
+    "kind": "exercise"
+  },
+  {
+    "id": "relay-report-cli",
+    "chapter_id": "relayworks",
+    "number": "Project",
+    "version": 1,
+    "title": "Relay Report CLI",
+    "competency": "Modules, file I/O, validation, unit tests, and reproducible commands",
+    "story": "The Relayworks needs a report someone else can run from a fresh checkout. Ship the parser, CLI, tests, and operating instructions together.",
+    "hints": [
+      "Which work belongs in a parser that can be tested without a file or terminal?",
+      "Keep the CLI responsible for paths, printing, and exit codes. Feed a series of lines to load_readings.",
+      "Write the parser, then the accumulating loop, then the CLI. Use consecutive readings 3 and 2 to prove your chosen duplicate rule."
+    ],
+    "location": "The Relayworks",
+    "effect": "The Relayworks can turn incoming records into a dependable report.",
+    "task": {
+      "filename": "relay_report.py",
+      "starter": "import argparse\nfrom pathlib import Path\nimport sys\n\nfrom readings import load_readings\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Summarize beacon readings.\")\n    parser.add_argument(\"path\", help=\"Path to the readings file\")\n    args = parser.parse_args(argv)\n    # Open args.path as UTF-8 and call load_readings with the file.\n    # Handle file errors, then print the sorted summary and invalid count.\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "project": {
+        "archive": "relay-report-cli",
+        "argv": [
+          "samples/readings.csv"
+        ],
+        "files": {
+          "readings.py": "def parse_line(line):\n    \"\"\"Return (beacon_name, charge) or raise ValueError for an invalid row.\"\"\"\n    raise NotImplementedError\n\n\ndef load_readings(lines):\n    \"\"\"Return (readings_by_name, invalid_count) for an iterable of lines.\"\"\"\n    raise NotImplementedError\n",
+          "test_readings.py": "import unittest\n\nfrom readings import load_readings, parse_line\n\n\nclass ReadingTests(unittest.TestCase):\n    def test_negative_charge_is_invalid(self):\n        self.fail(\"Replace with an assertion that a negative charge raises ValueError\")\n\n    def test_duplicate_policy(self):\n        self.fail(\"Replace with an assertion for two valid readings for the same beacon\")\n",
+          "README.md": "# Relay Report CLI\n\nRequires Python 3.10 or newer and uses the standard library.\n\n## Run\n\nAdd the command for running the bundled sample and describe the output.\n\n## Test\n\nAdd the command for running the unit tests.\n\n## Input\n\nExplain how the report handles malformed or repeated readings.\n"
+        },
+        "assets": {
+          "samples/readings.csv": "West,8\nEast,3\n\nWest,2\nUpper,unknown\n"
+        }
+      },
+      "objective": "Build a command-line report that reads a file, keeps the most recent valid charge per beacon, and reports rejected records.",
+      "rules": [
+        "`readings.py` must define `parse_line(line)` and `load_readings(lines)`. A valid line is exactly `name,charge` with a nonempty stripped name and a nonnegative int charge. Invalid lines make `parse_line` raise `ValueError`.",
+        "`load_readings` skips blank lines, counts each other invalid row once, and keeps the most recent valid charge per name. Return a pair containing the readings dictionary and invalid count.",
+        "The CLI accepts one path. Read it as UTF-8. Print `name: charge` in Python’s sorted name order, then `Invalid rows: n`. An empty file still prints the invalid count.",
+        "For an unreadable file, print exactly `error: cannot read input file` to stderr and exit 1. A readable file exits 0.",
+        "`test_readings.py` must include a negative-charge test and a duplicate test that distinguishes this policy from the other policy.",
+        "Document how to run `python relay_report.py samples/readings.csv` and `python -m unittest -v` in the README. Explain the input format and how invalid and repeated rows are handled."
+      ],
+      "cases": [
+        {
+          "name": "Bundled sample",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "East: 3\nWest: 2\nInvalid rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Whitespace, zero, and arrival order",
+          "project": {
+            "type": "command",
+            "argv": [
+              "readings-log.csv"
+            ],
+            "fixtures": {
+              "readings-log.csv": "  Z , 5\n A , 0\n\n ,8\n"
+            }
+          },
+          "expected": {
+            "stdout": "A: 0\nZ: 5\nInvalid rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Invalid duplicate does not replace a reading",
+          "project": {
+            "type": "command",
+            "argv": [
+              "repeated.csv"
+            ],
+            "fixtures": {
+              "repeated.csv": "East,7\nEast,-1\nEast,2,extra\n"
+            }
+          },
+          "expected": {
+            "stdout": "East: 7\nInvalid rows: 2\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "No data in an empty file",
+          "project": {
+            "type": "command",
+            "argv": [
+              "empty.csv"
+            ],
+            "fixtures": {
+              "empty.csv": ""
+            }
+          },
+          "expected": {
+            "stdout": "Invalid rows: 0\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "All rows unusable",
+          "project": {
+            "type": "command",
+            "argv": [
+              "bad-data.csv"
+            ],
+            "fixtures": {
+              "bad-data.csv": "absent\n,2\nEast,radio\n"
+            }
+          },
+          "expected": {
+            "stdout": "Invalid rows: 3\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Missing file uses stderr and non-zero status",
+          "project": {
+            "type": "command",
+            "argv": [
+              "missing.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "error: cannot read input file\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Your unit tests pass on your implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your tests catch accidental acceptance of negative charge",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings",
+            "defect": {
+              "readings.py": "def parse_line(line):\n    fields = line.strip().split(\",\")\n    if len(fields) != 2:\n        raise ValueError(\"expected a name and charge\")\n    name, text = fields\n    name = name.strip()\n    if not name:\n        raise ValueError(\"missing beacon name\")\n    charge = int(text)\n    return name, charge\n\n\ndef load_readings(lines):\n    readings = {}\n    invalid = 0\n    for line in lines:\n        if not line.strip():\n            continue\n        try:\n            name, charge = parse_line(line)\n        except ValueError:\n            invalid += 1\n            continue\n        readings[name] = charge\n    return readings, invalid\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Your tests catch the wrong duplicate policy",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings",
+            "defect": {
+              "readings.py": "def parse_line(line):\n    fields = line.strip().split(\",\")\n    if len(fields) != 2:\n        raise ValueError(\"expected a name and charge\")\n    name, text = fields\n    name = name.strip()\n    if not name:\n        raise ValueError(\"missing beacon name\")\n    charge = int(text)\n    if charge < 0:\n        raise ValueError(\"negative charge\")\n    return name, charge\n\n\ndef load_readings(lines):\n    readings = {}\n    invalid = 0\n    for line in lines:\n        if not line.strip():\n            continue\n        try:\n            name, charge = parse_line(line)\n        except ValueError:\n            invalid += 1\n            continue\n        readings[name] = max(readings.get(name, charge), charge)\n    return readings, invalid\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "README has the run and test commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python relay_report.py samples/readings.csv",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why should file-opening errors be handled in the CLI instead of inside parse_line?",
+        "choices": [
+          "The CLI owns files, messages, and exit codes. The parser can stay reusable for text.",
+          "The parser should print a process exit code for every row.",
+          "Path failures and invalid rows are the same kind of event."
+        ],
+        "answer": 0,
+        "feedback": "Separating I/O from parsing makes both parts easier to test and gives callers control over reporting."
+      },
+      "reflectionPrompt": "Describe how you verified the project from its README. Explain what the reports do with an invalid row, a duplicate, and an unreadable path."
+    },
+    "kind": "boss",
+    "transfer": {
+      "filename": "relay_report.py",
+      "starter": "import argparse\nfrom pathlib import Path\nimport sys\n\nfrom readings import load_readings\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Summarize beacon readings.\")\n    parser.add_argument(\"path\", help=\"Path to the readings file\")\n    args = parser.parse_args(argv)\n    # Open args.path as UTF-8 and call load_readings with the file.\n    # Handle file errors, then print the sorted summary and invalid count.\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "project": {
+        "archive": "relay-report-peak",
+        "argv": [
+          "samples/readings.csv"
+        ],
+        "files": {
+          "readings.py": "def parse_line(line):\n    \"\"\"Return (beacon_name, charge) or raise ValueError for an invalid row.\"\"\"\n    raise NotImplementedError\n\n\ndef load_readings(lines):\n    \"\"\"Return (readings_by_name, invalid_count) for an iterable of lines.\"\"\"\n    raise NotImplementedError\n",
+          "test_readings.py": "import unittest\n\nfrom readings import load_readings, parse_line\n\n\nclass ReadingTests(unittest.TestCase):\n    def test_negative_charge_is_invalid(self):\n        self.fail(\"Replace with an assertion that a negative charge raises ValueError\")\n\n    def test_duplicate_policy(self):\n        self.fail(\"Replace with an assertion for two valid readings for the same beacon\")\n",
+          "README.md": "# Relay Report CLI\n\nRequires Python 3.10 or newer and uses the standard library.\n\n## Run\n\nAdd the command for running the bundled sample and describe the output.\n\n## Test\n\nAdd the command for running the unit tests.\n\n## Input\n\nExplain how the report handles malformed or repeated readings.\n"
+        },
+        "assets": {
+          "samples/readings.csv": "West,8\nEast,3\n\nWest,2\nUpper,unknown\n"
+        }
+      },
+      "objective": "Build a command-line report that reads a file, keeps the highest valid charge per beacon, and reports rejected records.",
+      "rules": [
+        "`readings.py` must define `parse_line(line)` and `load_readings(lines)`. A valid line is exactly `name,charge` with a nonempty stripped name and a nonnegative int charge. Invalid lines make `parse_line` raise `ValueError`.",
+        "`load_readings` skips blank lines, counts each other invalid row once, and keeps the highest valid charge per name. Return a pair containing the readings dictionary and invalid count.",
+        "The CLI accepts one path. Read it as UTF-8. Print `name: charge` in Python’s sorted name order, then `Invalid rows: n`. An empty file still prints the invalid count.",
+        "For an unreadable file, print exactly `error: cannot read input file` to stderr and exit 1. A readable file exits 0.",
+        "`test_readings.py` must include a negative-charge test and a duplicate test that distinguishes this policy from the other policy.",
+        "Document how to run `python relay_report.py samples/readings.csv` and `python -m unittest -v` in the README. Explain the input format and how invalid and repeated rows are handled."
+      ],
+      "cases": [
+        {
+          "name": "Bundled sample",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "East: 3\nWest: 8\nInvalid rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Whitespace, zero, and arrival order",
+          "project": {
+            "type": "command",
+            "argv": [
+              "readings-log.csv"
+            ],
+            "fixtures": {
+              "readings-log.csv": "  Z , 5\n A , 0\n\n ,8\n"
+            }
+          },
+          "expected": {
+            "stdout": "A: 0\nZ: 5\nInvalid rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Invalid duplicate does not replace a reading",
+          "project": {
+            "type": "command",
+            "argv": [
+              "repeated.csv"
+            ],
+            "fixtures": {
+              "repeated.csv": "East,7\nEast,-1\nEast,2,extra\n"
+            }
+          },
+          "expected": {
+            "stdout": "East: 7\nInvalid rows: 2\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "No data in an empty file",
+          "project": {
+            "type": "command",
+            "argv": [
+              "empty.csv"
+            ],
+            "fixtures": {
+              "empty.csv": ""
+            }
+          },
+          "expected": {
+            "stdout": "Invalid rows: 0\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "All rows unusable",
+          "project": {
+            "type": "command",
+            "argv": [
+              "bad-data.csv"
+            ],
+            "fixtures": {
+              "bad-data.csv": "absent\n,2\nEast,radio\n"
+            }
+          },
+          "expected": {
+            "stdout": "Invalid rows: 3\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Missing file uses stderr and non-zero status",
+          "project": {
+            "type": "command",
+            "argv": [
+              "missing.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "error: cannot read input file\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Your unit tests pass on your implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your tests catch accidental acceptance of negative charge",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings",
+            "defect": {
+              "readings.py": "def parse_line(line):\n    fields = line.strip().split(\",\")\n    if len(fields) != 2:\n        raise ValueError(\"expected a name and charge\")\n    name, text = fields\n    name = name.strip()\n    if not name:\n        raise ValueError(\"missing beacon name\")\n    charge = int(text)\n    return name, charge\n\n\ndef load_readings(lines):\n    readings = {}\n    invalid = 0\n    for line in lines:\n        if not line.strip():\n            continue\n        try:\n            name, charge = parse_line(line)\n        except ValueError:\n            invalid += 1\n            continue\n        readings[name] = max(readings.get(name, charge), charge)\n    return readings, invalid\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Your tests catch the wrong duplicate policy",
+          "project": {
+            "type": "unittest",
+            "module": "test_readings",
+            "defect": {
+              "readings.py": "def parse_line(line):\n    fields = line.strip().split(\",\")\n    if len(fields) != 2:\n        raise ValueError(\"expected a name and charge\")\n    name, text = fields\n    name = name.strip()\n    if not name:\n        raise ValueError(\"missing beacon name\")\n    charge = int(text)\n    if charge < 0:\n        raise ValueError(\"negative charge\")\n    return name, charge\n\n\ndef load_readings(lines):\n    readings = {}\n    invalid = 0\n    for line in lines:\n        if not line.strip():\n            continue\n        try:\n            name, charge = parse_line(line)\n        except ValueError:\n            invalid += 1\n            continue\n        readings[name] = charge\n    return readings, invalid\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "README has the run and test commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python relay_report.py samples/readings.csv",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why should file-opening errors be handled in the CLI instead of inside parse_line?",
+        "choices": [
+          "The CLI owns files, messages, and exit codes. The parser can stay reusable for text.",
+          "The parser should print a process exit code for every row.",
+          "Path failures and invalid rows are the same kind of event."
+        ],
+        "answer": 0,
+        "feedback": "Separating I/O from parsing makes both parts easier to test and gives callers control over reporting."
+      },
+      "reflectionPrompt": "Describe how you verified the project from its README. Explain what the reports do with an invalid row, a duplicate, and an unreadable path."
+    },
+    "concept": "Modules, file I/O, validation, unit tests, and reproducible commands",
+    "example": {
+      "code": "with open(\"samples/readings.csv\", encoding=\"utf-8\") as source:\n    print(source.readline().strip())",
+      "note": "The path is resolved from the project directory, and the context manager closes the file."
+    },
+    "prediction": {
+      "prompt": "Who should decide how to report an unreadable input file?",
+      "choices": [
+        "The CLI entry point",
+        "The single-row parser",
+        "The sample file"
+      ],
+      "answer": 0,
+      "feedback": "The CLI owns file access, standard error, and process exit status."
+    }
   }
 ]

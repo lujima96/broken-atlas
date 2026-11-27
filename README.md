@@ -1,6 +1,6 @@
 # The Broken Atlas
 
-The first three chapters of a desktop-first Python-to-applied-ML course begin with running a first Python script, printing output, and reading input, then build through values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
+The first chapters of a desktop-first Python-to-applied-ML course begin with running a first Python script, printing output, and reading input, then build through values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
 
 ## Run locally
 
@@ -22,6 +22,12 @@ Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtim
 - Pass the integrated coding mission with its documented tests and explanation rubric. Readings, notes, and Python documentation are available during the mission. Passing the test and mission restores the region and opens the next chapter.
 - The hint ladder is authored. Learners can explicitly reveal a worked solution after the third hint and demonstrate independence on a fresh problem. Optional review and mission variants never block progression.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
+
+## Relay Report CLI
+
+The Relayworks opens after Signal Ridge. Its readings and exercises cover text parsing, file I/O, modules, shell arguments, and regression tests. The chapter mission includes editable Python modules, a learner-written `unittest` suite, a README, and a bundled sample. Its independent variant changes the duplicate-reading policy.
+
+Use **Download project ZIP** in the mission workspace to export the current files. Extract the ZIP, open the project directory in a terminal, and follow the README. Standard Python 3.10+ is sufficient. The sample command is `python relay_report.py samples/readings.csv`. The suite command is `python -m unittest -v`.
 
 ## Author a chapter
 

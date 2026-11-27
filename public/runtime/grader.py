@@ -1,8 +1,13 @@
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import json
+import os
+import runpy
 import sys
 import traceback
+import unittest
 
 
 @contextmanager
@@ -40,6 +45,10 @@ def _diagnostic(error, filename):
         clue = "Check the spaces at the start of this line. A block after a colon needs consistent indentation."
     elif isinstance(error, SyntaxError):
         clue = "Inspect this line and the line before it for an unclosed bracket, missing colon, or incomplete expression."
+    elif isinstance(error, ImportError):
+        clue = "Check the module filename and whether it defines the name being imported."
+    elif isinstance(error, OSError):
+        clue = "Check the file path and handle the case where Python cannot open or read it."
     elif isinstance(error, NameError):
         clue = "Check that this name is spelled consistently and assigned before Python uses it."
     elif isinstance(error, TypeError):
@@ -62,8 +71,133 @@ def _diagnostic(error, filename):
     }
 
 
+def _safe_project_path(root, name):
+    path = (root / name).resolve()
+    if root not in path.parents:
+        raise ValueError("Project files must stay inside the project directory.")
+    return path
+
+
+@contextmanager
+def _project_directory(files):
+    previous_cwd = Path.cwd()
+    previous_path, previous_argv = sys.path[:], sys.argv[:]
+    write_bytecode = sys.dont_write_bytecode
+    modules = {Path(name).stem for name in files if name.endswith(".py") and "/" not in name}
+    previous_modules = {name: sys.modules.pop(name) for name in modules if name in sys.modules}
+    with TemporaryDirectory(prefix="atlas-project-") as directory:
+        root = Path(directory).resolve()
+        try:
+            for name, text in files.items():
+                path = _safe_project_path(root, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            os.chdir(root)
+            sys.path.insert(0, str(root))
+            sys.dont_write_bytecode = True
+            yield root
+        finally:
+            os.chdir(previous_cwd)
+            sys.path[:] = previous_path
+            sys.argv[:] = previous_argv
+            sys.dont_write_bytecode = write_bytecode
+            for name in modules:
+                sys.modules.pop(name, None)
+            sys.modules.update(previous_modules)
+            sys.path_importer_cache.pop(str(root), None)
+
+
+def _command(filename, argv):
+    out, err = StringIO(), StringIO()
+    sys.argv = [filename, *argv]
+    status = 0
+    with redirect_stdout(out), redirect_stderr(err):
+        try:
+            runpy.run_path(str(Path(filename).resolve()), run_name="__main__")
+        except SystemExit as error:
+            if error.code is None or isinstance(error.code, int):
+                status = int(error.code or 0)
+            else:
+                print(error.code, file=sys.stderr)
+                status = 1
+    return {"stdout": out.getvalue(), "stderr": err.getvalue(), "status": status}
+
+
+def _unittest_result(module):
+    output = StringIO()
+    with redirect_stdout(output), redirect_stderr(output):
+        suite = unittest.TestLoader().loadTestsFromName(module)
+        result = unittest.TextTestRunner(stream=output, verbosity=1).run(suite)
+    if result.errors:
+        actual = "test errors"
+    elif result.failures:
+        actual = "catches defect"
+    elif result.testsRun:
+        actual = "passes"
+    else:
+        actual = "no tests found"
+    return actual, output.getvalue()[-1300:]
+
+
+def _project_diagnostic(error, root, files):
+    names = {str(root / name): name for name in files if name.endswith(".py")}
+    filename = names.get(getattr(error, "filename", None))
+    if not filename:
+        for frame in reversed(traceback.extract_tb(error.__traceback__)):
+            if frame.filename in names:
+                filename = names[frame.filename]
+                break
+    diagnostic = _diagnostic(error, str(root / filename) if filename else "")
+    if filename:
+        diagnostic["file"] = filename
+    return diagnostic
+
+
+def _grade_project(submitted):
+    project = submitted["project"]
+    source = {**project.get("assets", {}), **submitted["files"]}
+    filename = submitted["filename"]
+    if submitted["mode"] == "run":
+        with _project_directory(source) as root:
+            try:
+                result = _command(filename, project["argv"])
+                return {"cases": [], **result}
+            except (Exception, SystemExit) as error:
+                return {"cases": [], "diagnostic": _project_diagnostic(error, root, source)}
+
+    results = []
+    for case in submitted["cases"]:
+        check = case["project"]
+        kind = check["type"]
+        expected = case["expected"]
+        detail = None
+        if kind == "readme":
+            readme = {line.strip() for line in source.get("README.md", "").splitlines()}
+            actual = "documented" if all(line in readme for line in check["lines"]) else "commands are missing"
+            if actual != expected:
+                detail = "Include these exact commands: " + " | ".join(check["lines"])
+        else:
+            files = {**source, **check.get("fixtures", {}), **check.get("defect", {})}
+            with _project_directory(files) as root:
+                try:
+                    if kind == "command":
+                        actual = _command(filename, check["argv"])
+                    else:
+                        actual, detail = _unittest_result(check["module"])
+                except (Exception, SystemExit) as error:
+                    results.append({"status": "error", "diagnostic": _project_diagnostic(error, root, files)})
+                    continue
+        item = {"status": "pass" if _same_value(actual, expected) else "fail", "actual": _display(actual)}
+        if detail and actual != expected:
+            item["detail"] = detail
+        results.append(item)
+    return {"cases": results}
+
+
 def grade(payload):
     submitted = json.loads(payload)
+    if submitted.get("project"):
+        return json.dumps(_grade_project(submitted))
     filename = submitted["filename"]
     results = []
     try:

@@ -2596,5 +2596,747 @@
     },
     "mission": "relay-at-dawn",
     "review": "storehouse-delve"
+  },
+  {
+    "id": "relayworks",
+    "version": 1,
+    "title": "The Relayworks",
+    "summary": "Give the network its first runnable Python repository: a file-driven command, reusable parser, tests, and README.",
+    "effect": "The Relayworks publishes a reproducible report for the network.",
+    "prerequisite": "signal-ridge",
+    "cycles": [
+      {
+        "quest": "parse-relay-row",
+        "exercises": [
+          "charge-input"
+        ],
+        "reading": {
+          "title": "Files, records, and invalid input",
+          "topic": "Parse text and separate row failures from file failures",
+          "sections": [
+            {
+              "title": "Design the record contract first",
+              "text": "A command-line program is a program you launch by typing a command in a terminal. Relay Report will accept the path to a data file and turn its lines into a report. By the end of the chapter you will have a small repository you can download and run with standard Python. Start by specifying one record that the rest of the program can trust.\n\nThe format is deliberately small. Each nonblank line has one beacon name, one comma, and a whole-number charge. The file has no header or quoted fields. Strip spaces around the name and require it to be nonempty. Use a library parser such as Python's `csv` module when real CSV files allow quoted commas, headers, or other dialect features."
+            },
+            {
+              "title": "Separate shape from value",
+              "text": "`line.split(\",\")` returns a list of fields, including empty fields. Check `len(fields)` before unpacking it into names. A row with three fields violates this contract even when its first two fields look usable. `strip()` returns a new string with surrounding whitespace removed. A name made only of whitespace becomes the empty string.\n\nConvert the charge with `int()` and reject negative values. A zero charge is valid and differs from a missing measurement. Shape checks describe how data is arranged. Value checks describe what each field is allowed to mean. In a backend service, these checks would happen as incoming data crosses the API boundary.",
+              "example": {
+                "code": "line = \" Ridge , 0 \"\nfields = line.split(\",\")\nprint(len(fields))\nname, charge_text = fields\nprint(name.strip(), int(charge_text))"
+              }
+            },
+            {
+              "title": "Catch the exception you can handle",
+              "text": "`int(\"unknown\")` raises `ValueError` because the text cannot be converted. A `try` block runs normally until an exception interrupts it. Its matching `except ValueError` block runs only for that kind of failure. Keep the try block narrow so the handler can distinguish rejected input from a separate failure elsewhere.\n\nThere are two useful contracts here. A small practice function may return `None` when it cannot produce a result. A parser in a larger tool may instead `raise ValueError(\"missing beacon name\")`. The caller can then count bad rows, log a message, or reject a whole file. Let the function's caller decide how to present the failure.",
+              "example": {
+                "code": "try:\n    charge = int(\"unknown\")\n    print(charge)\nexcept ValueError:\n    print(\"unusable reading\")"
+              }
+            },
+            {
+              "title": "Read a file as a sequence of lines",
+              "text": "`Path(args.path).open(encoding=\"utf-8\")` opens a text file for reading. The path might be relative to the current working directory or absolute. The `with` statement keeps the file open during its indented block and closes it afterward, even when that block fails. Iterating over the open file gives you its lines one at a time.\n\nYou can write the parser to accept any iterable of lines, including a short test list. Production code can pass the open file itself. That keeps the parser independent of the location of the data and avoids reading a large file into memory just to loop over it. The current report still holds one value per distinct beacon."
+            },
+            {
+              "title": "Handle bad rows and bad paths differently",
+              "text": "A blank line has no record. Skip it without incrementing the invalid count. A nonblank malformed row is a rejected record, so add one to the count and move on. One invalid row should leave previously accepted rows intact. If a beacon appears repeatedly, update its entry only after a new row has been validated.\n\nAn input file can be absent, unreadable, or incompatible with UTF-8. That failure makes the whole command unsuccessful. Handle `OSError` and `UnicodeError` around opening and reading the file in the CLI layer. This separation carries over to services and data pipelines: you can report a bad data point without hiding a broken input source."
+            }
+          ],
+          "run": "lines = [\"South,3\", \"\", \"North,unknown\"]\nfor line in lines:\n    if not line.strip():\n        continue\n    name, value = line.split(\",\")\n    try:\n        print(name, int(value))\n    except ValueError:\n        print(name, \"invalid\")"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "parse-relay-row",
+                "topic": "Design the record contract first",
+                "prompt": "Why is splitting on a comma reasonable for this file format?",
+                "choices": [
+                  "The contract excludes quoted fields and embedded commas.",
+                  "Every CSV dialect has one field.",
+                  "split automatically handles quoting."
+                ],
+                "answer": 0,
+                "feedback": "Simple splitting is justified by the deliberately restricted format."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Design the record contract first",
+                "prompt": "What does a command-line program accept through a shell command?",
+                "choices": [
+                  "An installed web browser only",
+                  "Ordered arguments such as an input path",
+                  "A Python dictionary with no conversion"
+                ],
+                "answer": 1,
+                "feedback": "A command can include a file path and other arguments."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Separate shape from value",
+                "prompt": "How many fields does \"East,,7\".split(\",\") return?",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "answer": 2,
+                "feedback": "Empty fields between adjacent commas are still fields."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Separate shape from value",
+                "prompt": "Which charge is valid under a nonnegative integer rule?",
+                "choices": [
+                  "0",
+                  "-2",
+                  "\"unknown\" as a number"
+                ],
+                "answer": 0,
+                "feedback": "Zero is a measurement at the allowed lower boundary."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Catch the exception you can handle",
+                "prompt": "Which exception matches int(\"offline\")?",
+                "choices": [
+                  "OSError",
+                  "ValueError",
+                  "KeyError"
+                ],
+                "answer": 1,
+                "feedback": "The input has the right general type for int, but its value cannot be converted."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Catch the exception you can handle",
+                "prompt": "Why return None for some input text in a practice parser?",
+                "choices": [
+                  "To represent that it could not produce a valid reading.",
+                  "To represent the valid charge zero.",
+                  "To return the string \"None\"."
+                ],
+                "answer": 0,
+                "feedback": "None is distinct from an integer or an ordinary record."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Read a file as a sequence of lines",
+                "prompt": "Why pass an iterable of lines to the parser?",
+                "choices": [
+                  "It lets tests supply a short list without opening a file.",
+                  "It means the parser must always read the whole log into memory.",
+                  "It makes every line valid."
+                ],
+                "answer": 0,
+                "feedback": "The same parser can consume an open file or a small in-memory list."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Read a file as a sequence of lines",
+                "prompt": "What does the with block do after Python leaves it?",
+                "choices": [
+                  "It reopens the file.",
+                  "It sorts the lines.",
+                  "It closes the file."
+                ],
+                "answer": 2,
+                "feedback": "A file context manager handles cleanup when the block ends."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Handle bad rows and bad paths differently",
+                "prompt": "How should a line with only spaces affect the invalid count?",
+                "choices": [
+                  "Add one.",
+                  "Leave it unchanged.",
+                  "Reset it to zero."
+                ],
+                "answer": 1,
+                "feedback": "A blank line is skipped, even when it contains whitespace."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Handle bad rows and bad paths differently",
+                "prompt": "Where should permission errors opening a path be handled?",
+                "choices": [
+                  "In the CLI that opens the file",
+                  "In the name parser",
+                  "In a Boolean comparison"
+                ],
+                "answer": 0,
+                "feedback": "The command layer handles file access and chooses an error status."
+              }
+            ],
+            [
+              {
+                "reference": "parse-relay-row",
+                "topic": "Design the record contract first",
+                "prompt": "Which row violates the chapter’s two-field, no-header data contract?",
+                "choices": [
+                  "West,4",
+                  "Tower,0",
+                  "West,4,comment"
+                ],
+                "answer": 2,
+                "feedback": "The extra field is outside the agreed record shape."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Design the record contract first",
+                "prompt": "What should parse_line do when a valid record requires a nonempty name?",
+                "choices": [
+                  "Replace every name with the current directory.",
+                  "Reject a blank or whitespace-only name.",
+                  "Treat a blank name as an input path."
+                ],
+                "answer": 1,
+                "feedback": "Name validation matters even when the charge converts successfully."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Separate shape from value",
+                "prompt": "What does \"  Ridge  \".strip() return?",
+                "choices": [
+                  "\"Ridge\"",
+                  "\"  Ridge\"",
+                  "\"\""
+                ],
+                "answer": 0,
+                "feedback": "strip removes whitespace at both ends while retaining the name."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Separate shape from value",
+                "prompt": "Which check prevents unpacking a row with a missing field?",
+                "choices": [
+                  "len(fields) == 2",
+                  "int(fields) == 2",
+                  "fields[0] == 2"
+                ],
+                "answer": 0,
+                "feedback": "Verify the number of fields before unpacking them."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Catch the exception you can handle",
+                "prompt": "What happens when the code raises ValueError inside a matching try block?",
+                "choices": [
+                  "Only the previous line reruns.",
+                  "Python runs the matching handler.",
+                  "Python converts it into a missing file."
+                ],
+                "answer": 1,
+                "feedback": "Control leaves the try block and transfers to except ValueError."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Catch the exception you can handle",
+                "prompt": "What should happen immediately after a narrow handler catches a conversion failure?",
+                "choices": [
+                  "Treat the failed conversion as a usable zero.",
+                  "Assign the unparsed text as numeric charge.",
+                  "Follow the documented invalid-input path."
+                ],
+                "answer": 2,
+                "feedback": "The function should either return None or let a defined validation error reach its caller."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Read a file as a sequence of lines",
+                "prompt": "Which is a valid input to a parser that accepts an iterable of lines?",
+                "choices": [
+                  "A short list used in a unit test",
+                  "Only an absolute file path",
+                  "Only an open network socket"
+                ],
+                "answer": 0,
+                "feedback": "The parser works with line iteration and does not need the source location."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Read a file as a sequence of lines",
+                "prompt": "Why specify encoding=\"utf-8\" when opening these readings?",
+                "choices": [
+                  "It defines how bytes in the file are interpreted as text.",
+                  "It makes every number positive.",
+                  "It forces each record to have exactly two fields."
+                ],
+                "answer": 0,
+                "feedback": "The encoding is part of the contract for reading bytes as text."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Handle bad rows and bad paths differently",
+                "prompt": "An invalid record arrives after a good reading for the same beacon. Which value remains?",
+                "choices": [
+                  "The previous valid reading",
+                  "The invalid value converted to zero",
+                  "No reading for the beacon"
+                ],
+                "answer": 0,
+                "feedback": "Update the retained value only after successful validation."
+              },
+              {
+                "reference": "parse-relay-row",
+                "topic": "Handle bad rows and bad paths differently",
+                "prompt": "What should a command do if it cannot decode the input file?",
+                "choices": [
+                  "Count exactly one blank line and exit successfully.",
+                  "Report the file failure and exit nonzero.",
+                  "Assume an empty successful report."
+                ],
+                "answer": 1,
+                "feedback": "An unreadable data source makes the whole report unsuccessful."
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "report-format",
+        "exercises": [
+          "cutoff-regression"
+        ],
+        "reading": {
+          "title": "The CLI, modules, and regression tests",
+          "topic": "Build repeatable command-line workflows",
+          "sections": [
+            {
+              "title": "Define a command someone else can run",
+              "text": "A shell understands commands. In a terminal, navigate to the directory with the project, then type `python relay_report.py samples/readings.csv`. Use `cd` followed by a directory path to move there, and `ls` to see the files in the current directory. The first word launches Python. The second names the script. The last word is the script's path argument. Quote a path containing spaces so the shell passes it as a single argument. The browser's Run action gives the project its bundled sample arguments automatically.\n\n`argparse.ArgumentParser` describes the command's interface. `add_argument(\"path\")` declares a positional input, and `parse_args(argv)` parses the provided arguments. When `argv` is `None`, argparse uses the command-line arguments. Its standard `--help` displays usage and option descriptions.",
+              "example": {
+                "code": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"path\")\nargs = parser.parse_args([\"samples/readings.csv\"])\nprint(args.path)"
+              }
+            },
+            {
+              "title": "Give each module a clear responsibility",
+              "text": "A module is a Python file you can import. `from readings import load_readings` asks Python to load `readings.py` and give the caller its `load_readings` function. Keep file paths and printing in the command module. Keep row parsing and aggregation in a separate module that accepts an iterable and returns data. A unit test can call that module without using a terminal or touching a file.\n\nPython runs a module's top-level statements when it first imports it. Place the executable entry point under `if __name__ == \"__main__\":`. Python sets that name for a script run directly, so invoking the script runs the command while importing it leaves it ready for tests. That pattern lets both a terminal and a Python test use your code cleanly."
+            },
+            {
+              "title": "Make input, output, and status predictable",
+              "text": "Print successful reports to standard output, also called stdout. Sort beacon names before printing so the output is consistent across different arrival orders. In an f-string such as `f\"{name}: {charge}\"`, Python substitutes the values inside braces. Put the count of invalid records on its own final line, including for an empty file.\n\nPrint whole-command errors to standard error with `print(message, file=sys.stderr)`. A process exit status of 0 means success. A nonzero status means failure. `raise SystemExit(main())` passes the integer returned by `main` back to the shell. A later program can consume the report without treating error text as data.",
+              "example": {
+                "code": "latest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(f\"{name}: {latest[name]}\")\nprint(\"Invalid rows: 0\")"
+              }
+            },
+            {
+              "title": "Write tests that can catch a defect",
+              "text": "Use `unittest.TestCase` and methods named `test_...`. A test arranges input, calls a small unit of code, and asserts the result that follows from the specification. `assertEqual` compares a returned value against the expected one. `assertFalse` and `assertTrue` check Boolean results. A `with self.assertRaises(ValueError):` block succeeds only if the code inside raises that exception.\n\nFor `charge < 3`, test both 2 and 3. The first is in range and the second is exactly excluded. A passing test on correct code is only half the evidence. A useful regression test also fails if someone changes `<` to `<=`. In this chapter the test runner checks your suite against a few deliberately incorrect versions so you can see what would slip through."
+            },
+            {
+              "title": "Make a fresh checkout usable",
+              "text": "Include the Python version, the run command, the test command, a small data file, and a description of how malformed or repeated readings are handled. The README should give someone enough information to reproduce what you observed. Keep the sample in the archive so paths and expected behavior are reproducible.\n\nDownload your project ZIP, extract it, and open a terminal in the directory containing `relay_report.py`. Run the README commands in that directory. `python -m unittest -v` discovers the included test file and reports each test. On a machine where the interpreter is called `python3`, use that command name instead. If you want to track the project with Git, run `git init` in the extracted directory and commit the source, sample, and README together."
+            }
+          ],
+          "run": "def report_line(name, charge):\n    return f\"{name}: {charge}\"\n\nlatest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(report_line(name, latest[name]))"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "report-format",
+                "topic": "Define a command someone else can run",
+                "prompt": "Why quote an input path containing spaces in a shell command?",
+                "choices": [
+                  "To pass it as a single argument",
+                  "To rename the file",
+                  "To make argparse read CSV"
+                ],
+                "answer": 0,
+                "feedback": "Quotes tell the shell to keep the words in one argument."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Define a command someone else can run",
+                "prompt": "What does parser.add_argument(\"path\") establish?",
+                "choices": [
+                  "A new file is created immediately.",
+                  "The CLI expects a positional path argument.",
+                  "The script reads every file in the directory."
+                ],
+                "answer": 1,
+                "feedback": "The argument declaration specifies the command interface."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Give each module a clear responsibility",
+                "prompt": "Which code should own opening the input path?",
+                "choices": [
+                  "A unit assertion",
+                  "The reusable single-row parser",
+                  "The CLI entry point"
+                ],
+                "answer": 2,
+                "feedback": "File I/O and process behavior belong at the command boundary."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Give each module a clear responsibility",
+                "prompt": "Why put command execution under the __main__ guard?",
+                "choices": [
+                  "So importing the module for a test does not run the command.",
+                  "So each input row is parsed twice.",
+                  "So print writes to stderr."
+                ],
+                "answer": 0,
+                "feedback": "Imports can access definitions without invoking the CLI."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make input, output, and status predictable",
+                "prompt": "What order does sorted({\"Z\": 3, \"A\": 1}) produce?",
+                "choices": [
+                  "Z, A",
+                  "A, Z",
+                  "1, 3"
+                ],
+                "answer": 1,
+                "feedback": "Iteration over a dictionary visits keys, and sorted orders the names."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make input, output, and status predictable",
+                "prompt": "What exit status should a readable but empty input produce?",
+                "choices": [
+                  "0",
+                  "1",
+                  "The number of missing fields"
+                ],
+                "answer": 0,
+                "feedback": "The command succeeded and can print that there were no invalid rows."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Write tests that can catch a defect",
+                "prompt": "Which adjacent readings detect changing charge < 3 to charge <= 3?",
+                "choices": [
+                  "0 and 1",
+                  "3 and 4",
+                  "2 and 3"
+                ],
+                "answer": 2,
+                "feedback": "Charge 3 is exactly the boundary, and charge 2 confirms the accepted side."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Write tests that can catch a defect",
+                "prompt": "What should a useful regression test do when the tested behavior breaks?",
+                "choices": [
+                  "Fail with a difference from the expected behavior.",
+                  "Print that everything is fine.",
+                  "Update the expected result automatically."
+                ],
+                "answer": 0,
+                "feedback": "The failure identifies a change that violates the specification."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make a fresh checkout usable",
+                "prompt": "Which command discovers the included unittest test file from the project directory?",
+                "choices": [
+                  "python -m unittest -v",
+                  "python relay_report.py",
+                  "git status"
+                ],
+                "answer": 0,
+                "feedback": "The unittest module discovers test methods and -v prints their names."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make a fresh checkout usable",
+                "prompt": "What should the README include to make the sample reproducible?",
+                "choices": [
+                  "The exact run command and its sample path",
+                  "Only the author’s favorite terminal",
+                  "Only the names of classes"
+                ],
+                "answer": 0,
+                "feedback": "A reader needs a command and the input file that command uses."
+              }
+            ],
+            [
+              {
+                "reference": "report-format",
+                "topic": "Define a command someone else can run",
+                "prompt": "Which part of python relay_report.py readings.csv is the data argument?",
+                "choices": [
+                  "python",
+                  "relay_report.py",
+                  "readings.csv"
+                ],
+                "answer": 2,
+                "feedback": "Python starts the script and passes readings.csv to its argument parser."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Define a command someone else can run",
+                "prompt": "What does argparse parse when main receives argv=None?",
+                "choices": [
+                  "The script’s real command-line arguments",
+                  "The content of the CSV file",
+                  "The last unittest output"
+                ],
+                "answer": 0,
+                "feedback": "None uses argparse’s default behavior of reading the command line."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Give each module a clear responsibility",
+                "prompt": "Which file should expose a parser that unit tests can import without opening a file?",
+                "choices": [
+                  "README.md",
+                  "readings.py",
+                  "samples/readings.csv"
+                ],
+                "answer": 1,
+                "feedback": "The separate readings module contains logic that does not require a shell or filesystem path."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Give each module a clear responsibility",
+                "prompt": "What is __name__ when a script is executed directly?",
+                "choices": [
+                  "\"__main__\"",
+                  "The input path",
+                  "\"stdin\""
+                ],
+                "answer": 0,
+                "feedback": "Python assigns the distinguished module name __main__ for direct execution."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make input, output, and status predictable",
+                "prompt": "Where should a message about an unreadable file go?",
+                "choices": [
+                  "stdout alongside valid rows",
+                  "stderr",
+                  "Into the input file"
+                ],
+                "answer": 1,
+                "feedback": "Use stderr for errors so output consumers can distinguish them from report data."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make input, output, and status predictable",
+                "prompt": "Which string does f\"{name}: {charge}\" make with name=\"East\" and charge=0?",
+                "choices": [
+                  "\"name: charge\"",
+                  "\"East: charge\"",
+                  "\"East: 0\""
+                ],
+                "answer": 2,
+                "feedback": "An f-string substitutes each expression’s current value."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Write tests that can catch a defect",
+                "prompt": "Which assertion checks that a callable rejects a negative row by raising an exception?",
+                "choices": [
+                  "assertEqual(..., 0)",
+                  "with self.assertRaises(ValueError):",
+                  "print(\"looks good\")"
+                ],
+                "answer": 1,
+                "feedback": "assertRaises verifies the required exception."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Write tests that can catch a defect",
+                "prompt": "Why run your test suite against an intentionally wrong cutoff?",
+                "choices": [
+                  "To see whether a regression would fail a test",
+                  "To make the wrong code production code",
+                  "To replace the correct expected value"
+                ],
+                "answer": 0,
+                "feedback": "A green run on correct code alone cannot tell you whether a test catches the defect."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make a fresh checkout usable",
+                "prompt": "Why include the sample file alongside the source and README?",
+                "choices": [
+                  "It gives readers the same data needed by the documented command.",
+                  "It installs a Python interpreter.",
+                  "It prevents new unit tests."
+                ],
+                "answer": 0,
+                "feedback": "Bundling the input makes the README example reproducible."
+              },
+              {
+                "reference": "report-format",
+                "topic": "Make a fresh checkout usable",
+                "prompt": "Where should you be when running a README command that uses samples/readings.csv?",
+                "choices": [
+                  "Any unrelated working directory",
+                  "In the extracted project directory",
+                  "Inside the CSV file"
+                ],
+                "answer": 1,
+                "feedback": "The relative sample path is interpreted from the project directory."
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "reference": "parse-relay-row",
+            "topic": "Separate shape from value",
+            "prompt": "Which parsed value should West,0 retain?",
+            "choices": [
+              "No record",
+              "A West reading of 0",
+              "An invalid-reading count of 1"
+            ],
+            "answer": 1,
+            "feedback": "A nonempty name paired with zero is a valid row."
+          },
+          {
+            "reference": "parse-relay-row",
+            "topic": "Catch the exception you can handle",
+            "prompt": "Which of these belongs inside a narrow try/except for integer conversion?",
+            "choices": [
+              "charge = int(field)",
+              "Open the entire filesystem",
+              "Print the final report"
+            ],
+            "answer": 0,
+            "feedback": "Catch the ValueError from the specific operation that can fail."
+          },
+          {
+            "reference": "parse-relay-row",
+            "topic": "Handle bad rows and bad paths differently",
+            "prompt": "How many invalid records does this file have?",
+            "choices": [
+              "1",
+              "2",
+              "3"
+            ],
+            "answer": 1,
+            "feedback": "Skip the blank line and reject the nonnumeric charge and missing name.",
+            "code": "North,2\n\nEast,unknown\n,4"
+          },
+          {
+            "reference": "report-format",
+            "topic": "Give each module a clear responsibility",
+            "prompt": "Which interface allows the same row logic to be tested without disk I/O?",
+            "choices": [
+              "A function accepting an iterable of lines",
+              "A shell that substitutes another file",
+              "Only a commented-out script"
+            ],
+            "answer": 0,
+            "feedback": "The domain function can be tested with rows stored in a Python list."
+          },
+          {
+            "reference": "report-format",
+            "topic": "Make input, output, and status predictable",
+            "prompt": "A command cannot open its input. Which result fits the contract?",
+            "choices": [
+              "Print a normal report and exit 0.",
+              "Write the error to stderr and exit 1.",
+              "Print an error as a valid row."
+            ],
+            "answer": 1,
+            "feedback": "The caller needs both an error message and a failing process status."
+          },
+          {
+            "reference": "report-format",
+            "topic": "Write tests that can catch a defect",
+            "prompt": "A report should keep the latest charge. Which pair tests a bug that keeps the highest instead?",
+            "choices": [
+              "East,3 then East,2",
+              "East,2 then East,3",
+              "East,3 then West,2"
+            ],
+            "answer": 0,
+            "feedback": "The newest and highest policies diverge when the second valid charge goes down."
+          }
+        ],
+        [
+          {
+            "reference": "parse-relay-row",
+            "topic": "Separate shape from value",
+            "prompt": "Which field sequence should a two-field parser reject before conversion?",
+            "choices": [
+              "[\"East\", \"7\"]",
+              "[\" West \", \"0\"]",
+              "[\"Tower\"]"
+            ],
+            "answer": 2,
+            "feedback": "Check that splitting produced exactly two fields."
+          },
+          {
+            "reference": "parse-relay-row",
+            "topic": "Catch the exception you can handle",
+            "prompt": "Which input handling preserves the difference between no record and a real zero reading?",
+            "choices": [
+              "Map any conversion error to zero.",
+              "Keep zero on success and separately represent rejected input.",
+              "Skip zero and all negative numbers together."
+            ],
+            "answer": 1,
+            "feedback": "A returned zero is valid, while invalid data takes a distinct path."
+          },
+          {
+            "reference": "parse-relay-row",
+            "topic": "Read a file as a sequence of lines",
+            "prompt": "What does with Path(path).open(...) give the parser during the block?",
+            "choices": [
+              "A text stream it can iterate one line at a time",
+              "A pre-sorted dictionary of charges",
+              "A status code only"
+            ],
+            "answer": 0,
+            "feedback": "An open text file is iterable, and the context manager handles closing."
+          },
+          {
+            "reference": "report-format",
+            "topic": "Define a command someone else can run",
+            "prompt": "What does typing python relay_report.py \"night watch.csv\" pass to the parser?",
+            "choices": [
+              "Two separate arguments night and watch.csv",
+              "One path argument night watch.csv",
+              "The word python as a path"
+            ],
+            "answer": 1,
+            "feedback": "The shell groups a quoted path as one argument."
+          },
+          {
+            "reference": "report-format",
+            "topic": "Make input, output, and status predictable",
+            "prompt": "Why sort the beacon names before writing the report?",
+            "choices": [
+              "A stable ordering makes equivalent output easy to compare.",
+              "Sorting repairs malformed input.",
+              "Sorting changes which duplicate is latest."
+            ],
+            "answer": 0,
+            "feedback": "The same retained dictionary can produce the same presentation regardless of insertion order."
+          },
+          {
+            "reference": "report-format",
+            "topic": "Write tests that can catch a defect",
+            "prompt": "Your unittest suite passes the normal parser and a defective parser that accepts negatives. What is missing?",
+            "choices": [
+              "An assertion that a negative row is rejected.",
+              "A second copy of the same success test.",
+              "A new path argument for the command."
+            ],
+            "answer": 0,
+            "feedback": "The test suite needs an input whose correct and defective behavior differ."
+          }
+        ]
+      ]
+    },
+    "mission": "relay-report-cli",
+    "stage": "Python Tooling"
   }
 ]

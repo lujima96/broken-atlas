@@ -1,6 +1,6 @@
 {
   "name": "broken-atlas",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,7 @@
     "@fontsource/cinzel": "^5.2.7",
     "@fontsource/cormorant-garamond": "^5.2.8",
     "@lezer/highlight": "^1.2.1",
+    "fflate": "0.8.2",
     "lucide-react": "^0.511.0",
     "pyodide": "0.27.7",
     "react": "^19.1.1",

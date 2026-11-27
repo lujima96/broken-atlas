@@ -38,7 +38,8 @@ self.onmessage = async ({ data }) => {
       const result = JSON.parse(grade(JSON.stringify(data.payload)))
       self.postMessage({ type: 'result', result: {
         ...result,
-        stdout,
+        stdout: (stdout + (result.stdout ?? '')).slice(0, 8000),
+        stderr: result.stderr?.slice(0, 8000),
         duration: Math.round(performance.now() - started),
       } })
     } catch (error) {

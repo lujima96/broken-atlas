@@ -69,7 +69,7 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
       const started = kind === 'quiz' || kind === 'test'
         ? progress.activeTest?.key === key || assessment?.attempts.length || assessment?.draft
         : kind === 'reading' ? reading
-        : record?.code?.[phase] !== undefined || record?.attempts?.some(attempt => attempt.phase === phase)
+        : record?.code?.[phase] !== undefined || record?.files?.[phase] || record?.attempts?.some(attempt => attempt.phase === phase)
       const blocked = reason ?? (prerequisite && prerequisite.state !== 'passed' ? `Complete ${prerequisite.title} first.` : undefined)
       const step: Step = { id, kind, title, ...details, state: blocked ? 'locked' : passed ? 'passed' : started ? 'in_progress' : 'available', reason: blocked }
       steps.push(step)

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen, Braces, Check, ChevronDown, ChevronUp, CircleHelp, Code2, Copy, Download, FileCode2, FileText,
   FlaskConical, Lightbulb, Map, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Shield, Terminal, X,
 } from 'lucide-react'
 import { Dialog } from './Dialog'
-import { type CodingQuest, solutions } from './content'
+import { type CodingQuest, projectSolutions, solutions } from './content'
 import { Editor, type EditorHandle } from './Editor'
 import { Brief, Choice, DiagnosticView, Hints, Tests, WorldEffect } from './Learning'
 import type { Attempt, Phase, QuestRecord } from './progress'
@@ -54,9 +54,14 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
   const [explanationChecked, setExplanationChecked] = useState(false)
   const [reflectionConfirmed, setReflectionConfirmed] = useState(false)
   const [reflection, setReflection] = useState(record.reflection?.[phase] ?? '')
-  const startingCode = record.code?.[phase] ?? task.starter
-  const code = useRef(startingCode)
-  const tested = useRef<string | null>(null)
+  const starters = { [task.filename]: task.starter, ...task.project?.files }
+  const rememberedFile = record.activeFile?.[phase]
+  const [filename, setFilename] = useState(rememberedFile && Object.hasOwn(starters, rememberedFile) ? rememberedFile : task.filename)
+  const sources = useRef({ ...starters, ...(task.project ? record.files?.[phase] : { [task.filename]: record.code?.[phase] ?? task.starter }) })
+  const tested = useRef<Record<string, string> | null>(null)
+  const diagnosed = useRef<Record<string, string> | null>(null)
+  const [jumpTarget, setJumpTarget] = useState<{ file: string; line: number } | null>(null)
+  const backup = task.project ? record.fileBackups?.[phase]?.[filename] : record.backup?.[phase]
   const editor = useRef<EditorHandle>(null)
   const alive = useRef(true)
 
@@ -67,14 +72,44 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     return () => { alive.current = false; unsubscribe() }
   }, [])
 
-  const onEditorChange = useCallback((value: string) => {
-    code.current = value
-    if (tested.current !== null) setStale(tested.current !== value)
-    update(item => ({ ...item, code: { ...item.code, [phase]: value } }), false)
-  }, [phase, update])
+  function writeFile(value: string, keepBackup = false) {
+    const previous = sources.current[filename]
+    const next = { ...sources.current, [filename]: value }
+    sources.current = next
+    if (task.project) {
+      update(item => ({
+        ...item,
+        files: { ...item.files, [phase]: next },
+        fileBackups: keepBackup ? { ...item.fileBackups, [phase]: { ...item.fileBackups?.[phase], [filename]: previous } } : item.fileBackups,
+      }), keepBackup)
+    } else {
+      update(item => ({
+        ...item, code: { ...item.code, [phase]: value },
+        backup: keepBackup ? { ...item.backup, [phase]: previous } : item.backup,
+      }), keepBackup)
+    }
+  }
+
+  const onEditorChange = (value: string) => {
+    writeFile(value)
+    if (tested.current) setStale(tested.current !== sources.current)
+  }
+
+  function openFile(file: string) {
+    setFilename(file)
+    update(item => ({ ...item, activeFile: { ...item.activeFile, [phase]: file } }), false)
+  }
+
+  useEffect(() => {
+    if (jumpTarget?.file === filename) {
+      editor.current?.jump(jumpTarget.line)
+      setJumpTarget(null)
+    }
+  }, [filename, jumpTarget])
 
   function clearResult() {
     tested.current = null
+    diagnosed.current = null
     setExplanationChecked(false)
     setReflectionConfirmed(false)
     setTestResult(null)
@@ -91,7 +126,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     setBusy(mode)
     setConsoleError('')
     editor.current?.mark(null)
-    const submitted = code.current
+    const submitted = sources.current
     if (mode === 'test') {
       setTab('Tests')
       setExplanationChecked(false)
@@ -104,7 +139,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
       update(item => ({ ...item, attempts: [...(item.attempts ?? []).slice(-19), { ...entry, at: Date.now(), mode, phase }] }))
     }
     try {
-      const result = await executePython(task, submitted, mode)
+      const result = await executePython(task, submitted[task.filename], mode, undefined, task.project ? submitted : undefined)
       recordAttempt({
         passed: result.cases.filter(test => test.status === 'pass').length,
         total: mode === 'test' ? task.cases.length : 0,
@@ -112,13 +147,13 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         result: result.diagnostic || result.cases.some(test => test.diagnostic) ? 'error' : 'finished',
       })
       if (!alive.current) return
+      diagnosed.current = submitted
       setConsoleResult(result)
       const diagnostic = result.diagnostic ?? result.cases.find(test => test.diagnostic)?.diagnostic
-      if (diagnostic && code.current === submitted) editor.current?.mark(diagnostic.line)
-      setConsoleOpen(Boolean(mode === 'run' || diagnostic || result.stdout))
+      setConsoleOpen(Boolean(mode === 'run' || diagnostic || result.stdout || result.stderr))
       if (mode === 'test') {
         tested.current = submitted
-        setStale(code.current !== submitted)
+        setStale(sources.current !== submitted)
         setTestResult(result)
         if (window.matchMedia('(max-width: 980px)').matches) {
           setMobilePane('feedback')
@@ -147,21 +182,16 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     return () => window.removeEventListener('keydown', shortcut)
   })
 
-  const jump = (line: number) => {
+  const jump = (line: number, file = filename) => {
     setMobilePane('editor')
-    window.requestAnimationFrame(() => editor.current?.jump(line))
+    if (file !== filename && Object.hasOwn(starters, file)) openFile(file)
+    setJumpTarget({ file, line })
   }
 
   function reset(restore = false) {
-    const replacement = restore ? record.backup?.[phase] : task.starter
+    const replacement = restore ? backup : starters[filename]
     if (replacement === undefined) return
-    const previous = code.current
-    code.current = replacement
-    update(item => ({
-      ...item,
-      code: { ...item.code, [phase]: replacement },
-      backup: { ...item.backup, [phase]: previous },
-    }))
+    writeFile(replacement, true)
     clearResult()
     setEditorRevision(value => value + 1)
     setModal(null)
@@ -170,10 +200,19 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
   }
 
   async function revealSolution() {
-    const load = solutions[`../../authoring/solutions/${quest.id}-practice.py`]
-    if (!load) return
     try {
-      const content = await load()
+      let content: string
+      if (task.project) {
+        const prefix = `../../authoring/solutions/${quest.id}-practice/`
+        const modules = Object.entries(projectSolutions).filter(([path]) => path.startsWith(prefix))
+        content = (await Promise.all(modules.map(async ([path, load]) =>
+          `${path.slice(prefix.length)}\n\n${await load()}`,
+        ))).join('\n\n')
+      } else {
+        const load = solutions[`../../authoring/solutions/${quest.id}-practice.py`]
+        if (!load) return
+        content = await load()
+      }
       update(item => ({ ...item, solutionSeen: true }))
       setSolution(content)
     } catch {
@@ -181,11 +220,19 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     }
   }
 
-  function exportCode() {
+  async function download() {
     const link = document.createElement('a')
-    const url = URL.createObjectURL(new Blob([code.current], { type: 'text/x-python' }))
+    let blob: Blob
+    if (task.project) {
+      const { archiveProject } = await import('./projectArchive.mjs')
+      blob = new Blob([Uint8Array.from(archiveProject(task.project.archive, { ...task.project.assets, ...sources.current }))], { type: 'application/zip' })
+      link.download = `${task.project.archive}.zip`
+    } else {
+      blob = new Blob([sources.current[filename]], { type: 'text/x-python' })
+      link.download = filename
+    }
+    const url = URL.createObjectURL(blob)
     link.href = url
-    link.download = task.filename
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -194,11 +241,14 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
   const eligible = passed && !stale
   const completed = phase === 'practice' ? record.completedAt : record.independentAt
   const diagnostic = consoleResult?.diagnostic ?? consoleResult?.cases.find(test => test.diagnostic)?.diagnostic
+  useEffect(() => {
+    if (diagnosed.current === sources.current && diagnostic && (diagnostic.file ?? task.filename) === filename) editor.current?.mark(diagnostic.line)
+  }, [diagnostic, filename, task.filename])
   const recentChecks = (record.attempts ?? []).filter(attempt => attempt.mode === 'test' && attempt.phase === phase).slice(-5).reverse()
   const runFailures = record.attempts?.filter(attempt => attempt.mode === 'test' && attempt.phase === 'practice' && attempt.passed < attempt.total).length ?? 0
 
   function explain() {
-    if (tested.current !== code.current || !eligible) return
+    if (tested.current !== sources.current || !eligible) return
     update(item => phase === 'practice'
       ? { ...item, completedAt: item.completedAt ?? Date.now(), assisted: item.completedAt ? item.assisted : Boolean(item.hints || item.solutionSeen) }
       : { ...item, independentAt: item.independentAt ?? Date.now() })
@@ -217,6 +267,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         </div>
         {phase === 'practice' && <p className="story">{quest.story}</p>}
         <div className="workspace-references"><button className="text-button" onClick={onReferences}><FileText size={15} /> Chapter readings and notes</button>
+          {task.project && <button className="text-button" onClick={() => void download()}><Download size={15} /> Download project ZIP</button>}
           {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
         </div>
         <Brief task={task} mission={mission} />
@@ -228,20 +279,22 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
           <Code2 size={18} /><h2>Code workspace</h2><span className="language"><span /> Python 3</span>
         </div>
         <div className="file-bar">
-          <div className="file-tab"><FileCode2 size={15} /><span>{task.filename}</span></div>
+          {task.project ? <div className="project-tabs" role="group" aria-label="Project files">
+            {Object.keys(starters).map(file => <button key={file} className="file-tab" aria-pressed={filename === file} onClick={() => openFile(file)}>{file}</button>)}
+          </div> : <div className="file-tab"><FileCode2 size={15} /><span>{filename}</span></div>}
           <div className="file-actions">
             {copied && <span className="copy-status" role="status">Copied</span>}
             <button className="icon-button" title="Copy code" aria-label="Copy code" onClick={async () => {
-              try { await navigator.clipboard.writeText(code.current); setCopied(true); window.setTimeout(() => setCopied(false), 1500) }
-              catch { exportCode() }
+              try { await navigator.clipboard.writeText(sources.current[filename]); setCopied(true); window.setTimeout(() => setCopied(false), 1500) }
+              catch { void download() }
             }}><Copy size={15} /></button>
-            <button className="icon-button" title="Download code" aria-label="Download code" onClick={exportCode}><Download size={15} /></button>
+            <button className="icon-button" title={task.project ? "Download project" : "Download code"} aria-label={task.project ? "Download project" : "Download code"} onClick={() => void download()}><Download size={15} /></button>
             <button className="icon-button" title="Reset code" aria-label="Reset code" disabled={Boolean(busy)} onClick={() => setModal('reset')}><RotateCcw size={15} /></button>
           </div>
         </div>
         <span id="editor-help" className="sr-only">Control or Command plus Enter runs the program. Add Shift to run the tests. Tab moves to the next control.</span>
-        <Editor key={`${phase}-${editorRevision}`} ref={editor} initialCode={startingCode} onChange={onEditorChange} />
-        <div className="editor-status"><span><Braces size={13} /> Python</span><span>Spaces: 4</span><span>UTF-8</span></div>
+        <Editor key={`${phase}-${filename}-${editorRevision}`} ref={editor} initialCode={sources.current[filename]} plainText={filename.endsWith('.md')} label={task.project ? `${filename} editor` : undefined} onChange={onEditorChange} />
+        <div className="editor-status"><span><Braces size={13} /> {filename.endsWith('.md') ? 'Markdown' : 'Python'}</span><span>Spaces: 4</span><span>UTF-8</span></div>
         <div className="run-bar">
           <button className="button subtle" onClick={() => { setMobilePane('editor'); setConsoleOpen(!consoleOpen) }} aria-expanded={consoleOpen}><Terminal size={16} /> <span>Console</span>{consoleOpen ? <ChevronDown size={12} /> : <ChevronUp size={12} />}</button>
           <div className="run-actions"><button className="button subtle" onClick={() => void run('run')} disabled={Boolean(busy)} title="Run program (Ctrl / Cmd + Enter)"><Play size={14} />{busy === 'run' ? 'Running…' : 'Run'}</button>
@@ -253,7 +306,9 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
             {consoleError && <p className="error">{consoleError}</p>}
             {diagnostic && <DiagnosticView diagnostic={diagnostic} jump={jump} />}
             {consoleResult?.stdout && <pre>{consoleResult.stdout}</pre>}
-            {!consoleError && !diagnostic && !consoleResult?.stdout && <p>{consoleResult ? 'Finished with no console output.' : 'Run your code to see its output here.'}</p>}
+            {consoleResult?.stderr && <pre className="error">{consoleResult.stderr}</pre>}
+            {consoleResult?.status !== undefined && <p className="console-exit">Exit status {consoleResult.status}</p>}
+            {!consoleError && !diagnostic && !consoleResult?.stdout && !consoleResult?.stderr && consoleResult?.status === undefined && <p>{consoleResult ? 'Finished with no console output.' : 'Run your code to see its output here.'}</p>}
           </div>
         </div>}
         <div className="runtime-status" role="status"><span className={runtime} />{runtime === 'ready' ? 'Python runtime ready' : runtime === 'loading' ? 'Starting Python runtime…' : runtime === 'error' ? 'Python unavailable. Run to retry.' : 'Python starts on demand.'}</div>
@@ -303,11 +358,11 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
 
     {modal === 'reset' && <Dialog title="Reset code" close={() => setModal(null)}>
       <div className="dialog-body"><p>Replace this file with the starter. Your current code will be kept as a backup.</p><div className="dialog-buttons">
-      {record.backup?.[phase] !== undefined && <button className="button subtle" onClick={() => reset(true)}>Restore backup</button>}
+      {backup !== undefined && <button className="button subtle" onClick={() => reset(true)}>Restore backup</button>}
       <button className="button primary" onClick={() => reset()}>Restore starter</button></div></div>
     </Dialog>}
     {modal === 'solution' && <Dialog title="Worked solution" close={() => setModal(null)}>
-      <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted. The independent variant is still available after practice.</p>
+      <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted.{quest.kind !== 'exercise' && ' The independent variant is still available after practice.'}</p>
       <button className="button primary" onClick={() => void revealSolution()}>Reveal solution</button></> : <pre className="example">{solution}</pre>}</div>
     </Dialog>}
   </>

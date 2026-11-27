@@ -40,10 +40,12 @@ export interface EditorHandle {
 
 interface Props {
   initialCode: string
+  plainText?: boolean
+  label?: string
   onChange: (code: string) => void
 }
 
-export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialCode, onChange }, ref) {
+export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialCode, plainText, label = 'Python code editor', onChange }, ref) {
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const handler = useRef(onChange)
@@ -62,7 +64,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialC
           indentOnInput(),
           indentUnit.of('    '),
           EditorState.tabSize.of(4),
-          python(),
+          ...(plainText ? [] : [python()]),
           bracketMatching(),
           drawSelection(),
           EditorView.lineWrapping,
@@ -73,7 +75,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialC
           syntaxHighlighting(colors),
           EditorView.darkTheme.of(true),
           EditorView.contentAttributes.of({
-            'aria-label': 'Python code editor',
+            'aria-label': label,
             'aria-describedby': 'editor-help',
             'spellcheck': 'false',
           }),

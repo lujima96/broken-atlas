@@ -16,6 +16,9 @@ export interface Attempt {
 export interface QuestRecord {
   code?: Partial<Record<Phase, string>>
   backup?: Partial<Record<Phase, string>>
+  files?: Partial<Record<Phase, Record<string, string>>>
+  fileBackups?: Partial<Record<Phase, Record<string, string>>>
+  activeFile?: Partial<Record<Phase, string>>
   phase?: Phase
   hints?: number
   solutionSeen?: boolean

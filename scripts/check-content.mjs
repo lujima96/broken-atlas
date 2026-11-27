@@ -14,7 +14,10 @@ for (const quest of curriculum) {
     if (new Set(task.cases.map(test => test.name)).size !== task.cases.length) {
       throw new Error(`${quest.id} ${phase} has duplicate case names.`)
     }
-    await readFile(new URL(`../authoring/solutions/${quest.id}-${phase}.py`, import.meta.url))
+    const files = task.project ? [task.filename, ...Object.keys(task.project.files)] : []
+    for (const path of (task.project ? files.map(file => `${quest.id}-${phase}/${file}`) : [`${quest.id}-${phase}.py`])) {
+      await readFile(new URL(`../authoring/solutions/${path}`, import.meta.url))
+    }
   }
 }
 
@@ -51,7 +54,7 @@ for (const chapter of chapters) {
     needQuest(cycle.quest, 'quest')
     checkReferences('reading quiz', cycle.quiz, [cycle.quest], quizPrompts)
     if (cycle.earlierQuiz) checkReferences('archived quiz', cycle.earlierQuiz, [cycle.quest])
-    if (cycle.quiz.version === 2 && (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10))) {
+    if (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10)) {
       throw new Error(`${cycle.quest} requires ten questions in every quiz variant and an eight-answer passing standard.`)
     }
     for (const exercise of cycle.exercises ?? []) needQuest(exercise, 'exercise')

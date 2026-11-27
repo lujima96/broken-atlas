@@ -257,7 +257,7 @@ export function App() {
 
     <aside className={'campaign ' + (sidebarOpen ? 'sidebar-open' : '')} aria-label="Campaign">
       <div className="rail-top">
-        <div className="micro rail-kicker">Python Foundations</div>
+        <div className="micro rail-kicker">{chapter.stage ?? 'Python Foundations'}</div>
         <button className="region-nav" onClick={() => openView('map')}><span className="region-icon"><Mountain size={20} /></span><span><strong>{chapter.title}</strong><small>{path.restored ? 'Chapter restored' : 'Chapter route'}</small></span><ChevronRight size={13} className="region-chevron" /></button>
       </div>
       <nav className="lesson-nav" aria-label="Chapter steps">
@@ -320,7 +320,7 @@ export function App() {
       </>}
       {view === 'map' && <>
         <div className="breadcrumbs"><Map size={14} /><span>World map</span></div>
-        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Python Foundations</div><h1>World Map</h1><p>{restored.length} of {paths.length} regions restored</p></div></section>
+        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Python Campaign</div><h1>World Map</h1><p>{restored.length} of {paths.length} regions restored</p></div></section>
         <div className="chapter-map">{paths.map(item => <details key={item.chapter.id} className="panel chapter-card" open={item.chapter.id === chapter.id ? true : undefined}>
           <summary><span className="chapter-symbol">{item.restored ? <Flame size={21} /> : item.opened ? <Mountain size={21} /> : <LockKeyhole size={19} />}</span>
             <span><strong>{item.chapter.title}</strong><small>{item.restored ? 'Restored' : item.opened ? 'Available' : 'Locked'}</small></span><ChevronRight size={16} />

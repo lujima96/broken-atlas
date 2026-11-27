@@ -45,7 +45,7 @@ export function Brief({ task, mission }: { task: Task; mission: boolean }) {
     </section>
     <section>
       <h3>Example</h3>
-      <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{caseInput(task, sample)}{'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{task.entry ? pythonValue(sample.expected) : String(sample.expected).trimEnd()}</span></pre>
+      <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{caseInput(task, sample)}{'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{sample.project ? caseExpected(sample) : task.entry ? pythonValue(sample.expected) : String(sample.expected).trimEnd()}</span></pre>
       {!task.entry && sample.stdin?.length ? <p>Run uses these sample input lines. Each test supplies its own input.</p> : null}
     </section>
     {mission && <section className="coding-rubric">
@@ -67,21 +67,42 @@ export function pythonValue(value: unknown): string {
   return JSON.stringify(value) ?? ''
 }
 
+function commandText(filename: string, argv: string[]) {
+  return ['python', filename, ...argv.map(arg => /\s/.test(arg) ? JSON.stringify(arg) : arg)].join(' ')
+}
+
+function caseExpected(test: Task['cases'][number]) {
+  if (test.project?.type === 'command') {
+    const expected = test.expected as { stdout: string; stderr: string; status: number }
+    const lines = [`Exit status ${expected.status}`]
+    if (expected.stdout) lines.push(expected.stdout.trimEnd())
+    if (expected.stderr) lines.push(`stderr\n${expected.stderr.trimEnd()}`)
+    return lines.join('\n')
+  }
+  return test.project ? String(test.expected) : pythonValue(test.expected)
+}
+
 function caseInput(task: Task, test: Task['cases'][number]) {
+  if (test.project?.type === 'command') {
+    const fixtures = Object.entries(test.project.fixtures ?? {}).map(([file, text]) => `${file}\n${text || '(empty file)'}`)
+    return [commandText(task.filename, test.project.argv), ...fixtures].join('\n\n')
+  }
+  if (test.project?.type === 'unittest') return `python -m unittest -v ${test.project.module}`
+  if (test.project?.type === 'readme') return test.project.lines.join('\n')
   if (!task.entry) return test.stdin?.length ? test.stdin.join('\n') : 'No input'
   return `${test.invoke ?? task.entry}(${(test.args ?? []).map(pythonValue).join(', ')})`
 }
 
-export function DiagnosticView({ diagnostic, jump }: { diagnostic: Diagnostic; jump: (line: number) => void }) {
+export function DiagnosticView({ diagnostic, jump }: { diagnostic: Diagnostic; jump: (line: number, file?: string) => void }) {
   return <div className="diagnostic">
-    {diagnostic.line && <button className="text-button" onClick={() => jump(diagnostic.line!)}>Go to line {diagnostic.line}</button>}
+    {diagnostic.line && <button className="text-button" onClick={() => jump(diagnostic.line!, diagnostic.file)}>{diagnostic.file ? `Go to ${diagnostic.file}, line ${diagnostic.line}` : `Go to line ${diagnostic.line}`}</button>}
     <pre>{diagnostic.message}</pre>
     <p>{diagnostic.clue}</p>
     {diagnostic.raw && <details><summary>Raw traceback</summary><pre>{diagnostic.raw}</pre></details>}
   </div>
 }
 
-export function Tests({ task, result, busy, jump }: { task: Task; result: ExecutionResult | null; busy: boolean; jump: (line: number) => void }) {
+export function Tests({ task, result, busy, jump }: { task: Task; result: ExecutionResult | null; busy: boolean; jump: (line: number, file?: string) => void }) {
   const passed = result?.cases.filter(item => item.status === 'pass').length ?? 0
   return <div className="feedback-body tests" aria-busy={busy}>
     <div className="test-summary"><span>Visible tests</span><strong>{passed} / {task.cases.length} passed</strong></div>
@@ -95,10 +116,10 @@ export function Tests({ task, result, busy, jump }: { task: Task; result: Execut
           <summary><span className="test-icon"><Icon size={13} /></span><span className="test-name">{test.name}<small>{status}</small></span><ChevronDown size={13} className="test-chevron" /></summary>
           <div className="test-detail">
             <dl><dt>Input</dt><dd>{caseInput(task, test)}</dd>
-              <dt>{task.entry ? 'Expected' : 'Expected output'}</dt><dd>{pythonValue(test.expected)}</dd>
+              <dt>{task.entry || test.project ? 'Expected' : 'Expected output'}</dt><dd>{caseExpected(test)}</dd>
               {item?.actual !== undefined && <><dt>Actual</dt><dd>{item.actual}</dd></>}
             </dl>
-            {item?.detail && <p>{item.detail}</p>}
+            {item?.detail && <pre className="case-detail">{item.detail}</pre>}
             {item?.diagnostic && <DiagnosticView diagnostic={item.diagnostic} jump={jump} />}
           </div>
         </details>

@@ -5,6 +5,7 @@ export interface Diagnostic {
   clue: string
   line: number | null
   raw?: string
+  file?: string
 }
 
 export interface CaseResult {
@@ -18,6 +19,8 @@ export interface ExecutionResult {
   cases: CaseResult[]
   diagnostic?: Diagnostic
   stdout: string
+  stderr?: string
+  status?: number
   duration: number
 }
 
@@ -80,7 +83,7 @@ export function warmPython(): Promise<Worker> {
   return warm
 }
 
-export async function executePython(task: Task, code: string, mode: RunMode, input = task.cases[0]?.stdin ?? []): Promise<ExecutionResult> {
+export async function executePython(task: Task, code: string, mode: RunMode, input = task.cases[0]?.stdin ?? [], files?: Record<string, string>): Promise<ExecutionResult> {
   if (executing) throw new Error('A Python run is still in progress. Try again in a moment.')
   executing = true
   const started = performance.now()
@@ -105,7 +108,7 @@ export async function executePython(task: Task, code: string, mode: RunMode, inp
       }
       active.postMessage({
         type: 'execute',
-        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input },
+        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input, project: task.project, files },
       })
     })
   } finally {

@@ -480,3 +480,12 @@ kbd { color: var(--gold); font-size: .71rem; }
 .earlier-pass { margin-top: 12px; }
 .earlier-feedback { margin-top: 16px; }
 .earlier-feedback > summary { color: var(--gold); font-size: .88rem; padding: 8px 0; }
+
+.project-tabs { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.project-tabs .file-tab { min-width: max-content; padding-inline: 10px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--muted); }
+.project-tabs .file-tab::before { background: transparent; }
+.project-tabs .file-tab[aria-pressed=true] { color: var(--gold); background: var(--deep); }
+.project-tabs .file-tab[aria-pressed=true]::before { background: var(--gold); }
+.file-actions { flex-shrink: 0; }
+.test-detail .case-detail { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: .72rem/1.45 var(--mono); }
+.console-exit { color: var(--muted); margin-top: 6px; font: .75rem var(--mono); }

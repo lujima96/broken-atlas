@@ -13,19 +13,56 @@ const questionFields = {
 const hasAnswer = question => question.answer < question.choices.length
 const question = z.object(questionFields).refine(hasAnswer)
 
+const pythonFile = z.string().regex(/^[a-z][a-z0-9_]*\.py$/)
+const projectPath = z.string().regex(/^(?:[a-z][a-z0-9_-]*\/)*(?:[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9]*)?|README\.md)$/)
+const editableFile = z.union([pythonFile, z.literal('README.md')])
+const projectFiles = z.record(projectPath, z.string())
+const projectCase = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('command'), argv: z.array(z.string()), fixtures: projectFiles.optional() }),
+  z.object({ type: z.literal('unittest'), module: identifier, defect: projectFiles.optional() }),
+  z.object({ type: z.literal('readme'), lines: z.array(name).min(1) }),
+])
+const caseSchema = z.object({
+  name, args: z.array(z.json()).optional(), stdin: z.array(z.string()).optional(), expected: z.json(),
+  invoke: identifier.optional(), usesHelper: identifier.optional(), project: projectCase.optional(),
+})
+const commandResult = z.object({ stdout: z.string(), stderr: z.string(), status: z.number().int() })
+
 export const taskSchema = z.object({
-  filename: z.string().regex(/^[a-z][a-z0-9_]*\.py$/),
+  filename: pythonFile,
   entry: identifier.optional(),
   starter: name,
   objective: name,
   rules: z.array(name).min(1),
-  cases: z.array(z.object({ name, args: z.array(z.json()).optional(), stdin: z.array(z.string()).optional(), expected: z.json(), invoke: identifier.optional(), usesHelper: identifier.optional() })).min(1),
+  cases: z.array(caseSchema).min(1),
+  project: z.object({
+    archive: slug,
+    files: z.record(editableFile, z.string()),
+    assets: projectFiles.optional(),
+    argv: z.array(z.string()),
+  }).optional(),
   explanation: question,
   reflectionPrompt: name.optional(),
-}).refine(task => task.entry
-  ? task.cases.length >= 2 && task.cases.every(test => test.args !== undefined && test.stdin === undefined)
-  : task.cases.every(test => test.args === undefined && typeof test.expected === 'string' && !test.invoke && !test.usesHelper)
-)
+}).refine(task => {
+  if (task.project) {
+    const files = new Set([task.filename, ...Object.keys(task.project.files)])
+    if (task.entry || Object.hasOwn(task.project.files, task.filename) ||
+        Object.keys(task.project.assets ?? {}).some(file => files.has(file))) return false
+    return task.cases.every(test => {
+      const project = test.project
+      if (!project || test.args || test.stdin || test.invoke || test.usesHelper) return false
+      if (project.type === 'command') return commandResult.safeParse(test.expected).success &&
+        Object.keys(project.fixtures ?? {}).every(file => !files.has(file))
+      if (project.type === 'unittest') return files.has(`${project.module}.py`) &&
+        Object.keys(project.defect ?? {}).every(file => file !== `${project.module}.py` && files.has(file)) &&
+        test.expected === (project.defect ? 'catches defect' : 'passes')
+      return files.has('README.md') && test.expected === 'documented'
+    })
+  }
+  return task.entry
+    ? task.cases.length >= 2 && task.cases.every(test => test.args !== undefined && test.stdin === undefined && !test.project)
+    : task.cases.every(test => test.args === undefined && typeof test.expected === 'string' && !test.invoke && !test.usesHelper && !test.project)
+})
 
 const meta = {
   id: slug,
@@ -69,6 +106,7 @@ export const chapterSchema = z.array(z.object({
   summary: name,
   effect: name,
   prerequisite: slug.nullable(),
+  stage: name.optional(),
   cycles: z.array(z.object({
     quest: slug,
     reading: z.object({

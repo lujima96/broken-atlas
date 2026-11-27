@@ -117,3 +117,24 @@ test('the Python-zero reading opens two script exercises in order', () => {
   after.records['read-the-register@1'] = { completedAt: 2 }
   assert.equal(step(after, 'practice:ember-ledger').state, 'available')
 })
+
+test('The Relayworks opens after the Signal Ridge mission without relocking the earlier route', () => {
+  let value = markReading(empty())
+  for (const chapter of chapters.slice(1, 3)) {
+    for (const cycle of chapter.cycles) {
+      const reading = assessmentKey(chapter, { id: `reading:${cycle.quest}` })
+      const quiz = versionedQuizKey(chapter, { id: `quiz:${cycle.quest}` }, cycle.quiz)
+      value.readings[reading] = { position: 0, finished: true }
+      value = recordAssessment(value, quiz, pass)
+      for (const exercise of cycle.exercises ?? []) value.records[`${exercise}@1`] = { completedAt: 1 }
+      value.records[`${cycle.quest}@1`] = { completedAt: 1, independentAt: 2 }
+    }
+    value = recordAssessment(value, assessmentKey(chapter, { id: `test:${chapter.id}` }), pass)
+    if (chapter.id !== 'signal-ridge') value.records[`${chapter.mission}@1`] = { completedAt: 3 }
+  }
+  assert.equal(step(value, 'reading:parse-relay-row').state, 'locked')
+  value.records['relay-at-dawn@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:parse-relay-row').state, 'available')
+  assert.equal(step(value, 'mission:relay-report-cli').state, 'locked')
+  assert.equal(step(value, 'practice:skyport-courier').state, 'passed')
+})

@@ -21,3 +21,8 @@ export const solutions = import.meta.glob<string>('../../authoring/solutions/*-p
   query: '?raw',
   import: 'default',
 })
+
+export const projectSolutions = import.meta.glob<string>('../../authoring/solutions/*-practice/*.{py,md}', {
+  query: '?raw',
+  import: 'default',
+})
