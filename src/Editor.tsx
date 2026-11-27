@@ -65,6 +65,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialC
           python(),
           bracketMatching(),
           drawSelection(),
+          EditorView.lineWrapping,
           highlightActiveLine(),
           highlightActiveLineGutter(),
           errorLines,

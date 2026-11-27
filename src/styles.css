@@ -372,3 +372,11 @@ kbd { color: var(--gold); font-size: .71rem; }
 .reflection { display: grid; gap: 7px; margin-top: 10px; }
 .reflection textarea { min-height: 85px; width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 5px; background: var(--deep); color: var(--text); font: inherit; padding: 7px; }
 .reflection .button { justify-self: start; }
+
+.code-panel { overflow: clip; }
+.run-bar { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line-soft); }
+.campaign { overflow-x: hidden; }
+@media (max-width: 1230px) {
+  .region-nav { gap: 7px; padding-inline: 6px; }
+  .region-chevron { display: none; }
+}

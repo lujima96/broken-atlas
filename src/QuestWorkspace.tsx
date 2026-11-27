@@ -100,6 +100,7 @@ export function QuestWorkspace({ quest, record, update, onMap }: Props) {
     const submitted = code.current
     if (mode === 'test') {
       setTab('Tests')
+      setExplanationChecked(false)
       tested.current = null
       setTestResult(null)
       setStale(false)

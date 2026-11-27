@@ -207,7 +207,7 @@ export function App() {
       </>}
       {view === 'ledger' && <>
         <div className="breadcrumbs"><BookOpen size={14} /><span>Guild ledger</span></div>
-        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Competencies</div><h1>Guild Ledger</h1><p>{independent.length} independent demonstrations</p></div></section>
+        <section className="hero"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Competencies</div><h1>Guild Ledger</h1><p>{independent.length} independent {independent.length === 1 ? 'demonstration' : 'demonstrations'}</p></div></section>
         <section className="panel ledger-panel">
           <div className="panel-heading"><Sparkles size={17} /><h2>Logic</h2></div>
           {quests.map(item => {
