@@ -21,6 +21,7 @@ const lessonGroups = [
 ]
 
 export function accessible(quest: Quest, progress: Progress) {
+  if (progress.records[recordKey(quest)]?.completedAt) return true
   if (progress.track === 'founder' && quest.id === founderQuest) return true
   return quest.prerequisites.every(id => {
     const prerequisite = getQuest(id)
