@@ -1,0 +1,38 @@
+{
+  "name": "broken-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/prepare-python.mjs",
+    "dev": "vite --host 0.0.0.0",
+    "prebuild": "node scripts/prepare-python.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/cache-shell.mjs",
+    "check:content": "node scripts/check-content.mjs",
+    "test": "npm run check:content && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.9.0",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.11.3",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.38.1",
+    "@fontsource-variable/inter": "^5.2.6",
+    "@fontsource-variable/jetbrains-mono": "^5.2.6",
+    "@fontsource/cinzel": "^5.2.7",
+    "@fontsource/cormorant-garamond": "^5.2.8",
+    "@lezer/highlight": "^1.2.1",
+    "lucide-react": "^0.511.0",
+    "pyodide": "0.27.7",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.0"
+  }
+}

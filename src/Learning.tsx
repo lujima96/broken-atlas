@@ -1,0 +1,166 @@
+import { useState, type ReactNode } from 'react'
+import { BookOpen, Check, ChevronDown, CircleHelp, CircleX, FlaskConical, Lightbulb, MapPin, Minus, RadioTower, Route, Target } from 'lucide-react'
+import type { CodingQuest, Question, Quest, Task } from './content'
+import type { Phase, QuestRecord } from './progress'
+import type { Diagnostic, ExecutionResult } from './runner'
+
+export function Rich({ text }: { text: string }) {
+  return <>{text.split('`').map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)}</>
+}
+
+export function Choice({ question, onCorrect }: { question: Question; onCorrect?: () => void }) {
+  const [choice, setChoice] = useState<number | null>(null)
+  const [checked, setChecked] = useState(false)
+  const correct = checked && choice === question.answer
+
+  return <form className="choice" onSubmit={event => {
+    event.preventDefault()
+    setChecked(true)
+    if (choice === question.answer) onCorrect?.()
+  }}>
+    <fieldset>
+      <legend><Rich text={question.prompt} /></legend>
+      {question.choices.map((option, index) => <label key={option} className={choice === index ? 'selected' : ''}>
+        <input type="radio" name="answer" checked={choice === index} onChange={() => { setChoice(index); setChecked(false) }} />
+        <span><Rich text={option} /></span>
+      </label>)}
+    </fieldset>
+    <button className="button subtle" disabled={choice === null || correct}>Check answer</button>
+    {checked && <p className={correct ? 'answer correct' : 'answer'} role="status">
+      <Rich text={correct ? question.feedback : 'Trace the values or decisions again, then try another answer.'} />
+    </p>}
+  </form>
+}
+
+export function Brief({ quest, phase, predicted, onPredict }: { quest: CodingQuest; phase: Phase; predicted: boolean; onPredict: () => void }) {
+  const task = phase === 'practice' ? quest.task : quest.transfer
+  return <div className="brief-body">
+    <section>
+      <h3><Target size={15} /> Objective</h3>
+      <p><Rich text={task.objective} /></p>
+    </section>
+    <section>
+      <h3>Requirements</h3>
+      <ul className="requirements">{task.rules.map(rule => <li key={rule}><Rich text={rule} /></li>)}</ul>
+    </section>
+    <section>
+      <h3>Example</h3>
+      <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{task.entry}({task.cases[0].args.map(pythonValue).join(', ')}){'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{pythonValue(task.cases[0].expected)}</span></pre>
+    </section>
+    {phase === 'practice' && <>
+      <details className="brief-detail">
+        <summary><BookOpen size={15} /> Concept & worked example <ChevronDown size={14} /></summary>
+        <p><Rich text={quest.concept} /></p>
+        <pre className="example">{quest.example.code}</pre>
+        <p><Rich text={quest.example.note} /></p>
+      </details>
+      <details className="brief-detail">
+        <summary><CircleHelp size={15} /> Predict before you run {predicted && <Check className="success" size={14} />}<ChevronDown size={14} /></summary>
+        <Choice question={quest.prediction} onCorrect={onPredict} />
+      </details>
+    </>}
+  </div>
+}
+
+export function pythonValue(value: unknown): string {
+  if (value === null) return 'None'
+  if (typeof value === 'boolean') return value ? 'True' : 'False'
+  if (Array.isArray(value)) return `[${value.map(pythonValue).join(', ')}]`
+  if (typeof value === 'object') return `{${Object.entries(value).map(([key, val]) => `${JSON.stringify(key)}: ${pythonValue(val)}`).join(', ')}}`
+  return JSON.stringify(value) ?? ''
+}
+
+export function DiagnosticView({ diagnostic, jump }: { diagnostic: Diagnostic; jump: (line: number) => void }) {
+  return <div className="diagnostic">
+    {diagnostic.line && <button className="text-button" onClick={() => jump(diagnostic.line!)}>Go to line {diagnostic.line}</button>}
+    <pre>{diagnostic.message}</pre>
+    <p>{diagnostic.clue}</p>
+    {diagnostic.raw && <details><summary>Raw traceback</summary><pre>{diagnostic.raw}</pre></details>}
+  </div>
+}
+
+export function Tests({ task, result, busy, jump }: { task: Task; result: ExecutionResult | null; busy: boolean; jump: (line: number) => void }) {
+  const passed = result?.cases.filter(item => item.status === 'pass').length ?? 0
+  return <div className="feedback-body tests" aria-busy={busy}>
+    <div className="test-summary"><span>Visible tests</span><strong>{passed} / {task.cases.length} passed</strong></div>
+    <div className="test-progress" aria-hidden="true"><span style={{ width: `${passed / task.cases.length * 100}%` }} /></div>
+    <div className="test-list">
+      {task.cases.map((test, index) => {
+        const item = result?.cases[index]
+        const status = item?.status === 'pass' ? 'Passed' : item?.status === 'error' ? 'Error' : item?.status === 'fail' ? 'Failed' : 'Not run'
+        const Icon = item?.status === 'pass' ? Check : item ? CircleX : Minus
+        return <details className={'test-case ' + (item?.status ?? '')} key={test.name}>
+          <summary><span className="test-icon"><Icon size={13} /></span><span className="test-name">{test.name}<small>{status}</small></span><ChevronDown size={13} className="test-chevron" /></summary>
+          <div className="test-detail">
+            <dl><dt>Input</dt><dd>{test.invoke ?? task.entry}({test.args.map(pythonValue).join(', ')})</dd>
+              <dt>Expected</dt><dd>{pythonValue(test.expected)}</dd>
+              {item?.actual !== undefined && <><dt>Actual</dt><dd>{item.actual}</dd></>}
+            </dl>
+            {item?.detail && <p>{item.detail}</p>}
+            {item?.diagnostic && <DiagnosticView diagnostic={item.diagnostic} jump={jump} />}
+          </div>
+        </details>
+      })}
+    </div>
+    {result?.diagnostic && <DiagnosticView diagnostic={result.diagnostic} jump={jump} />}
+    {!result && <div className="test-empty"><FlaskConical size={19} /><p>Run the tests to see how your code handles each case.</p></div>}
+    {result && !result.diagnostic && passed < task.cases.length && <p className="feedback-note">Open a case to compare its input, expected value, and actual result.</p>}
+    {result && passed === task.cases.length && <p className="feedback-note success"><Check size={15} /> All visible tests passed. Continue to the explanation.</p>}
+    <div className="sr-only" role="status">{busy ? 'Running visible tests.' : result ? `${passed} of ${task.cases.length} visible tests passed.` : ''}</div>
+  </div>
+}
+
+export function Hints({ quest, phase, record, onHint, onSolution }: { quest: CodingQuest; phase: Phase; record: QuestRecord; onHint: () => void; onSolution: () => void }) {
+  const count = record.hints ?? 0
+  if (phase === 'transfer') return <div className="feedback-body"><p className="feedback-note">This variant is an independent attempt. You can return to practice whenever you need guidance.</p></div>
+  return <div className="feedback-body hints-body">
+    <div className="feedback-intro"><Lightbulb size={20} /><h3>Hints</h3></div>
+    <p>Reveal one clue at a time, then try your code again.</p>
+    {quest.hints.slice(0, count).map((hint, index) => <section className="hint" key={hint}><h4>{['Diagnostic question', 'Concept clue', 'Partial pseudocode'][index]}</h4><p><Rich text={hint} /></p></section>)}
+    {count < 3 && <button className="button subtle" onClick={onHint}>{count === 0 ? 'Reveal first hint' : 'Reveal next hint'}</button>}
+    {count === 3 && <button className="button subtle" onClick={onSolution}>View worked solution</button>}
+  </div>
+}
+
+export function WorldEffect({ quest, record, children }: { quest: Quest; record: QuestRecord; children?: ReactNode }) {
+  return <div className="feedback-body world-body">
+    <div className={'world-card ' + (record.completedAt ? 'restored' : '')}>
+      <div className="location-pin"><MapPin size={20} /></div>
+      <h3>{quest.location}</h3>
+    </div>
+    <div className="world-status"><RadioTower size={16} /><strong>{record.completedAt ? 'Restored' : 'Awaiting restoration'}</strong></div>
+    <p>{record.completedAt ? quest.effect : 'Finish the quest and its explanation to restore this location.'}</p>
+    {record.independentAt && <p className="success"><Check size={15} /> Independent mastery recorded</p>}
+    {children}
+  </div>
+}
+
+export function Delve({ quest, record, onFinish }: { quest: Extract<Quest, {kind:'delve'}>; record: QuestRecord; onFinish: (round: number) => void }) {
+  const [index, setIndex] = useState(0)
+  const [passed, setPassed] = useState(false)
+  const [round, setRound] = useState(record.delveRound ?? 0)
+  const [finished, setFinished] = useState(false)
+  const roundSize = 4
+  const completed = index + 1 >= roundSize
+  const questionIndex = (round * roundSize + index) % quest.questions.length
+  const dueAt = (record.completedAt ?? 0) + 86_400_000
+  const due = Boolean(record.completedAt && Date.now() >= dueAt)
+  return <section className="panel delve">
+    <div className="panel-heading"><Route size={17} /><h2>Trace the records</h2></div>
+    <div className="delve-content">
+      <p><Rich text={quest.concept} /></p>
+      {finished ? <div>
+        <h3>{due || record.reviewedAt ? 'Delve complete' : 'Archive restored'}</h3>
+        <p>{record.reviewedAt ? 'Your delayed review was recorded.' : 'A delayed review becomes available one day after the first completion.'}</p>
+        <button className="button primary" onClick={() => { setRound(round + 1); setIndex(0); setPassed(false); setFinished(false) }}>Replay delve</button>
+      </div> : <>
+        <div className="micro">Trace {index + 1} of {roundSize}{due && !record.reviewedAt ? ' · Delayed review available' : ''}</div>
+        <Choice key={questionIndex} question={quest.questions[questionIndex]} onCorrect={() => setPassed(true)} />
+        {passed && <button className="button primary" onClick={() => {
+          if (completed) { onFinish(round + 1); setFinished(true) }
+          else { setIndex(index + 1); setPassed(false) }
+        }}>{completed ? 'Finish delve' : 'Next trace'}</button>}
+      </>}
+    </div>
+  </section>
+}

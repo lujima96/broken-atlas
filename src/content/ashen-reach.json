@@ -1,0 +1,1181 @@
+[
+  {
+    "id": "ember-ledger",
+    "number": "01",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [],
+    "title": "Ember Ledger",
+    "competency": "Values and variables",
+    "story": "The guild is taking inventory at the foot of the Reach. Give the keeper a reliable count before the first beacon can be supplied.",
+    "effort": 12,
+    "effect": "The supply ledger is open.",
+    "location": "Ember Outpost",
+    "kind": "quest",
+    "concept": "Python evaluates the expression on the right of `=` and gives the result a name on the left. A number written inside quotes is text. Use `int()` to turn whole-number text into an integer. In the editor, put four spaces before each line inside the supplied `def` block.",
+    "example": {
+      "code": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)",
+      "note": "`print()` displays a value in the console. In the task, `return` hands a value back to the caller. The tests call your function for you."
+    },
+    "prediction": {
+      "prompt": "What does the example print?",
+      "choices": [
+        "\"42\"",
+        "6",
+        "\"6\""
+      ],
+      "answer": 1,
+      "feedback": "`int(\"4\")` produces the number 4, so `+` adds 4 and 2."
+    },
+    "task": {
+      "filename": "main.py",
+      "entry": "count_fuel",
+      "starter": "def count_fuel(stored_text, delivered):\n    # Convert the ledger entry into a number.\n    # Return the total fuel.\n    pass\n",
+      "objective": "Complete `count_fuel(stored_text, delivered)` to report the total fuel.",
+      "rules": [
+        "`stored_text` is a string containing a whole number.",
+        "`delivered` is already an integer.",
+        "Return the total as an integer."
+      ],
+      "cases": [
+        {
+          "name": "First shipment",
+          "args": [
+            "7",
+            3
+          ],
+          "expected": 10
+        },
+        {
+          "name": "Empty store",
+          "args": [
+            "0",
+            5
+          ],
+          "expected": 5
+        },
+        {
+          "name": "No delivery",
+          "args": [
+            "12",
+            0
+          ],
+          "expected": 12
+        },
+        {
+          "name": "Two empty counts",
+          "args": [
+            "0",
+            0
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "Why convert stored_text before using +?",
+        "choices": [
+          "It is text, and the calculation needs a number.",
+          "Python only adds values with matching variable names.",
+          "return only accepts values from int()."
+        ],
+        "answer": 0,
+        "feedback": "The two quantities must be numeric for arithmetic."
+      }
+    },
+    "hints": [
+      "What kind of value is inside the quotes in `\"7\"`?",
+      "Try naming the result of `int(stored_text)`. Then you have two integers.",
+      "Convert the stored count, add the delivery, and return the resulting variable."
+    ],
+    "transfer": {
+      "filename": "main.py",
+      "entry": "count_remaining",
+      "starter": "def count_remaining(stock_text, used):\n    pass\n",
+      "objective": "An outpost needs to subtract used fuel from an inventory recorded as text.",
+      "rules": [
+        "Convert `stock_text` to an integer.",
+        "Subtract `used`, which is an integer. It never exceeds stock.",
+        "Return the amount left as an integer."
+      ],
+      "cases": [
+        {
+          "name": "Some fuel used",
+          "args": [
+            "9",
+            4
+          ],
+          "expected": 5
+        },
+        {
+          "name": "All consumed",
+          "args": [
+            "4",
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "name": "No consumption",
+          "args": [
+            "13",
+            0
+          ],
+          "expected": 13
+        }
+      ],
+      "explanation": {
+        "prompt": "Which operation must happen before subtraction?",
+        "choices": [
+          "Print both inputs.",
+          "Convert stock_text to a number.",
+          "Convert used to text."
+        ],
+        "answer": 1,
+        "feedback": "Subtraction requires numeric operands."
+      }
+    }
+  },
+  {
+    "id": "beacon-rules",
+    "number": "02",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "ember-ledger"
+    ],
+    "title": "Beacon Rules",
+    "competency": "Conditions and thresholds",
+    "story": "The first beacon can survive a squall if it shields its lens at low charge. The watch needs an explicit rule for each state.",
+    "effort": 15,
+    "effect": "The North Beacon can hold a steady signal.",
+    "location": "North Beacon",
+    "kind": "quest",
+    "concept": "An `if` statement runs its indented block only when its condition is true. Combine conditions with `and`. A `return` ends that call immediately, so rule order matters when two conditions can be true together.",
+    "example": {
+      "code": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"",
+      "note": "The road has two possible outcomes. The guard returns early only when both conditions hold."
+    },
+    "prediction": {
+      "prompt": "What does road_status(True, True) return?",
+      "choices": [
+        "\"closed\"",
+        "\"open\"",
+        "True"
+      ],
+      "answer": 1,
+      "feedback": "`not cleared` is false, so the condition fails and the last return runs."
+    },
+    "task": {
+      "filename": "main.py",
+      "entry": "beacon_state",
+      "starter": "def beacon_state(charge, storm):\n    # Decide which rule has priority.\n    pass\n",
+      "objective": "Return the state of a beacon given its charge and whether a storm is active.",
+      "rules": [
+        "If `charge <= 0`, return `\"dark\"`.",
+        "Otherwise, if `storm` is true and `charge < 3`, return `\"shielded\"`.",
+        "In every other case, return `\"lit\"`."
+      ],
+      "cases": [
+        {
+          "name": "No charge",
+          "args": [
+            0,
+            false
+          ],
+          "expected": "dark"
+        },
+        {
+          "name": "Low charge in storm",
+          "args": [
+            2,
+            true
+          ],
+          "expected": "shielded"
+        },
+        {
+          "name": "Exact threshold",
+          "args": [
+            3,
+            true
+          ],
+          "expected": "lit"
+        },
+        {
+          "name": "Negative charge in storm",
+          "args": [
+            -1,
+            true
+          ],
+          "expected": "dark"
+        },
+        {
+          "name": "Calm low charge",
+          "args": [
+            2,
+            false
+          ],
+          "expected": "lit"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which rule must take precedence for a negative charge during a storm?",
+        "choices": [
+          "The lens shields.",
+          "The beacon is dark.",
+          "The beacon is lit."
+        ],
+        "answer": 1,
+        "feedback": "A beacon at zero or below is dark irrespective of weather."
+      }
+    },
+    "hints": [
+      "Trace a negative charge with a storm. Which two conditions could be true?",
+      "Distinguish `<= 0` from `< 3`, then combine the second test with the storm flag.",
+      "Guard for no charge first. After that guard, check storm and low charge together. Otherwise return the normal state."
+    ],
+    "transfer": {
+      "filename": "main.py",
+      "entry": "gate_status",
+      "starter": "def gate_status(wind, staffed):\n    pass\n",
+      "objective": "Decide whether a mountain gate can admit traffic.",
+      "rules": [
+        "Return `\"barred\"` for wind of 8 or above, even when staffed.",
+        "Below 8, return `\"escorted\"` if staffed.",
+        "Otherwise, return `\"waiting\"`."
+      ],
+      "cases": [
+        {
+          "name": "Threshold with staff",
+          "args": [
+            8,
+            true
+          ],
+          "expected": "barred"
+        },
+        {
+          "name": "Staffed in calm weather",
+          "args": [
+            7,
+            true
+          ],
+          "expected": "escorted"
+        },
+        {
+          "name": "Unstaffed in calm weather",
+          "args": [
+            2,
+            false
+          ],
+          "expected": "waiting"
+        },
+        {
+          "name": "Unstaffed in high wind",
+          "args": [
+            9,
+            false
+          ],
+          "expected": "barred"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why check dangerous wind first?",
+        "choices": [
+          "It takes priority even if the gate is staffed.",
+          "Numbers always need to be tested before booleans.",
+          "A function cannot use two if statements."
+        ],
+        "answer": 0,
+        "feedback": "The priority rule applies in both staffed and unstaffed conditions."
+      }
+    }
+  },
+  {
+    "id": "supply-watch",
+    "number": "03",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "beacon-rules"
+    ],
+    "title": "Supply Watch",
+    "competency": "Loops and accumulators",
+    "story": "Scouts report sightings from the supply road. The watch needs the number of reports that meet a minimum confidence level.",
+    "effort": 17,
+    "effect": "The watch can count reliable reports.",
+    "location": "Supply Road",
+    "kind": "quest",
+    "concept": "A list stores values in order. A `for` loop assigns each value to a loop variable in turn. An accumulator is a variable initialized before the loop and updated as the loop runs.",
+    "example": {
+      "code": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount",
+      "note": "`total += amount` means `total = total + amount`. Here it takes the values 0, 2, 6, and 7."
+    },
+    "prediction": {
+      "prompt": "What is total immediately after the second iteration?",
+      "choices": [
+        "4",
+        "6",
+        "7"
+      ],
+      "answer": 1,
+      "feedback": "The first iteration adds 2. The second adds 4 to the existing 2."
+    },
+    "task": {
+      "filename": "main.py",
+      "entry": "count_reliable",
+      "starter": "def count_reliable(scores, minimum):\n    count = 0\n    # Inspect the scores in order.\n    return count\n",
+      "objective": "Count the reports whose confidence reaches the minimum.",
+      "rules": [
+        "`scores` is a list of integers.",
+        "Count each score that is greater than or equal to `minimum`.",
+        "Return the count after checking every item."
+      ],
+      "cases": [
+        {
+          "name": "Mixed reports",
+          "args": [
+            [
+              2,
+              7,
+              3,
+              8
+            ],
+            5
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Exact minimum",
+          "args": [
+            [
+              4,
+              4,
+              2
+            ],
+            4
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Empty list",
+          "args": [
+            [],
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "name": "None reliable",
+          "args": [
+            [
+              0,
+              1
+            ],
+            3
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "Why put return after the loop?",
+        "choices": [
+          "Returning inside would stop before checking the whole list.",
+          "Return can only appear after a for loop.",
+          "The loop variable cannot be read until the loop exits."
+        ],
+        "answer": 0,
+        "feedback": "The count is final only after all scores have been considered."
+      }
+    },
+    "hints": [
+      "Should a report whose score equals the minimum count?",
+      "Start with zero. Every time the condition is true, increase the same counter by one.",
+      "Inside the loop, compare the current score with the threshold and update the count if it qualifies. Return at the original indentation."
+    ],
+    "transfer": {
+      "filename": "main.py",
+      "entry": "sum_usable",
+      "starter": "def sum_usable(weights):\n    pass\n",
+      "objective": "Sum the usable weights recorded by the road crews.",
+      "rules": [
+        "`weights` is a list of integers.",
+        "Add only strictly positive weights.",
+        "Return zero when no weight qualifies."
+      ],
+      "cases": [
+        {
+          "name": "Mixed weights",
+          "args": [
+            [
+              -2,
+              3,
+              4,
+              0
+            ]
+          ],
+          "expected": 7
+        },
+        {
+          "name": "Empty manifest",
+          "args": [
+            []
+          ],
+          "expected": 0
+        },
+        {
+          "name": "No usable entries",
+          "args": [
+            [
+              0,
+              -9
+            ]
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "How does the accumulator update differ from counting?",
+        "choices": [
+          "Add the current weight.",
+          "Increase it by one.",
+          "Set it to the current weight."
+        ],
+        "answer": 0,
+        "feedback": "The result measures the combined weights, so each qualifying value contributes its own amount."
+      }
+    }
+  },
+  {
+    "id": "skyport-courier",
+    "number": "04.b",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "supply-watch"
+    ],
+    "title": "Skyport Courier",
+    "competency": "Loops, validation & state",
+    "story": "The wind has settled over the Ashen Reach. A courier waits to cross the ridge, but their skiff can only carry so much. Write the loading rule that clears the route.",
+    "effort": 20,
+    "effect": "The Skyport route is cleared for courier traffic.",
+    "location": "Skyport",
+    "kind": "quest",
+    "concept": "Keep a running total between iterations. Skipping a rejected item with `continue` leaves that state intact. An accepted item changes what can fit later. Use `loaded.append(weight)` to place a new weight at the end of a list. `continue` moves to the next item, while `break` ends the loop.",
+    "example": {
+      "code": "total = 0\nfor value in [2, -1, 3]:\n    if value <= 0:\n        continue\n    total += value",
+      "note": "The invalid entry leaves the total at 2. The next valid entry brings it to 5."
+    },
+    "prediction": {
+      "prompt": "With capacity 6, which parcels from [4, 3, 2] make it aboard?",
+      "choices": [
+        "4 and 3",
+        "Only 4",
+        "4 and 2"
+      ],
+      "answer": 2,
+      "feedback": "After 4, only 2 units remain. Skip 3 and check the next parcel against that same remaining capacity."
+    },
+    "task": {
+      "filename": "courier.py",
+      "entry": "load_courier",
+      "starter": "def load_courier(weights, capacity):\n    total = 0\n    loaded = []\n\n    for weight in weights:\n        # Check this parcel before changing state.\n        pass\n\n    return loaded\n",
+      "objective": "Implement `load_courier(weights, capacity)` to return the weights that fit on the skiff.",
+      "rules": [
+        "Process the parcel weights in their original order.",
+        "Skip weights that are zero or negative.",
+        "Load a parcel only if its weight fits within the remaining capacity.",
+        "Return the loaded weights as a list, in order."
+      ],
+      "cases": [
+        {
+          "name": "Standard manifest",
+          "args": [
+            [
+              2,
+              4,
+              1
+            ],
+            5
+          ],
+          "expected": [
+            2,
+            1
+          ]
+        },
+        {
+          "name": "Exact capacity",
+          "args": [
+            [
+              3,
+              2,
+              1
+            ],
+            5
+          ],
+          "expected": [
+            3,
+            2
+          ]
+        },
+        {
+          "name": "Invalid weights",
+          "args": [
+            [
+              0,
+              -2,
+              4,
+              1
+            ],
+            5
+          ],
+          "expected": [
+            4,
+            1
+          ]
+        },
+        {
+          "name": "Empty manifest",
+          "args": [
+            [],
+            8
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What should happen to total when a valid parcel is too heavy?",
+        "choices": [
+          "It should increase by that weight.",
+          "It should reset to zero.",
+          "It should stay the same."
+        ],
+        "answer": 2,
+        "feedback": "The rejected parcel never joins the load, so the sum of loaded weights stays unchanged."
+      }
+    },
+    "hints": [
+      "After loading a parcel of weight 2, how much room remains in a skiff with capacity 5?",
+      "A candidate fits when the current total plus the candidate weight is at most the capacity. Rejecting it leaves both variables alone.",
+      "For each candidate, skip nonpositive and oversized weights. After both guards pass, append the candidate and increase the running total."
+    ],
+    "transfer": {
+      "filename": "courier.py",
+      "entry": "load_reserve",
+      "starter": "def load_reserve(weights, capacity, reserve):\n    pass\n",
+      "objective": "Load an emergency skiff while leaving enough free space for a rescue kit.",
+      "rules": [
+        "Start with `capacity` units and leave at least `reserve` units free. Both are nonnegative.",
+        "Ignore nonpositive weights. Return the accepted weights in their original order.",
+        "An oversized valid parcel blocks the narrow rack. Stop immediately when one fails to fit."
+      ],
+      "cases": [
+        {
+          "name": "Stop at blocked rack",
+          "args": [
+            [
+              2,
+              7,
+              1
+            ],
+            7,
+            2
+          ],
+          "expected": [
+            2
+          ]
+        },
+        {
+          "name": "Exactly fills safe space",
+          "args": [
+            [
+              0,
+              2,
+              3
+            ],
+            7,
+            2
+          ],
+          "expected": [
+            2,
+            3
+          ]
+        },
+        {
+          "name": "Reserve uses whole skiff",
+          "args": [
+            [
+              1
+            ],
+            5,
+            5
+          ],
+          "expected": []
+        },
+        {
+          "name": "Skip invalid before loading",
+          "args": [
+            [
+              -3,
+              1,
+              0,
+              1
+            ],
+            6,
+            4
+          ],
+          "expected": [
+            1,
+            1
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "How should the loop handle the first valid parcel that will not fit?",
+        "choices": [
+          "Use continue to look for a smaller parcel.",
+          "Use break to stop loading.",
+          "Reset the load to empty."
+        ],
+        "answer": 1,
+        "feedback": "The rack is blocked by the first oversized valid parcel. Invalid entries are still skipped."
+      }
+    }
+  },
+  {
+    "id": "signal-functions",
+    "number": "05",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "skyport-courier"
+    ],
+    "title": "Signal Functions",
+    "competency": "Decomposition and return values",
+    "story": "Now that couriers can cross, the neighboring watch posts need to agree on one rule for clearing weather signals. Put the rule in one place.",
+    "effort": 20,
+    "effect": "Watch posts share a consistent signal rule.",
+    "location": "Signal Station",
+    "kind": "quest",
+    "concept": "A function names a reusable calculation. Parameters belong to a single call. Capture or directly use a returned value when another function needs it. Decompose a problem where separating a rule gives it a clear name and a single source.",
+    "example": {
+      "code": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count",
+      "note": "The helper returns a boolean on each call. The outer function owns the count."
+    },
+    "prediction": {
+      "prompt": "What does count_warm([11, 12, 13]) return?",
+      "choices": [
+        "True",
+        "2",
+        "3"
+      ],
+      "answer": 1,
+      "feedback": "The helper returns true for 12 and 13. The outer function counts those two results."
+    },
+    "task": {
+      "filename": "main.py",
+      "entry": "count_clear",
+      "starter": "def can_signal(strength, interference):\n    # Return a boolean for one observation.\n    pass\n\n\ndef count_clear(observations):\n    # Reuse the same rule for every pair.\n    pass\n",
+      "objective": "Write `can_signal` for a single observation and call it from `count_clear(observations)`.",
+      "rules": [
+        "`can_signal(strength, interference)` returns true when `strength - interference >= 3`.",
+        "`observations` contains two-item lists. Unpack each as strength and interference.",
+        "Count how many calls to `can_signal` return true."
+      ],
+      "cases": [
+        {
+          "name": "Mixed observations",
+          "args": [
+            [
+              [
+                9,
+                4
+              ],
+              [
+                4,
+                2
+              ],
+              [
+                3,
+                0
+              ]
+            ]
+          ],
+          "expected": 2,
+          "usesHelper": "can_signal"
+        },
+        {
+          "name": "Exact threshold",
+          "args": [
+            [
+              [
+                5,
+                2
+              ]
+            ]
+          ],
+          "expected": 1,
+          "usesHelper": "can_signal"
+        },
+        {
+          "name": "No observations",
+          "args": [
+            []
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Interference wins",
+          "args": [
+            [
+              [
+                3,
+                8
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "expected": 0,
+          "usesHelper": "can_signal"
+        },
+        {
+          "name": "Check the helper directly",
+          "args": [
+            5,
+            2
+          ],
+          "expected": true,
+          "invoke": "can_signal"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which function owns the running count?",
+        "choices": [
+          "can_signal",
+          "count_clear",
+          "Both functions should keep their own copies."
+        ],
+        "answer": 1,
+        "feedback": "The helper knows about one observation. The outer function accumulates results across observations."
+      }
+    },
+    "hints": [
+      "What is the smallest question the helper can answer about one pair?",
+      "A comparison can be returned directly. In `for strength, interference in observations:`, each pair supplies two local names.",
+      "Put the threshold comparison in the helper. For each pair, call the helper with both values and increment the outer count when it returns true."
+    ],
+    "transfer": {
+      "filename": "main.py",
+      "entry": "count_ready",
+      "starter": "def is_ready(charge, needs_repair):\n    pass\n\n\ndef count_ready(records):\n    pass\n",
+      "objective": "Give the maintenance crew a reusable way to count lights ready for service.",
+      "rules": [
+        "`is_ready(charge, needs_repair)` requires at least 5 charge and no outstanding repair.",
+        "Each record in `records` contains charge and a repair flag.",
+        "Call `is_ready` for each record and return the count of ready lights."
+      ],
+      "cases": [
+        {
+          "name": "Mixed readiness",
+          "args": [
+            [
+              [
+                5,
+                false
+              ],
+              [
+                6,
+                true
+              ],
+              [
+                4,
+                false
+              ],
+              [
+                9,
+                false
+              ]
+            ]
+          ],
+          "expected": 2,
+          "usesHelper": "is_ready"
+        },
+        {
+          "name": "Pending repair",
+          "args": [
+            [
+              [
+                20,
+                true
+              ]
+            ]
+          ],
+          "expected": 0,
+          "usesHelper": "is_ready"
+        },
+        {
+          "name": "No lights",
+          "args": [
+            []
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Check the helper directly",
+          "args": [
+            5,
+            false
+          ],
+          "expected": true,
+          "invoke": "is_ready"
+        }
+      ],
+      "explanation": {
+        "prompt": "How should count_ready respond if the readiness rule changes?",
+        "choices": [
+          "It uses the same helper, whose rule can be updated.",
+          "It should duplicate whatever expression the helper uses.",
+          "It should stop returning a count."
+        ],
+        "answer": 0,
+        "feedback": "Calling the helper gives the new rule one place to live."
+      }
+    }
+  },
+  {
+    "id": "storehouse-delve",
+    "number": "06",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "signal-functions"
+    ],
+    "title": "Storehouse Delve",
+    "competency": "Trace lists and dictionaries",
+    "story": "The archive keeper has three damaged notes. Reconstruct how their state changes, then come back later to recall the rules.",
+    "effort": 10,
+    "effect": "The storehouse records can be read again.",
+    "location": "Guild Archive",
+    "kind": "delve",
+    "concept": "A list keeps items in order, starting at index 0. A dictionary looks up values by key. Use `record[\"name\"]` to retrieve a required key, or `record.get(\"name\", default)` when the key might be missing.",
+    "questions": [
+      {
+        "prompt": "After `loads = [3, 1]` and `loads.append(2)`, what is `loads[1]`?",
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "answer": 0,
+        "feedback": "Appending puts 2 in position 2. The value at index 1 is still 1."
+      },
+      {
+        "prompt": "If `record = {\"charge\": 5}`, what is `record.get(\"signal\", 0)`?",
+        "choices": [
+          "5",
+          "\"signal\"",
+          "0"
+        ],
+        "answer": 2,
+        "feedback": "The dictionary has no signal key, so get returns the supplied default."
+      },
+      {
+        "prompt": "Start at `total = 1`. For every positive item in `[2, -4, 3]`, add it to total. What is the final total?",
+        "choices": [
+          "2",
+          "6",
+          "5"
+        ],
+        "answer": 1,
+        "feedback": "Begin at 1, add 2, skip -4, and add 3."
+      },
+      {
+        "prompt": "Given `route = {\"open\": False, \"name\": \"North\"}`, which expression returns the string `\"North\"`?",
+        "choices": [
+          "route[0]",
+          "route[\"open\"]",
+          "route[\"name\"]"
+        ],
+        "answer": 2,
+        "feedback": "The key \"name\" maps to the string \"North\"."
+      },
+      {
+        "prompt": "If `gate = {\"open\": False}`, which value does `gate.get(\"open\", True)` return?",
+        "choices": [
+          "True",
+          "False",
+          "None"
+        ],
+        "answer": 1,
+        "feedback": "The default applies only when a key is missing. The stored value is False."
+      },
+      {
+        "prompt": "A capacity of 6 already has a load of 4. Which weight can be added exactly?",
+        "choices": [
+          "1",
+          "2",
+          "3"
+        ],
+        "answer": 1,
+        "feedback": "The remaining capacity is 6 minus 4, which is 2."
+      },
+      {
+        "prompt": "Trace a loop over `[3, 7, 1]` with capacity 5. It skips oversized items. Which values are accepted?",
+        "choices": [
+          "[3]",
+          "[3, 7]",
+          "[3, 1]"
+        ],
+        "answer": 2,
+        "feedback": "After 3, the remaining capacity is 2. Skip 7, leaving enough room for 1."
+      },
+      {
+        "prompt": "A report is a dictionary with keys `\"id\"` and `\"size\"` only. Which lookup can check verification safely?",
+        "choices": [
+          "report[\"verified\"]",
+          "report.get(\"verified\", False)",
+          "report[0]"
+        ],
+        "answer": 1,
+        "feedback": "The optional verification key needs a default when it is absent."
+      }
+    ]
+  },
+  {
+    "id": "relay-at-dawn",
+    "number": "07",
+    "module_id": "ashen-reach",
+    "version": 1,
+    "prerequisites": [
+      "storehouse-delve"
+    ],
+    "title": "Relay at Dawn",
+    "competency": "Integrate functions, records and state",
+    "story": "Dawn is approaching. Unreliable reports are flooding the relay. Write the dispatcher that selects a safe batch without overrunning the watch’s quota.",
+    "effort": 30,
+    "effect": "The Ashen Reach can relay verified reports at dawn.",
+    "location": "Dawn Relay",
+    "kind": "boss",
+    "concept": "Summarize the state you are tracking before writing the loop. A dictionary is useful for named fields, and a helper gives a validation rule a clear name. Keep case distinctions clear: invalid, valid but too large, and accepted.",
+    "example": {
+      "code": "event = {\"id\": \"N1\", \"size\": 3}\nif event.get(\"size\", 0) > 0:\n    report_id = event[\"id\"]",
+      "note": "The lookup supplies a default for optional size. The ID is required."
+    },
+    "prediction": {
+      "prompt": "If a report has no size field, what does event.get(\"size\", 0) read?",
+      "choices": [
+        "None",
+        "0",
+        "\"size\""
+      ],
+      "answer": 1,
+      "feedback": "The second argument is the default returned for a missing key."
+    },
+    "task": {
+      "filename": "main.py",
+      "entry": "dispatch",
+      "starter": "def dispatch(reports, quota):\n    pass\n",
+      "objective": "Build `dispatch(reports, quota)` to return the IDs of reports that can be relayed.",
+      "rules": [
+        "Each report has an `id` string and may have an integer `size` and boolean `verified`.",
+        "A usable report is verified and has a strictly positive integer size. Missing fields count as unverified or zero.",
+        "Skip unusable reports and any report that would exceed the remaining quota.",
+        "Return accepted IDs in input order."
+      ],
+      "cases": [
+        {
+          "name": "Routine relay",
+          "args": [
+            [
+              {
+                "id": "N1",
+                "size": 3,
+                "verified": true
+              },
+              {
+                "id": "N2",
+                "size": 4,
+                "verified": true
+              },
+              {
+                "id": "N3",
+                "size": 1,
+                "verified": true
+              }
+            ],
+            4
+          ],
+          "expected": [
+            "N1",
+            "N3"
+          ]
+        },
+        {
+          "name": "Missing and unusable",
+          "args": [
+            [
+              {
+                "id": "A"
+              },
+              {
+                "id": "B",
+                "size": 3
+              },
+              {
+                "id": "C",
+                "size": 0,
+                "verified": true
+              },
+              {
+                "id": "D",
+                "size": 2,
+                "verified": true
+              }
+            ],
+            5
+          ],
+          "expected": [
+            "D"
+          ]
+        },
+        {
+          "name": "Empty relay",
+          "args": [
+            [],
+            9
+          ],
+          "expected": []
+        },
+        {
+          "name": "No room",
+          "args": [
+            [
+              {
+                "id": "S",
+                "size": 1,
+                "verified": true
+              }
+            ],
+            0
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which property should remain true after every iteration?",
+        "choices": [
+          "The used quota equals the sum of the accepted sizes.",
+          "Every verified report has been accepted.",
+          "The last report is always the biggest."
+        ],
+        "answer": 0,
+        "feedback": "That relationship lets the next iteration make a correct decision about remaining quota."
+      },
+      "reflectionPrompt": "In your own words, describe how your code keeps the used quota accurate. Walk through one accepted report and one rejected report."
+    },
+    "hints": [
+      "Which two things should change together when a report is accepted?",
+      "Read the size with a default of zero and the verification flag with a default of False.",
+      "Skip unusable reports. Compare the candidate size plus used quota with the maximum. Update both the list and the running total on acceptance."
+    ],
+    "transfer": {
+      "filename": "main.py",
+      "entry": "dispatch_unique",
+      "starter": "def dispatch_unique(reports, quota):\n    pass\n",
+      "objective": "Dispatch reports while preventing duplicate transmissions.",
+      "rules": [
+        "Each report has a string `id` and may have an integer `size` and boolean `verified`.",
+        "Missing size or verification, nonpositive size, or excess quota all prevent acceptance.",
+        "Skip IDs that have already been accepted. Rejected reports leave their IDs available.",
+        "Return accepted IDs in input order."
+      ],
+      "cases": [
+        {
+          "name": "Duplicate path",
+          "args": [
+            [
+              {
+                "id": "A",
+                "size": 2,
+                "verified": true
+              },
+              {
+                "id": "A",
+                "size": 2,
+                "verified": true
+              },
+              {
+                "id": "B",
+                "size": 2,
+                "verified": true
+              }
+            ],
+            4
+          ],
+          "expected": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "name": "Previously rejected ID",
+          "args": [
+            [
+              {
+                "id": "B",
+                "size": 9,
+                "verified": true
+              },
+              {
+                "id": "B",
+                "size": 2,
+                "verified": true
+              }
+            ],
+            2
+          ],
+          "expected": [
+            "B"
+          ]
+        },
+        {
+          "name": "Missing flags",
+          "args": [
+            [
+              {
+                "id": "X",
+                "size": 1
+              },
+              {
+                "id": "Y",
+                "verified": true
+              }
+            ],
+            2
+          ],
+          "expected": []
+        },
+        {
+          "name": "Empty batch",
+          "args": [
+            [],
+            2
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "When does adding an ID to the accepted list prevent future duplicates?",
+        "choices": [
+          "As soon as any report with that ID is read.",
+          "After the report passes validation and quota checks.",
+          "Only after the whole loop ends."
+        ],
+        "answer": 1,
+        "feedback": "A rejected report must not reserve either its ID or its capacity."
+      },
+      "reflectionPrompt": "Walk through a report ID that is rejected once and accepted later. Explain why your code can still accept it."
+    }
+  }
+]
