@@ -472,3 +472,11 @@ kbd { color: var(--gold); font-size: .71rem; }
   .study-aside { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; }
   .study-aside p { margin: 0; }
 }
+
+.reading-section > p + p { margin-top: .65rem; }
+.worked-example { margin-top: .65rem; }
+.example-input { color: var(--muted); margin: 5px 0 8px; font-size: .85rem; }
+.example-input code { margin-left: 5px; }
+.earlier-pass { margin-top: 12px; }
+.earlier-feedback { margin-top: 16px; }
+.earlier-feedback > summary { color: var(--gold); font-size: .88rem; padding: 8px 0; }

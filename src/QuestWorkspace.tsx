@@ -35,7 +35,7 @@ interface Props {
 }
 
 export function QuestWorkspace({ quest, record, phase, mission, update, onMap, onReferences, onNext, nextLabel, onVariant }: Props) {
-  const task = phase === 'practice' ? quest.task : quest.transfer
+  const task = phase === 'transfer' && quest.kind !== 'exercise' ? quest.transfer : quest.task
   const [tab, setTab] = useState<Tab>('Tests')
   const [mobilePane, setMobilePane] = useState<MobilePane>(() => window.matchMedia('(max-width: 980px)').matches ? 'brief' : 'editor')
   const [briefCollapsed, setBriefCollapsed] = useState(false)
@@ -219,7 +219,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         <div className="workspace-references"><button className="text-button" onClick={onReferences}><FileText size={15} /> Chapter readings and notes</button>
           {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
         </div>
-        <Brief quest={quest} phase={phase} mission={mission} />
+        <Brief task={task} mission={mission} />
       </section>
 
       <section className="panel code-panel" aria-label="Code workspace">

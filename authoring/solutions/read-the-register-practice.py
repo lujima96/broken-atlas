@@ -1,0 +1,5 @@
+stored_text = input()
+delivered_text = input()
+stored = int(stored_text)
+delivered = int(delivered_text)
+print(stored + delivered)

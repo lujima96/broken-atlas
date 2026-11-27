@@ -5,6 +5,7 @@ import type { chapterSchema, curriculumSchema, taskSchema } from './schema.mjs'
 
 export type Quest = z.infer<typeof curriculumSchema>[number]
 export type CodingQuest = Exclude<Quest, { kind: 'delve' }>
+export type ConceptQuest = Exclude<CodingQuest, { kind: 'exercise' }>
 export type Task = z.infer<typeof taskSchema>
 export type Question = Task['explanation']
 export type Chapter = z.infer<typeof chapterSchema>[number]

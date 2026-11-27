@@ -32,8 +32,8 @@ export function Choice({ question, onCorrect }: { question: Question; onCorrect?
   </form>
 }
 
-export function Brief({ quest, phase, mission }: { quest: CodingQuest; phase: Phase; mission: boolean }) {
-  const task = phase === 'practice' ? quest.task : quest.transfer
+export function Brief({ task, mission }: { task: Task; mission: boolean }) {
+  const sample = task.cases[0]
   return <div className="brief-body">
     <section>
       <h3><Target size={15} /> Objective</h3>
@@ -45,7 +45,8 @@ export function Brief({ quest, phase, mission }: { quest: CodingQuest; phase: Ph
     </section>
     <section>
       <h3>Example</h3>
-      <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{task.entry}({task.cases[0].args.map(pythonValue).join(', ')}){'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{pythonValue(task.cases[0].expected)}</span></pre>
+      <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{caseInput(task, sample)}{'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{task.entry ? pythonValue(sample.expected) : String(sample.expected).trimEnd()}</span></pre>
+      {!task.entry && sample.stdin?.length ? <p>Run uses these sample input lines. Each test supplies its own input.</p> : null}
     </section>
     {mission && <section className="coding-rubric">
       <h3>Passing rubric</h3>
@@ -64,6 +65,11 @@ export function pythonValue(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(pythonValue).join(', ')}]`
   if (typeof value === 'object') return `{${Object.entries(value).map(([key, val]) => `${JSON.stringify(key)}: ${pythonValue(val)}`).join(', ')}}`
   return JSON.stringify(value) ?? ''
+}
+
+function caseInput(task: Task, test: Task['cases'][number]) {
+  if (!task.entry) return test.stdin?.length ? test.stdin.join('\n') : 'No input'
+  return `${test.invoke ?? task.entry}(${(test.args ?? []).map(pythonValue).join(', ')})`
 }
 
 export function DiagnosticView({ diagnostic, jump }: { diagnostic: Diagnostic; jump: (line: number) => void }) {
@@ -88,8 +94,8 @@ export function Tests({ task, result, busy, jump }: { task: Task; result: Execut
         return <details className={'test-case ' + (item?.status ?? '')} key={test.name}>
           <summary><span className="test-icon"><Icon size={13} /></span><span className="test-name">{test.name}<small>{status}</small></span><ChevronDown size={13} className="test-chevron" /></summary>
           <div className="test-detail">
-            <dl><dt>Input</dt><dd>{test.invoke ?? task.entry}({test.args.map(pythonValue).join(', ')})</dd>
-              <dt>Expected</dt><dd>{pythonValue(test.expected)}</dd>
+            <dl><dt>Input</dt><dd>{caseInput(task, test)}</dd>
+              <dt>{task.entry ? 'Expected' : 'Expected output'}</dt><dd>{pythonValue(test.expected)}</dd>
               {item?.actual !== undefined && <><dt>Actual</dt><dd>{item.actual}</dd></>}
             </dl>
             {item?.detail && <p>{item.detail}</p>}

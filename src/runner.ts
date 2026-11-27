@@ -80,7 +80,7 @@ export function warmPython(): Promise<Worker> {
   return warm
 }
 
-export async function executePython(task: Task, code: string, mode: RunMode): Promise<ExecutionResult> {
+export async function executePython(task: Task, code: string, mode: RunMode, input = task.cases[0]?.stdin ?? []): Promise<ExecutionResult> {
   if (executing) throw new Error('A Python run is still in progress. Try again in a moment.')
   executing = true
   const started = performance.now()
@@ -105,7 +105,7 @@ export async function executePython(task: Task, code: string, mode: RunMode): Pr
       }
       active.postMessage({
         type: 'execute',
-        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases },
+        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input },
       })
     })
   } finally {

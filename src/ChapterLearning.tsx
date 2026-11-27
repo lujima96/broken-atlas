@@ -1,32 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Check, CircleX, ClipboardList, FileText, Play, ScrollText, Shield } from 'lucide-react'
-import type { Assessment, Chapter, CodingQuest, Cycle } from './content'
+import type { Assessment, Chapter, ConceptQuest, Cycle, Task } from './content'
 import type { ActiveTest, AssessmentDraft, AssessmentRecord } from './progress'
 import { Choice, Rich } from './Learning'
 import { executePython } from './runner'
 
-export function ReadingPage({ cycle, quest, initialPosition, onPosition, finished, onQuiz, onNotes }: {
-  cycle: Cycle; quest: CodingQuest; initialPosition: number; finished: boolean
-  onPosition: (position: number) => void; onQuiz: () => void; onNotes: () => void
+function ReadingExample({ task, code, input, label = 'Run example', children }: {
+  task: Task; code: string; input?: string[]; label?: string; children?: React.ReactNode
 }) {
   const [output, setOutput] = useState('')
   const [running, setRunning] = useState(false)
-  const initial = useRef(initialPosition)
-  const savePosition = useRef(onPosition)
-  savePosition.current = onPosition
-
-  useEffect(() => {
-    window.scrollTo(0, initial.current)
-    const save = () => savePosition.current(window.scrollY)
-    window.addEventListener('scroll', save, { passive: true })
-    return () => window.removeEventListener('scroll', save)
-  }, [])
 
   async function runExample() {
     setRunning(true)
     setOutput('')
     try {
-      const result = await executePython(quest.task, cycle.reading.run, 'run')
+      const result = await executePython(task, code, 'run', input)
       setOutput(result.diagnostic?.message ?? (result.stdout.trimEnd() || 'The example finished without printing output.'))
     } catch (error) {
       setOutput(error instanceof Error ? error.message : String(error))
@@ -35,20 +24,48 @@ export function ReadingPage({ cycle, quest, initialPosition, onPosition, finishe
     }
   }
 
+  return <div className="worked-example">
+    <pre className="example">{code}</pre>
+    {input?.length ? <p className="example-input">Sample input <code>{input.join(', ')}</code></p> : null}
+    {children}
+    <button className="button subtle" type="button" onClick={() => void runExample()} disabled={running}><Play size={14} />{running ? 'Running example…' : label}</button>
+    {output && <pre className="example" role="status">{output}</pre>}
+  </div>
+}
+
+export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPosition, finished, onQuiz, onNotes }: {
+  cycle: Cycle; quest: ConceptQuest; initialPosition: number; targetSection?: string; finished: boolean
+  onPosition: (position: number) => void; onQuiz: () => void; onNotes: () => void
+}) {
+  const initial = useRef(initialPosition)
+  const savePosition = useRef(onPosition)
+  savePosition.current = onPosition
+
+  useEffect(() => {
+    const sectionIndex = cycle.reading.sections.findIndex(section => section.title === targetSection)
+    const sectionHeading = sectionIndex >= 0 ? document.getElementById(`reading-heading-${sectionIndex + 1}`) : null
+    if (sectionHeading) {
+      sectionHeading.closest('section')?.scrollIntoView({ block: 'start' })
+      sectionHeading.focus({ preventScroll: true })
+      savePosition.current(window.scrollY)
+    } else window.scrollTo(0, initial.current)
+    const save = () => savePosition.current(window.scrollY)
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [])
+
   return <div className="reading-layout">
     <article className="panel study-panel">
       <div className="panel-heading"><BookOpen size={17} /><h2>Concept reading</h2></div>
       <div className="study-body">
         {cycle.reading.sections.map((section, index) => <section key={section.title} id={`reading-section-${index + 1}`} className="reading-section">
-          <h3>{section.title}</h3>
-          <p><Rich text={section.text} /></p>
+          <h3 id={`reading-heading-${index + 1}`} tabIndex={-1}>{section.title}</h3>
+          {section.text.split('\n\n').map((paragraph, index) => <p key={index}><Rich text={paragraph} /></p>)}
+          {section.example && <ReadingExample task={quest.task} code={section.example.code} input={section.example.input} label={`Run example: ${section.title}`} />}
         </section>)}
         <section id="reading-example" className="reading-section run-example">
           <h3>Worked example</h3>
-          <pre className="example">{cycle.reading.run}</pre>
-          <Choice question={quest.prediction} />
-          <button className="button subtle" type="button" onClick={() => void runExample()} disabled={running}><Play size={14} />{running ? 'Running example…' : 'Run example'}</button>
-          {output && <pre className="example" role="status">{output}</pre>}
+          <ReadingExample task={quest.task} code={cycle.reading.run}><Choice question={quest.prediction} /></ReadingExample>
         </section>
         <div className="study-actions">
           <button className="button primary" onClick={onQuiz}>{finished ? 'Open reading quiz' : 'Continue to reading quiz'}</button>
@@ -74,13 +91,16 @@ interface AssessmentProps {
   closed: boolean
   onStart?: () => void
   onDraft?: (draft: AssessmentDraft) => void
-  onSubmit: (draft: AssessmentDraft) => void
+  onSubmit?: (draft: AssessmentDraft) => void
   onExit?: () => void
-  onRead?: (reference: string) => void
+  onRead?: (reference: string, topic?: string) => void
   onContinue?: () => void
+  nextLabel?: string
+  earlier?: { assessment: Assessment; record: AssessmentRecord }
+  reviewOnly?: boolean
 }
 
-export function AssessmentPage({ assessment, record, active, closed, onStart, onDraft, onSubmit, onExit, onRead, onContinue }: AssessmentProps) {
+export function AssessmentPage({ assessment, record, active, closed, onStart, onDraft, onSubmit, onExit, onRead, onContinue, nextLabel, earlier, reviewOnly = false }: AssessmentProps) {
   const count = assessment.variants[0].length
   const availableVariant = (record?.nextVariant ?? 0) % assessment.variants.length
   const initialVariant = active?.variant ?? record?.draft?.variant ?? availableVariant
@@ -89,12 +109,14 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
   const [retrying, setRetrying] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const attempts = record?.attempts ?? []
-  const review = !active && !retrying && !record?.draft ? attempts[reviewIndex ?? attempts.length - 1] : undefined
-  const showForm = closed ? Boolean(active) : !review
+  const review = !active && !retrying && (!record?.draft || reviewOnly) ? attempts[reviewIndex ?? attempts.length - 1] : undefined
+  const passedEarlier = Boolean(earlier?.record.passed)
+  const passed = Boolean(record?.passed) || passedEarlier
+  const showForm = !reviewOnly && (closed ? Boolean(active) : !review && (!passedEarlier || retrying || Boolean(record?.draft)))
   const variant = assessment.variants[initialVariant]
   const answered = answers.filter(answer => answer !== null).length
   const submittedVariant = review && assessment.variants[review.variant]
-  const title = active ? 'Questions' : closed ? 'Chapter test' : 'Reading quiz'
+  const title = reviewOnly ? 'Earlier quiz' : active ? 'Questions' : closed ? 'Chapter test' : 'Reading quiz'
 
   useEffect(() => { if (active) heading.current?.focus({ preventScroll: true }) }, [active])
 
@@ -115,6 +137,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
         {active && <button className="button subtle" onClick={onExit}>Exit test and study</button>}
         {!closed && onRead && <button className="button subtle" onClick={() => onRead(variant[0].reference)}><BookOpen size={15} /> Open reading</button>}
       </div>
+      {passedEarlier && !review && !showForm && <p className="earlier-pass success" role="status">Your earlier quiz pass still counts. The expanded quiz is available for practice.</p>}
       {review && <section className="assessment-review" aria-label="Attempt feedback">
         <h3 className={review.result === 'passed' ? 'success' : review.result === 'failed' ? 'error' : ''} role="status">
           {review.result === 'abandoned' ? 'Attempt ended' : `${review.result === 'passed' ? 'Passed' : 'Try again'} · ${review.score} of ${count} correct`}
@@ -128,7 +151,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
               <p><Rich text={question.prompt} /></p>
               {question.code && <pre className="example">{question.code}</pre>}
               <p><span className="muted">Your answer</span> <Rich text={question.choices[review.answers[index] ?? -1] ?? 'No answer'} /></p>
-              {!correct && <><p><Rich text={question.feedback} /></p>{onRead && <button className="text-button" onClick={() => onRead(question.reference)}>Review this reading</button>}</>}
+              {!correct && <><p><Rich text={question.feedback} /></p>{onRead && <button className="text-button" onClick={() => onRead(question.reference, question.topic)}>Review this reading</button>}</>}
             </li>
           })}
         </ol>}
@@ -138,10 +161,10 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
           </select>
         </label>}
       </section>}
-      {!showForm && <div className="study-actions">
-        {record?.passed && onContinue && <button className="button primary" onClick={onContinue}>{closed ? 'Open chapter coding mission' : 'Open coding practice'}</button>}
-        {(!record?.passed || !closed) && <button className={`button ${record?.passed ? 'subtle' : 'primary'}`} onClick={closed ? onStart : startQuiz}>
-          {closed ? review ? 'Start fresh attempt' : 'Start chapter test' : record?.passed ? 'Try a new quiz variant' : 'Retry quiz'}
+      {!showForm && !reviewOnly && <div className="study-actions">
+        {passed && onContinue && <button className="button primary" onClick={onContinue}>{closed ? 'Open chapter coding mission' : nextLabel ? `Open ${nextLabel}` : 'Open coding practice'}</button>}
+        {(!passed || !closed) && <button className={`button ${passed ? 'subtle' : 'primary'}`} onClick={closed ? onStart : startQuiz}>
+          {closed ? review ? 'Start fresh attempt' : 'Start chapter test' : passedEarlier && !review ? 'Try the expanded quiz' : passed ? 'Try a new quiz variant' : 'Retry quiz'}
         </button>}
       </div>}
       {closed && !active && !review && <p>Exit to study at any point. Leaving ends that attempt, and you can start a new variant immediately.</p>}
@@ -150,7 +173,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
         if (answered !== count) return
         setRetrying(false)
         setReviewIndex(undefined)
-        onSubmit({ variant: initialVariant, answers })
+        onSubmit?.({ variant: initialVariant, answers })
         window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
       }}>
         {variant.map((question, index) => <section className="assessment-item" key={question.prompt}>
@@ -172,6 +195,9 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
           <span className="muted">{answered} of {count} answered</span>
         </div>
       </form>}
+      {earlier && <details className="earlier-feedback"><summary>Earlier quiz feedback</summary>
+        <AssessmentPage assessment={earlier.assessment} record={earlier.record} closed={false} reviewOnly onRead={onRead} />
+      </details>}
     </div>
   </section>
 }

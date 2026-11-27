@@ -1,5 +1,18 @@
+from contextlib import contextmanager, redirect_stdout
+from io import StringIO
 import json
+import sys
 import traceback
+
+
+@contextmanager
+def _input_lines(lines):
+    previous = sys.stdin
+    sys.stdin = StringIO("".join(line + "\n" for line in lines))
+    try:
+        yield
+    finally:
+        sys.stdin = previous
 
 
 def _same_value(actual, expected):
@@ -31,6 +44,10 @@ def _diagnostic(error, filename):
         clue = "Check that this name is spelled consistently and assigned before Python uses it."
     elif isinstance(error, TypeError):
         clue = "Inspect the types of the values involved here. A string, number, and list support different operations."
+    elif isinstance(error, ValueError):
+        clue = "Check the value supplied to the operation. For int(), the text must describe a whole number."
+    elif isinstance(error, EOFError):
+        clue = "Check how many times your program calls input(). It has already read every supplied line."
     elif isinstance(error, IndexError):
         clue = "Check whether that position exists in the list, especially when the list is empty."
     elif isinstance(error, KeyError):
@@ -52,7 +69,8 @@ def grade(payload):
     try:
         compiled = compile(submitted["code"], filename, "exec")
         if submitted["mode"] == "run":
-            exec(compiled, {"__name__": "__main__"})
+            with _input_lines(submitted.get("input", [])):
+                exec(compiled, {"__name__": "__main__"})
             return json.dumps({"cases": []})
     except (Exception, SystemExit) as error:
         return json.dumps({"cases": [], "diagnostic": _diagnostic(error, filename)})
@@ -60,6 +78,15 @@ def grade(payload):
     for case in submitted["cases"]:
         namespace = {"__name__": "__atlas_submission__"}
         try:
+            if not submitted.get("entry"):
+                output = StringIO()
+                with _input_lines(case.get("stdin", [])), redirect_stdout(output):
+                    exec(compiled, {"__name__": "__main__"})
+                actual = output.getvalue()
+                results.append({"status": "pass" if actual == case["expected"] else "fail",
+                                "actual": _display(actual)})
+                continue
+
             exec(compiled, namespace)
             entry = namespace.get(case.get("invoke", submitted["entry"]))
             if not callable(entry):

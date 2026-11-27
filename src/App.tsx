@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BookOpen, Check, ChevronRight, ClipboardList, Code2, Compass, FileText, Flame, Gem, LockKeyhole, Map, MapPin, Menu, Mountain, Settings2, Shield, Sparkles } from 'lucide-react'
-import { beginnerQuest, chapters, founderQuest, quests, type CodingQuest, type Quest } from './content'
-import { abandonTest, assessmentKey, buildCampaign, chapterKey, recordAssessment, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, type ChapterPath, type Step, type StepKind } from './campaign'
+import { beginnerQuest, chapters, founderQuest, quests, type ConceptQuest, type Quest } from './content'
+import { abandonTest, assessmentKey, buildCampaign, chapterKey, quizKey, recordAssessment, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, type ChapterPath, type Step, type StepKind } from './campaign'
 import { AssessmentPage, ChapterReferences, ReadingPage } from './ChapterLearning'
 import { Delve, WorldEffect } from './Learning'
 import { loadProgress, recordKey, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
@@ -9,7 +9,7 @@ import { Dialog } from './Dialog'
 
 const QuestWorkspace = lazy(() => import('./QuestWorkspace').then(module => ({ default: module.QuestWorkspace })))
 const blankRecord: QuestRecord = {}
-const optional = (step: Step) => step.kind === 'mission-variant' || step.kind === 'review'
+const optional = (step: Step) => step.optional || step.kind === 'mission-variant' || step.kind === 'review'
 
 type View = 'chapter' | 'map' | 'ledger'
 type SaveState = 'saved' | 'saving' | 'unavailable'
@@ -33,7 +33,7 @@ function PathSteps({ path, active, open, rail = false }: {
         aria-current={active === step.id ? 'step' : undefined} title={step.reason}>
         <span className="path-marker"><StepIcon step={step} /></span>
         <span className="path-step-text"><strong>{step.title}</strong>
-          <span>{step.title === stepLabels[step.kind] ? '' : `${stepLabels[step.kind]} · `}{stateLabels[step.state]}</span>
+          <span>{step.optional ? 'Optional · ' : step.title === stepLabels[step.kind] ? '' : `${stepLabels[step.kind]} · `}{stateLabels[step.state]}</span>
           {step.reason && !rail && <span className="lock-reason">{step.reason}</span>}
         </span>
       </button>
@@ -49,6 +49,7 @@ export function App() {
   const [view, setView] = useState<View>('chapter')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [referencesOpen, setReferencesOpen] = useState(false)
+  const [readingTarget, setReadingTarget] = useState<string>()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
@@ -124,25 +125,29 @@ export function App() {
   const noteKey = chapterKey(chapter)
   const reading = progress.readings[key]
   const assessment = active.kind === 'test' ? chapter.test : active.cycle?.quiz
-  const assessmentRecord = progress.assessments[key]
+  const resultKey = active.kind === 'quiz' && assessment ? quizKey(chapter, active, assessment) : key
+  const assessmentRecord = progress.assessments[resultKey]
+  const earlierQuiz = active.kind === 'quiz' ? active.cycle?.earlierQuiz : undefined
+  const earlierRecord = earlierQuiz && progress.assessments[quizKey(chapter, active, earlierQuiz)]
   const activeTest = progress.activeTest?.key === key ? progress.activeTest : undefined
   const restored = paths.filter(item => item.restored)
   const independent = quests.filter(item => progress.records[recordKey(item)]?.independentAt)
   const theme = { 'data-contrast': settings.contrast, 'data-reduced-motion': settings.reducedMotion, style: { '--editor-size': `${settings.fontSize}px` } as CSSProperties }
 
-  function showChapter(kind?: StepKind) {
+  function showChapter(kind?: StepKind, focusReadingSection = false) {
     setView('chapter')
     setSidebarOpen(false)
     setReferencesOpen(false)
     if (kind !== 'reading') window.scrollTo(0, 0)
-    window.requestAnimationFrame(() => document.getElementById('quest-title')?.focus({ preventScroll: true }))
+    if (!focusReadingSection) window.requestAnimationFrame(() => document.getElementById('quest-title')?.focus({ preventScroll: true }))
   }
 
-  function select(id: string) {
+  function select(id: string, topic?: string) {
     const step = paths.flatMap(path => path.steps).find(item => item.id === id)
     if (!step || step.state === 'locked' || current.current?.activeTest) return
+    setReadingTarget(topic)
     update(value => ({ ...value, active: id }))
-    showChapter(step.kind)
+    showChapter(step.kind, Boolean(topic))
   }
 
   function openView(target: View) {
@@ -155,12 +160,15 @@ export function App() {
   function openTrack(track: Track) {
     if (current.current?.activeTest) return
     const id = stepId('reading', track === 'founder' ? founderQuest : beginnerQuest)
+    setReadingTarget(undefined)
     update(value => ({ ...value, active: id, track }))
     showChapter('reading')
   }
 
-  function openReading(id: string) {
-    select(stepId('reading', id))
+  function openReading(id: string, topic?: string) {
+    const reading = path.steps.find(step => step.id === stepId('reading', id))
+    const target = reading?.cycle?.reading.sections.some(section => section.title === topic) ? topic : undefined
+    select(stepId('reading', id), target)
   }
 
   function finishReading() {
@@ -175,7 +183,7 @@ export function App() {
   function saveDraft(draft: AssessmentDraft) {
     if (active.kind !== 'quiz') return
     update(value => value.activeTest ? value : ({
-      ...value, assessments: { ...value.assessments, [key]: { ...(value.assessments[key] ?? { attempts: [] }), draft } },
+      ...value, assessments: { ...value.assessments, [resultKey]: { ...(value.assessments[resultKey] ?? { attempts: [] }), draft } },
     }), false)
   }
 
@@ -195,6 +203,7 @@ export function App() {
 
   function endTest() {
     const firstReading = path.steps[0]
+    setReadingTarget(undefined)
     update(value => ({ ...abandonTest(value), active: firstReading.id }))
     showChapter('reading')
   }
@@ -206,7 +215,7 @@ export function App() {
     update(value => {
       if (active.kind === 'test' && (value.activeTest?.key !== key || value.activeTest.variant !== draft.variant)) return value
       if (active.kind === 'quiz' && value.activeTest) return value
-      return recordAssessment({ ...value, activeTest: undefined }, key, {
+      return recordAssessment({ ...value, activeTest: undefined }, resultKey, {
         ...draft, at: Date.now(), score, result: score >= assessment.minimum ? 'passed' : 'failed',
       })
     })
@@ -278,13 +287,14 @@ export function App() {
           </div>
           {quest && <div className="hero-label"><MapPin size={13} />{quest.location}{path.restored ? ' · Restored' : ''}</div>}
         </section>
-        {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as CodingQuest}
-          initialPosition={reading?.position ?? 0} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
+        {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as ConceptQuest}
+          initialPosition={reading?.position ?? 0} targetSection={readingTarget} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
           onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false)} />}
         {(active.kind === 'quiz' || active.kind === 'test') && assessment && <div className="assessment-layout">
           <AssessmentPage key={active.id} assessment={assessment} record={assessmentRecord} closed={active.kind === 'test'}
+            earlier={earlierQuiz && earlierRecord?.attempts.length ? { assessment: earlierQuiz, record: earlierRecord } : undefined}
             onStart={startTest} onDraft={saveDraft} onSubmit={submitAssessment} onRead={openReading}
-            onContinue={next && next.state !== 'locked' ? () => select(next.id) : undefined} />
+            onContinue={next && next.state !== 'locked' ? () => select(next.id) : undefined} nextLabel={next?.title} />
           <aside className="panel reading-index"><div className="panel-heading"><BookOpen size={16} /><h2>Chapter references</h2></div>
             <div className="study-aside"><p>{active.kind === 'test' ? 'Study before you start the closed-book attempt.' : 'Use the reading to check your reasoning.'}</p>
               <button className="button subtle" onClick={() => setReferencesOpen(true)}><FileText size={15} /> Readings and notes</button>

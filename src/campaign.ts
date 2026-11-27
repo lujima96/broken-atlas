@@ -1,7 +1,7 @@
 import type { Assessment, Chapter, Cycle, Quest } from './content'
 import type { AssessmentAttempt, Progress } from './progress'
 
-export type StepKind = 'reading' | 'quiz' | 'practice' | 'transfer' | 'test' | 'mission' | 'mission-variant' | 'review'
+export type StepKind = 'reading' | 'quiz' | 'exercise' | 'practice' | 'transfer' | 'test' | 'mission' | 'mission-variant' | 'review'
 export type GateState = 'locked' | 'available' | 'in_progress' | 'passed'
 
 export interface Step {
@@ -12,6 +12,7 @@ export interface Step {
   cycle?: Cycle
   state: GateState
   reason?: string
+  optional?: boolean
 }
 
 export interface ChapterPath {
@@ -28,13 +29,18 @@ export const stateLabels: Record<GateState, string> = {
 }
 
 export const stepLabels: Record<StepKind, string> = {
-  reading: 'Reading', quiz: 'Reading quiz', practice: 'Coding practice', transfer: 'Fresh coding problem',
+  reading: 'Reading', quiz: 'Reading quiz', exercise: 'Coding exercise', practice: 'Coding practice', transfer: 'Fresh coding problem',
   test: 'Chapter test', mission: 'Chapter coding mission', 'mission-variant': 'Independent mission variant', review: 'Optional review',
 }
 
 export const stepId = (kind: StepKind, id: string) => `${kind}:${id}`
 export const chapterKey = (chapter: Chapter) => `${chapter.id}@${chapter.version}`
 export const assessmentKey = (chapter: Chapter, step: Pick<Step, 'id'>) => `${chapterKey(chapter)}/${step.id}`
+
+export function quizKey(chapter: Chapter, step: Pick<Step, 'id'>, quiz: Assessment) {
+  const base = assessmentKey(chapter, step)
+  return quiz.version && quiz.version > 1 ? `${base}/v${quiz.version}` : base
+}
 
 export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Progress, founderQuest: string): ChapterPath[] {
   const byId = new Map(quests.map(quest => [quest.id, quest]))
@@ -46,15 +52,17 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
     const reason = opened ? undefined : `Pass the chapter test and coding mission in ${preceding?.chapter.title ?? 'the previous chapter'}.`
     const steps: Step[] = []
 
-    function add(kind: StepKind, title: string, details: { quest?: Quest; cycle?: Cycle }, prerequisite?: Step) {
+    function add(kind: StepKind, title: string, details: { quest?: Quest; cycle?: Cycle; optional?: boolean }, prerequisite?: Step) {
       const id = stepId(kind, kind === 'test' ? chapter.id : details.quest!.id)
       const key = assessmentKey(chapter, { id })
       const record = details.quest && progress.records[`${details.quest.id}@${details.quest.version}`]
-      const assessment = progress.assessments[key]
+      const quiz = kind === 'quiz' ? details.cycle : undefined
+      const assessment = progress.assessments[quiz ? quizKey(chapter, { id }, quiz.quiz) : key]
+      const earlierPass = quiz?.earlierQuiz && progress.assessments[quizKey(chapter, { id }, quiz.earlierQuiz)]?.passed
       const reading = progress.readings[key]
       const transfer = kind === 'transfer' || kind === 'mission-variant'
       const phase = transfer ? 'transfer' : 'practice'
-      const passed = kind === 'quiz' || kind === 'test' ? assessment?.passed
+      const passed = kind === 'quiz' || kind === 'test' ? assessment?.passed ?? earlierPass
         : kind === 'reading' ? reading?.finished
         : transfer ? record?.independentAt
         : record?.completedAt
@@ -73,7 +81,13 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
       const quest = byId.get(cycle.quest)!
       const reading = add('reading', cycle.reading.title, { quest, cycle }, required)
       const quiz = add('quiz', `${cycle.reading.title} quiz`, { quest, cycle }, reading)
-      const practice = add('practice', quest.title, { quest, cycle }, quiz)
+      const legacyPass = Boolean(cycle.earlierQuiz && progress.assessments[quizKey(chapter, quiz, cycle.earlierQuiz)]?.passed)
+      let previous = quiz
+      for (const exerciseId of cycle.exercises ?? []) {
+        const exercise = byId.get(exerciseId)!
+        previous = add('exercise', exercise.title, { quest: exercise, cycle, optional: legacyPass }, legacyPass ? quiz : previous)
+      }
+      const practice = add('practice', quest.title, { quest, cycle }, legacyPass ? quiz : previous)
       required = add('transfer', `${quest.title} · Fresh problem`, { quest, cycle }, practice)
     }
     const test = add('test', 'Chapter test', {}, required)

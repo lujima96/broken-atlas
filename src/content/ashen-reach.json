@@ -1736,5 +1736,503 @@
         "feedback": "The contract needs the earliest qualifying item, so nothing later can change the result."
       }
     }
+  },
+  {
+    "id": "first-signal",
+    "kind": "exercise",
+    "chapter_id": "ember-road",
+    "number": "Practice",
+    "version": 1,
+    "title": "First Signal",
+    "competency": "Run a Python script and print text",
+    "story": "The entry lantern is dark. Send a two-line message to confirm that the outpost can transmit.",
+    "effect": "The supply ledger is open.",
+    "location": "Ember Outpost",
+    "task": {
+      "filename": "first_signal.py",
+      "starter": "# Print the first line here.\n# Print the second line here.\n",
+      "objective": "Write a two-line message using two calls to `print()`.",
+      "rules": [
+        "Print `Signal ready.` on the first line.",
+        "Print `Transmission begins.` on the second line.",
+        "Keep the words, capital letters, and periods as shown. The quotation marks in Python mark the text."
+      ],
+      "cases": [
+        {
+          "name": "Exact dispatch",
+          "stdin": [],
+          "expected": "Signal ready.\nTransmission begins.\n"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why should the first print call appear above the second?",
+        "choices": [
+          "Python sorts the output alphabetically.",
+          "Python runs these top-level lines in order.",
+          "print always starts at the bottom."
+        ],
+        "answer": 1,
+        "feedback": "The order of the statements determines the order of the two lines."
+      }
+    },
+    "hints": [
+      "Which built-in command sends text to the console?",
+      "Text in a print call goes inside matching quotes and parentheses.",
+      "Write one print call per line, in the order shown."
+    ]
+  },
+  {
+    "id": "read-the-register",
+    "kind": "exercise",
+    "chapter_id": "ember-road",
+    "number": "Practice",
+    "version": 1,
+    "title": "Read the Register",
+    "competency": "Read input, convert text, and print a number",
+    "story": "The keeper reads two lines from a register. Give the crew one printed total.",
+    "effect": "The supply ledger is open.",
+    "location": "Ember Outpost",
+    "task": {
+      "filename": "read_the_register.py",
+      "starter": "stored_text = input()\ndelivered_text = input()\n# Convert the two strings, add them, and print the total.\n",
+      "objective": "Read two whole numbers, one per input line, and print their sum.",
+      "rules": [
+        "Read the stored amount first and the delivered amount second.",
+        "Convert both inputs from text to integers.",
+        "Print only the numeric total. The test supplies both input lines."
+      ],
+      "cases": [
+        {
+          "name": "Two positive counts",
+          "stdin": [
+            "8",
+            "4"
+          ],
+          "expected": "12\n"
+        },
+        {
+          "name": "Empty store",
+          "stdin": [
+            "0",
+            "6"
+          ],
+          "expected": "6\n"
+        },
+        {
+          "name": "Count above one digit",
+          "stdin": [
+            "21",
+            "19"
+          ],
+          "expected": "40\n"
+        }
+      ],
+      "explanation": {
+        "prompt": "What would adding the two strings \"8\" and \"4\" without conversion produce?",
+        "choices": [
+          "The number 12",
+          "The string \"84\"",
+          "The number 84"
+        ],
+        "answer": 1,
+        "feedback": "Adding strings joins the characters. Convert both strings before using + for arithmetic."
+      }
+    },
+    "hints": [
+      "What type does input() give you?",
+      "Use int() to make each input numeric.",
+      "Store both converted numbers, add them, and pass the sum to print()."
+    ]
+  },
+  {
+    "id": "weather-permit",
+    "kind": "exercise",
+    "chapter_id": "ember-road",
+    "number": "Practice",
+    "version": 1,
+    "title": "Weather Permit",
+    "competency": "Combine Boolean conditions and service rules",
+    "story": "The road crew needs a permit rule that accounts for storms, escorts, and a broken bridge.",
+    "effect": "The North Beacon can hold a steady signal.",
+    "location": "North Beacon",
+    "task": {
+      "filename": "weather_permit.py",
+      "starter": "def route_permission(escort, storm, bridge_open):\n    # Resolve the two reasons to close the route.\n    pass\n",
+      "objective": "Implement `route_permission(escort, storm, bridge_open)`.",
+      "rules": [
+        "Return `\"closed\"` if the bridge is closed, even if an escort is present.",
+        "Return `\"closed\"` when a storm is active and an escort is unavailable.",
+        "Otherwise return `\"open\"`. All three inputs are Booleans."
+      ],
+      "cases": [
+        {
+          "name": "Unusable bridge",
+          "args": [
+            true,
+            false,
+            false
+          ],
+          "expected": "closed"
+        },
+        {
+          "name": "Unescorted storm",
+          "args": [
+            false,
+            true,
+            true
+          ],
+          "expected": "closed"
+        },
+        {
+          "name": "Escorted storm",
+          "args": [
+            true,
+            true,
+            true
+          ],
+          "expected": "open"
+        },
+        {
+          "name": "Clear route",
+          "args": [
+            false,
+            false,
+            true
+          ],
+          "expected": "open"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why must an escort never override a closed bridge?",
+        "choices": [
+          "The closed bridge is sufficient to deny access.",
+          "Escort is always false.",
+          "Conditions are always checked alphabetically."
+        ],
+        "answer": 0,
+        "feedback": "Bridge availability is a prerequisite; an escort only changes the decision for a storm."
+      },
+      "entry": "route_permission"
+    },
+    "hints": [
+      "Can the route ever open when the bridge is closed?",
+      "A storm alone and a lack of escort alone are not the same as both together.",
+      "Return closed for a broken bridge or the combined storm-and-no-escort condition."
+    ]
+  },
+  {
+    "id": "watch-countdown",
+    "kind": "exercise",
+    "chapter_id": "ember-road",
+    "number": "Practice",
+    "version": 1,
+    "title": "Watch Countdown",
+    "competency": "Trace range boundaries and build a list",
+    "story": "The watch captain needs a reusable countdown to hand to each signal crew.",
+    "effect": "The watch can count reliable reports.",
+    "location": "Supply Road",
+    "task": {
+      "filename": "watch_countdown.py",
+      "starter": "def countdown(start):\n    ticks = []\n    # Add each tick in the order it will sound.\n    return ticks\n",
+      "objective": "Return the countdown ticks for a nonnegative integer.",
+      "rules": [
+        "Include the starting value when it is positive.",
+        "Count down by one and end at 1. Leave out zero.",
+        "Return an empty list when `start` is zero."
+      ],
+      "cases": [
+        {
+          "name": "Typical countdown",
+          "args": [
+            4
+          ],
+          "expected": [
+            4,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "name": "Single tick",
+          "args": [
+            1
+          ],
+          "expected": [
+            1
+          ]
+        },
+        {
+          "name": "No time remaining",
+          "args": [
+            0
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use a stop value of zero when counting down to one with range?",
+        "choices": [
+          "The stop value is excluded.",
+          "Zero always appears in a range.",
+          "A range never visits one."
+        ],
+        "answer": 0,
+        "feedback": "A range includes the start when it has values, and excludes the stop."
+      },
+      "entry": "countdown"
+    },
+    "hints": [
+      "Which direction should the sequence move?",
+      "Use a negative step and choose an excluded stop.",
+      "Loop over range(start, 0, -1), and append each value to the list."
+    ]
+  },
+  {
+    "id": "cargo-inspection",
+    "kind": "exercise",
+    "chapter_id": "ashen-reach",
+    "number": "Practice",
+    "version": 1,
+    "title": "Cargo Inspection",
+    "competency": "Report the first rejection that blocks loading",
+    "story": "Inspect the narrow loading rack. Report the first parcel that halts the inspection.",
+    "effect": "The Skyport route is cleared for courier traffic.",
+    "location": "Skyport",
+    "task": {
+      "filename": "cargo_inspection.py",
+      "starter": "def first_blocker(weights, capacity):\n    remaining = capacity\n    # Track room as valid parcels enter the rack.\n    pass\n",
+      "objective": "Return the weight of the first positive parcel that cannot fit.",
+      "rules": [
+        "Ignore zero and negative entries.",
+        "An accepted parcel reduces remaining capacity by its weight.",
+        "Return the first positive weight that exceeds the remaining capacity. Return `None` if no parcel blocks loading."
+      ],
+      "cases": [
+        {
+          "name": "Blocked after loading",
+          "args": [
+            [
+              2,
+              6,
+              1
+            ],
+            5
+          ],
+          "expected": 6
+        },
+        {
+          "name": "Invalid entries first",
+          "args": [
+            [
+              0,
+              -2,
+              1
+            ],
+            1
+          ],
+          "expected": null
+        },
+        {
+          "name": "Exact fit then block",
+          "args": [
+            [
+              4,
+              1
+            ],
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "name": "Empty manifest",
+          "args": [
+            [],
+            0
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Which facts establish that a parcel is the first blocker?",
+        "choices": [
+          "It is positive and exceeds the space remaining at that iteration.",
+          "It is greater than or equal to the original capacity.",
+          "It is the last item in the list."
+        ],
+        "answer": 0,
+        "feedback": "Earlier accepted weights change the available space. Exact fits are accepted."
+      },
+      "entry": "first_blocker"
+    },
+    "hints": [
+      "Should a nonpositive weight stop the inspection?",
+      "Read each positive weight against the current remaining capacity.",
+      "Skip invalid entries, return immediately for a blocker, and subtract only when one fits."
+    ]
+  },
+  {
+    "id": "signal-margin",
+    "kind": "exercise",
+    "chapter_id": "signal-ridge",
+    "number": "Practice",
+    "version": 1,
+    "title": "Signal Margin",
+    "competency": "Compose two functions with distinct responsibilities",
+    "story": "The calibration crew compares net signal strength with the requirement at each receiver.",
+    "effect": "Watch posts share a consistent signal rule.",
+    "location": "Signal Station",
+    "task": {
+      "filename": "signal_margin.py",
+      "starter": "def net_strength(strength, interference):\n    # Calculate the net signal.\n    pass\n\ndef signal_margin(strength, interference, required):\n    # Use net_strength to find the margin.\n    pass\n",
+      "objective": "Use the helper `net_strength` to compute how far an observation sits above or below its requirement.",
+      "rules": [
+        "`net_strength` returns strength minus interference.",
+        "`signal_margin` calls the helper, then subtracts `required` from its result.",
+        "Keep zero margins and negative margins."
+      ],
+      "cases": [
+        {
+          "name": "Above requirement",
+          "args": [
+            9,
+            2,
+            5
+          ],
+          "expected": 2,
+          "usesHelper": "net_strength"
+        },
+        {
+          "name": "Exact requirement",
+          "args": [
+            8,
+            3,
+            5
+          ],
+          "expected": 0,
+          "usesHelper": "net_strength"
+        },
+        {
+          "name": "Below requirement",
+          "args": [
+            5,
+            4,
+            3
+          ],
+          "expected": -2,
+          "usesHelper": "net_strength"
+        },
+        {
+          "name": "Check the helper",
+          "invoke": "net_strength",
+          "args": [
+            9,
+            4
+          ],
+          "expected": 5
+        }
+      ],
+      "explanation": {
+        "prompt": "Which function should know about the receiver’s required level?",
+        "choices": [
+          "net_strength only",
+          "signal_margin",
+          "Neither function"
+        ],
+        "answer": 1,
+        "feedback": "The helper calculates the net signal for any receiver. The caller uses the required level."
+      },
+      "entry": "signal_margin"
+    },
+    "hints": [
+      "Write the rule that needs only strength and interference first.",
+      "Use the helper’s returned value as an input to the next calculation.",
+      "Return net_strength(strength, interference) minus required."
+    ]
+  },
+  {
+    "id": "inventory-tally",
+    "kind": "exercise",
+    "chapter_id": "signal-ridge",
+    "number": "Practice",
+    "version": 1,
+    "title": "Inventory Tally",
+    "competency": "Build a dictionary of counts in one pass",
+    "story": "The archive needs a count of reports in each state without copying the full report ledger.",
+    "effect": "The archive has an index of the ready lamps.",
+    "location": "Guild Archive",
+    "task": {
+      "filename": "inventory_tally.py",
+      "starter": "def count_states(records):\n    counts = {}\n    # Update the count for each record’s state.\n    return counts\n",
+      "objective": "Return a dictionary whose keys are report states and whose values are counts.",
+      "rules": [
+        "Each record is a dictionary with an optional string field `state`.",
+        "Use `\"unknown\"` as the state if the field is missing.",
+        "Count each record exactly once. Return an empty dictionary for an empty input."
+      ],
+      "cases": [
+        {
+          "name": "Repeated states",
+          "args": [
+            [
+              {
+                "state": "ready"
+              },
+              {
+                "state": "idle"
+              },
+              {
+                "state": "ready"
+              }
+            ]
+          ],
+          "expected": {
+            "ready": 2,
+            "idle": 1
+          }
+        },
+        {
+          "name": "Missing state and explicit unknown",
+          "args": [
+            [
+              {},
+              {
+                "state": "unknown"
+              },
+              {
+                "state": "ready"
+              }
+            ]
+          ],
+          "expected": {
+            "unknown": 2,
+            "ready": 1
+          }
+        },
+        {
+          "name": "Empty input",
+          "args": [
+            []
+          ],
+          "expected": {}
+        }
+      ],
+      "explanation": {
+        "prompt": "What does counts.get(state, 0) mean during the tally?",
+        "choices": [
+          "Remove the key when its count is zero.",
+          "Use the existing count or start at zero for an unseen state.",
+          "Replace the existing count with zero."
+        ],
+        "answer": 1,
+        "feedback": "The fallback provides the right starting value for a new key."
+      },
+      "entry": "count_states"
+    },
+    "hints": [
+      "Which dictionary holds the records, and which dictionary holds the counts?",
+      "Read a record state with one default, and its current count with a different default.",
+      "Set counts[state] to its old count or zero, plus one."
+    ]
   }
 ]

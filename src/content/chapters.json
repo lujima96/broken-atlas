@@ -10,25 +10,308 @@
       {
         "quest": "ember-ledger",
         "reading": {
-          "title": "Values and variables",
+          "title": "Your first Python programs",
           "topic": "State and integer arithmetic",
           "sections": [
             {
-              "title": "Start with a value",
-              "text": "A literal writes a value directly. An integer such as `4` measures a count. A string such as `\"4\"` is text. Quotes distinguish the label from the number even when they look similar."
+              "title": "Your first Python program",
+              "text": "A program is a set of instructions a computer can execute. Python is the language we will write in. A Python interpreter reads the instructions and runs them. You type into the editor on this site, so the browser can run your first program without installing anything.\n\nPress Run example below. The text inside the quotes appears in the console, the panel that displays output. Change the exercise later by editing the text inside the quotes. Keep the quotes and parentheses in place. The interpreter uses them to tell what is a command and what is its input.",
+              "example": {
+                "code": "print(\"Lantern online.\")"
+              }
             },
             {
-              "title": "Read and update state",
-              "text": "A program’s state is the values it holds at a given moment. Python evaluates the right side of `=` before rebinding the name on the left. In `fuel = fuel + 2`, the right-hand fuel is the previous value."
+              "title": "Commands run in order",
+              "text": "A statement is one instruction. The interpreter normally executes top-level statements from the first line to the last. Two calls to `print()` display two lines in the order they appear. A blank line adds space to the file. A line beginning with `#` is a comment, a note for the person reading the file. Python ignores it.\n\nTo trace a program, read each line in order and predict what changes. In the example, the first print displays one line, the comment displays nothing, and the second print displays the next line. Quotation marks in the source tell Python where text starts and ends. The marks themselves do not appear in this output.",
+              "example": {
+                "code": "print(\"Packed\")\n# This is a note, not an instruction.\nprint(\"Sent\")"
+              }
             },
             {
-              "title": "Convert recorded input",
-              "text": "In a terminal, `input()` reads a line as text, even when someone types digits. The local exercises supply text as a function argument so they can run without interactive input. `int(\"4\")` yields the number 4, which can be added or subtracted."
+              "title": "Literals, names, and the current state",
+              "text": "A literal writes a value directly. `4` is an integer, a whole number. `\"4\"` is a string, a sequence of characters. The two can look the same on the console and still behave differently in calculations. The type of a value tells you which operations make sense.\n\nAssignment gives a value a name. In `fuel = 4`, the name is `fuel` and its current value is 4. In `fuel = fuel + 2`, Python reads the old value on the right, adds two, and assigns the new value on the left. After those two statements the name holds 6. This is an update over time. When you trace it, write the value under the name after each line."
+            },
+            {
+              "title": "Do arithmetic on numbers",
+              "text": "On integers, `+` adds and `-` subtracts. Multiplication uses `*`. Parentheses can group a calculation, so `(2 + 3) * 4` is 20. Python treats the value inside quotes as text. `\"4\" + \"2\"` joins the strings to make `\"42\"`, while `4 + 2` makes the number 6.\n\nThe same operator can mean different things for different types. Adding an integer to a string raises a `TypeError`. A useful first debugging question is: What kind of value am I giving this operation? Use `int(\"4\")` to convert a string containing a whole number to an integer. A string such as `\"east\"` cannot be converted to a whole number and will raise a `ValueError`."
+            },
+            {
+              "title": "Read input and display output",
+              "text": "`input()` reads the next line and gives you its text. If someone enters 12, Python gives you the string `\"12\"`. Store that string in a name first, then use `int()` when the task requires arithmetic. A second call reads the next line. The examples and coding tests can supply these lines for you.\n\nThe sample below reads a recorded count and prints the count after adding one. Follow the data through all three lines: input text, numeric stored value, printed result. Backend programs perform this same kind of conversion when a request supplies a quantity as text. Data and ML pipelines need numbers they can use before carrying out arithmetic.",
+              "example": {
+                "code": "recorded = input()\ncount = int(recorded)\nprint(count + 1)",
+                "input": [
+                  "12"
+                ]
+              }
+            },
+            {
+              "title": "Work with Run, tests, and a provided function",
+              "text": "Run executes your script and shows its output. Run tests compares your result with the task’s expected result. Some beginning tasks compare the exact printed text; capitalization, spaces, and line breaks matter. When a test fails, open the case to see its input and compare the expected and actual results. If Python reports a line with a mistake, start there and check the line immediately before it.\n\nOther tasks supply a function template. A function is a named block of instructions that can accept values. Treat the names inside its parentheses as values the tests supply. A line inside the block starts with four spaces. `return` sends a result back to the caller, whereas `print()` displays text. For those exercises, keep the supplied function header and return the number that was requested. A later reading teaches how to design and call functions yourself."
             }
           ],
           "run": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "Which expression produces the number 7?",
+                "choices": [
+                  "\"5\" + \"2\"",
+                  "int(\"5\") + 2",
+                  "\"5\" + 2"
+                ],
+                "answer": 1,
+                "feedback": "Convert the recorded text before doing arithmetic."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What does the program display?",
+                "choices": [
+                  "3",
+                  "5",
+                  "8"
+                ],
+                "answer": 2,
+                "feedback": "Read the old value 5, add 3 and store 8.",
+                "code": "fuel = 5\nfuel = fuel + 3\nprint(fuel)"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What value type does input() produce after someone types 12?",
+                "choices": [
+                  "Text",
+                  "Integer",
+                  "Boolean"
+                ],
+                "answer": 0,
+                "feedback": "Terminal input comes in as a string."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Your first Python program",
+                "prompt": "Which tool runs the instructions written in a Python file?",
+                "choices": [
+                  "The editor’s font",
+                  "The Python interpreter",
+                  "The quotation marks"
+                ],
+                "answer": 1,
+                "feedback": "The interpreter executes the instructions. The editor is where you write and change them."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Commands run in order",
+                "prompt": "Which line appears first in the console?",
+                "choices": [
+                  "Ready",
+                  "The status comment",
+                  "Sent"
+                ],
+                "answer": 0,
+                "feedback": "The first print runs first. Python ignores the comment.",
+                "code": "print(\"Ready\")\n# status comment\nprint(\"Sent\")"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Commands run in order",
+                "prompt": "What is displayed by print(\"West\")?",
+                "choices": [
+                  "West",
+                  "\"West\" with the quotes",
+                  "The name print"
+                ],
+                "answer": 0,
+                "feedback": "The quotes mark the text in the Python file and are not part of the text itself."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Literals, names, and the current state",
+                "prompt": "Which value is a string literal?",
+                "choices": [
+                  "12",
+                  "\"12\"",
+                  "int(\"12\")"
+                ],
+                "answer": 1,
+                "feedback": "Quotes make the digits a string. int converts that string to an integer."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Do arithmetic on numbers",
+                "prompt": "What does (2 + 3) * 4 produce?",
+                "choices": [
+                  "14",
+                  "20",
+                  "24"
+                ],
+                "answer": 1,
+                "feedback": "The parentheses group the addition. Multiply the resulting 5 by 4."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Do arithmetic on numbers",
+                "prompt": "Which line raises a TypeError?",
+                "choices": [
+                  "print(6 + \"2\")",
+                  "print(6 + 2)",
+                  "print(\"6\" + \"2\")"
+                ],
+                "answer": 0,
+                "feedback": "Python needs both operands to be compatible. An integer and a string cannot be added directly."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Work with Run, tests, and a provided function",
+                "prompt": "A test checks the value returned by a function. Which statement sends the number 7 to the test?",
+                "choices": [
+                  "# 7",
+                  "print(7)",
+                  "return 7"
+                ],
+                "answer": 2,
+                "feedback": "return gives the caller a value. print sends output to the console."
+              }
+            ],
+            [
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "Which expression produces an integer?",
+                "choices": [
+                  "\"8\"",
+                  "int(\"8\")",
+                  "\"8\" + \"1\""
+                ],
+                "answer": 1,
+                "feedback": "int converts text to an integer."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What is spare at the end?",
+                "choices": [
+                  "6",
+                  "2",
+                  "8"
+                ],
+                "answer": 1,
+                "feedback": "Subtract 4 from the previous value, 6.",
+                "code": "spare = 6\nspare = spare - 4"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "State and integer arithmetic",
+                "prompt": "What is traced when you write the current values of fuel and spare?",
+                "choices": [
+                  "The program’s current state",
+                  "The number of future iterations",
+                  "The Python version"
+                ],
+                "answer": 0,
+                "feedback": "State records values at a particular point in execution."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Your first Python program",
+                "prompt": "Where can you see the output of a Run command?",
+                "choices": [
+                  "In the console",
+                  "In the file name",
+                  "Between the quotation marks in the source"
+                ],
+                "answer": 0,
+                "feedback": "Output from print appears in the console."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Commands run in order",
+                "prompt": "Which line displays nothing when Python runs it?",
+                "choices": [
+                  "print(\"One\")",
+                  "# print(\"Two\")",
+                  "print(\"Three\")"
+                ],
+                "answer": 1,
+                "feedback": "Python ignores a line that starts with a comment marker."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Commands run in order",
+                "prompt": "What is the second line of output?",
+                "choices": [
+                  "The note",
+                  "Dispatched",
+                  "Loaded"
+                ],
+                "answer": 1,
+                "feedback": "Python runs the print statements in order and skips the comment.",
+                "code": "print(\"Loaded\")\n# destination follows\nprint(\"Dispatched\")"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Do arithmetic on numbers",
+                "prompt": "What does \"3\" + \"5\" produce?",
+                "choices": [
+                  "The integer 8",
+                  "The integer 35",
+                  "The string \"35\""
+                ],
+                "answer": 2,
+                "feedback": "For two strings, + joins their characters."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Do arithmetic on numbers",
+                "prompt": "Why does int(\"east\") raise ValueError?",
+                "choices": [
+                  "The string does not represent a whole number.",
+                  "Only uppercase letters convert.",
+                  "The interpreter requires two arguments."
+                ],
+                "answer": 0,
+                "feedback": "int can convert digit text to a whole number. The letters in east do not describe one."
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Read input and display output",
+                "prompt": "Which value gets stored in second when the sample input lines are 4 then 9?",
+                "choices": [
+                  "The integer 4",
+                  "The string \"4\"",
+                  "The string \"9\""
+                ],
+                "answer": 2,
+                "feedback": "Each input() call consumes a line, and the result is text.",
+                "code": "first = input()\nsecond = input()"
+              },
+              {
+                "reference": "ember-ledger",
+                "topic": "Work with Run, tests, and a provided function",
+                "prompt": "Which control compares your program against the task’s expected results?",
+                "choices": [
+                  "Run tests",
+                  "Run",
+                  "The file tab"
+                ],
+                "answer": 0,
+                "feedback": "Run executes the program. Run tests compares its output or return values against authored cases."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "first-signal",
+          "read-the-register"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [
@@ -119,21 +402,292 @@
           "topic": "Boolean logic and branch priority",
           "sections": [
             {
-              "title": "Compare values",
-              "text": "A comparison evaluates to a Boolean, either `True` or `False`. Equality uses `==`. The boundary is included in `<=` and `>=`, and excluded in `<` and `>`."
+              "title": "Why a decision needs a rule",
+              "text": "A program can choose what to do when an input changes. A beacon controller might stay off if its battery is empty and use a reduced output during bad weather. Each option should come from a rule you can state clearly before writing code. Decide what happens for a typical value, for the exact cutoff, and for any invalid input described in the contract.\n\nA condition is an expression Python evaluates as true or false. The values `True` and `False` are Booleans. Use the capital letters shown here. The string `\"False\"` is text, and is a different value from the Boolean `False`. For these tasks the test cases pass real Boolean values."
             },
             {
-              "title": "Combine conditions",
-              "text": "`and` needs both parts to be true. `or` needs at least one. `not` reverses a Boolean. For example, `ice and not cleared` is true only when there is ice and nobody has cleared it."
+              "title": "Comparisons and exact cutoffs",
+              "text": "Compare integers with `<`, `<=`, `>`, and `>=`. The operators with `=` include equality. `charge < 3` is false at 3 and true at 2. `charge <= 3` is true at both values. On a test, check values just below the cutoff, on it, and just above it to catch a boundary error.\n\nUse `==` to ask whether two values are equal and `!=` to ask whether they are different. A single `=` assigns a value. For example, `temperature = 4` sets a name, and `temperature == 4` asks a question about that name. A comparison can be printed or assigned to a name just like an arithmetic result.",
+              "example": {
+                "code": "temperature = 4\nprint(temperature < 4)\nprint(temperature <= 4)"
+              }
             },
             {
-              "title": "Read the decision path",
-              "text": "An `if` executes its indented block when its condition is true. `else` can supply the other path. A `return` exits the function immediately. Write the higher-priority rule first when both rules might match."
+              "title": "Indent the work that belongs to a branch",
+              "text": "An `if` statement starts with a condition and ends its header with a colon. The indented block belongs to that decision. When the condition is true, the block runs. If there is an `else:` block, it runs when the condition is false. Code that returns to the original indentation runs afterward if the function has not already returned.\n\nAn `elif` checks another condition only if the preceding condition was false. An `else` has no condition and covers whatever cases remain. In the example, each input takes one branch. If the exact cutoff belongs in the first branch, include equality there.",
+              "example": {
+                "code": "code = 3\nif code < 3:\n    print(\"low\")\nelif code == 3:\n    print(\"exact\")\nelse:\n    print(\"high\")"
+              }
+            },
+            {
+              "title": "Combine Boolean decisions",
+              "text": "Use `and` when both requirements must hold. When the bridge must be safe and staffed, only the combination True and True admits the crew. Use `or` when either condition is enough. Either snow or ice can make a road slippery. If both are true, the result of `or` is still true. Use `not` to reverse a Boolean, as in `not staffed`.\n\nWhen a rule mixes `and` and `or`, parentheses show which conditions belong together. For `alarm or (storm and exposed)`, an alarm is sufficient on its own. Without an alarm, a storm and exposure must both be true. Trace one case where each possible path applies."
+            },
+            {
+              "title": "Make conflicting rules explicit",
+              "text": "When two rules can match, decide which one has priority. A `return` ends a function call as soon as it executes. If you check a broad low-charge rule before a stricter no-charge rule, the broad rule can take all the cases the stricter one was meant to handle.\n\nThis pattern appears in backend authorization and validation: check whether a request may proceed before applying an optional convenience rule. It also shows up when evaluating model predictions against a threshold. State which side includes the exact threshold, then test it."
             }
           ],
           "run": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"\n\nprint(road_status(True, True))"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Is 4 < 4 true?",
+                "choices": [
+                  "Yes",
+                  "No"
+                ],
+                "answer": 1,
+                "feedback": "Strictly less excludes equality."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Which pair makes storm and not staffed true?",
+                "choices": [
+                  "True, True",
+                  "False, True",
+                  "True, False"
+                ],
+                "answer": 2,
+                "feedback": "A storm is active and the staffing flag is false."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "What does this function return at x = 0?",
+                "choices": [
+                  "\"closed\"",
+                  "\"guarded\"",
+                  "\"open\""
+                ],
+                "answer": 0,
+                "feedback": "The first return runs and ends the call.",
+                "code": "def route(x):\n    if x <= 0:\n        return \"closed\"\n    if x < 3:\n        return \"guarded\"\n    return \"open\""
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Why a decision needs a rule",
+                "prompt": "Which of these is the Boolean value for a closed route flag?",
+                "choices": [
+                  "\"False\"",
+                  "False",
+                  "0 as a string"
+                ],
+                "answer": 1,
+                "feedback": "False is a Boolean. Quoted text has a different type."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Comparisons and exact cutoffs",
+                "prompt": "Which comparison answers whether charge equals 4?",
+                "choices": [
+                  "charge = 4",
+                  "charge != 4",
+                  "charge == 4"
+                ],
+                "answer": 2,
+                "feedback": "A single equals sign assigns a value. Double equals checks equality."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Comparisons and exact cutoffs",
+                "prompt": "A rule accepts values up to and including 5. Which three inputs make a useful boundary test set?",
+                "choices": [
+                  "4, 5, and 6",
+                  "1, 2, and 3",
+                  "6, 7, and 8"
+                ],
+                "answer": 0,
+                "feedback": "These cover just below, exactly at, and just above the cutoff."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Indent the work that belongs to a branch",
+                "prompt": "Which string is printed for a level of 3?",
+                "choices": [
+                  "\"low\"",
+                  "\"exact\"",
+                  "\"high\""
+                ],
+                "answer": 1,
+                "feedback": "The first condition fails and the equality check succeeds.",
+                "code": "level = 3\nif level < 3:\n    print(\"low\")\nelif level == 3:\n    print(\"exact\")\nelse:\n    print(\"high\")"
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Indent the work that belongs to a branch",
+                "prompt": "Which line runs regardless of the condition here?",
+                "choices": [
+                  "print(\"warn\")",
+                  "print(\"clear\")",
+                  "print(\"logged\")"
+                ],
+                "answer": 2,
+                "feedback": "The final statement is outside the indented branches.",
+                "code": "if danger:\n    print(\"warn\")\nelse:\n    print(\"clear\")\nprint(\"logged\")"
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Combine Boolean decisions",
+                "prompt": "Which Boolean expression is true when either alarm or storm is true?",
+                "choices": [
+                  "alarm and storm",
+                  "alarm or storm",
+                  "not alarm and not storm"
+                ],
+                "answer": 1,
+                "feedback": "or is true when at least one of its operands is true."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Make conflicting rules explicit",
+                "prompt": "One rule says an empty battery is dark. Another says a low battery is dim. Which should be tried first?",
+                "choices": [
+                  "The no-power rule",
+                  "The low-power rule",
+                  "The rules must be tested alphabetically"
+                ],
+                "answer": 0,
+                "feedback": "The wider low threshold can include an empty battery. Apply the more specific high-priority rule first."
+              }
+            ],
+            [
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "Which expression accepts a charge of exactly 3?",
+                "choices": [
+                  "charge > 3",
+                  "charge < 3",
+                  "charge >= 3"
+                ],
+                "answer": 2,
+                "feedback": "Greater-or-equal includes the boundary."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "When is rain or snow false?",
+                "choices": [
+                  "Both are false",
+                  "Only snow is true",
+                  "Both are true"
+                ],
+                "answer": 0,
+                "feedback": "If either flag is true, or is true."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Boolean logic and branch priority",
+                "prompt": "What is returned for strength = 1?",
+                "choices": [
+                  "\"normal\"",
+                  "\"low\"",
+                  "Both strings"
+                ],
+                "answer": 1,
+                "feedback": "Returning from the matching block skips later code.",
+                "code": "if strength < 2:\n    return \"low\"\nreturn \"normal\""
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Why a decision needs a rule",
+                "prompt": "Which value has the Boolean type?",
+                "choices": [
+                  "\"True\"",
+                  "True",
+                  "\"1\""
+                ],
+                "answer": 1,
+                "feedback": "Quotes create strings. True without quotes is a Boolean."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Comparisons and exact cutoffs",
+                "prompt": "What is 5 != 5?",
+                "choices": [
+                  "True",
+                  "False",
+                  "5"
+                ],
+                "answer": 1,
+                "feedback": "The question asks if the operands are different. They are equal."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Comparisons and exact cutoffs",
+                "prompt": "A controller turns on at threshold 7 or higher. Which condition implements that rule?",
+                "choices": [
+                  "level >= 7",
+                  "level > 7",
+                  "level <= 7"
+                ],
+                "answer": 0,
+                "feedback": "Greater than or equal to includes exactly 7 and higher values."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Indent the work that belongs to a branch",
+                "prompt": "When is the else block reached in a single if/else?",
+                "choices": [
+                  "When the if condition is true",
+                  "Only when there is no if",
+                  "When the if condition is false"
+                ],
+                "answer": 2,
+                "feedback": "The else block covers the other path."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Indent the work that belongs to a branch",
+                "prompt": "Which line belongs to the if branch?",
+                "choices": [
+                  "Line 1",
+                  "Line 2",
+                  "Line 3"
+                ],
+                "answer": 1,
+                "feedback": "Line 2 is indented under the if. Line 3 is outside the branch.",
+                "code": "1  if open_gate:\n2      print(\"go\")\n3  print(\"log\")"
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Combine Boolean decisions",
+                "prompt": "What is not False and True?",
+                "choices": [
+                  "True",
+                  "False",
+                  "\"True\" as text"
+                ],
+                "answer": 0,
+                "feedback": "not False is True, and both operands of and are therefore true."
+              },
+              {
+                "reference": "beacon-rules",
+                "topic": "Combine Boolean decisions",
+                "prompt": "Which case makes alarm or (storm and exposed) true even though the site is not exposed?",
+                "choices": [
+                  "alarm False, storm True, exposed False",
+                  "alarm True, storm False, exposed False",
+                  "alarm False, storm False, exposed False"
+                ],
+                "answer": 1,
+                "feedback": "An alarm alone is sufficient because the top-level connector is or."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "weather-permit"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [
@@ -223,21 +777,291 @@
           "topic": "Iteration and the running total",
           "sections": [
             {
-              "title": "Read a list in order",
-              "text": "A list stores values in order, such as `[2, 4, 1]`. A `for` loop binds the loop variable to each value in turn, then runs its indented body. An empty list causes zero iterations."
+              "title": "Lists and repeated work",
+              "text": "A list stores an ordered group of values. `[3, 8, 5]` has three items, in that order. `[]` is an empty list. A `for` loop lets you run the same block for each item. In `for reading in readings:`, Python gives the first value to `reading`, executes the indented body, and repeats with each remaining value. With an empty list, the body runs zero times.\n\nTo add an item at the end of a list, use `items.append(value)`. When a task asks you to return a new list, start with an empty one before the loop and append each item that belongs in the result. Appending inside the loop preserves the order in which you accepted the items."
             },
             {
-              "title": "Name the property the loop preserves",
-              "text": "An accumulator holds a running result. An invariant is a statement that stays true between iterations. If the accumulator counts qualifying scores, it equals the number of qualifying scores already inspected."
+              "title": "Count and sum with accumulators",
+              "text": "An accumulator remembers a partial result. Initialize it once before the loop. To count accepted items, add one for every acceptance. To sum accepted amounts, add the value itself. Starting at zero works for both operations and gives a sensible empty-list result.\n\n`total += amount` is shorthand for `total = total + amount`. Given `[3, 1, 9]` and an initial total of 1, the total becomes 4 after the first iteration, 5 after the second, and 14 after the last. Write those states down when you are debugging.",
+              "example": {
+                "code": "amounts = [3, 1, 9]\ntotal = 1\nfor amount in amounts:\n    total += amount\n    print(total)"
+              }
             },
             {
-              "title": "Keep setup and the final result outside the loop",
-              "text": "Initialize a count before the first iteration. Inside the loop update it only when a value qualifies. Give the result back after the loop so every item gets a turn."
+              "title": "Filter and keep an invariant",
+              "text": "Place a condition inside the loop to handle only values that qualify. If a condition is false, skip its indented update and let the loop proceed normally. The position of a line determines how often it runs. Initialization belongs before the loop when it should happen once.\n\nAn invariant is a statement that stays true at a defined point in every iteration. For a count, the invariant might be: after processing each item, the count equals the number of qualifying items seen so far. If code resets the counter inside the loop, that invariant breaks. This idea will help you reason about state in later programs."
+            },
+            {
+              "title": "Generate a sequence with range",
+              "text": "Use `range(stop)` to visit whole numbers from zero up to, but excluding, `stop`. `range(4)` visits 0, 1, 2, and 3. Use `range(start, stop)` to start elsewhere, as in `range(2, 5)`, which visits 2, 3, and 4.\n\nA third argument specifies the step. `range(4, 0, -1)` visits 4, 3, 2, and 1. The stop is excluded whichever direction the sequence goes. If the start and stop are both zero, the loop has no ticks. This helps to test both a normal countdown and an empty one.",
+              "example": {
+                "code": "ticks = []\nfor tick in range(4, 0, -1):\n    ticks.append(tick)\nprint(ticks)"
+              }
+            },
+            {
+              "title": "Decide when the result is ready",
+              "text": "An unconditional `return` in a loop exits the function on its first iteration. To return a count, sum, or result list for all items, place the return at the same indentation as the `for` line, after the loop. That also gives a predictable result for an empty input. Later, when a task needs the first match, an early return can be useful.\n\nBackend services use loops to check submitted rows and compute totals. ML preprocessing uses the same pattern to filter observations. In both cases, write down which values count and what should happen on an empty list."
             }
           ],
           "run": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "What is total after the second item?",
+                "choices": [
+                  "1",
+                  "4",
+                  "5"
+                ],
+                "answer": 2,
+                "feedback": "Start at 1, add 3 to get 4, then add 1 to get 5.",
+                "code": "total = 1\nfor item in [3, 1, 9]:\n    total += item"
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "How many times does the body run for []?",
+                "choices": [
+                  "0",
+                  "1",
+                  "It runs until return"
+                ],
+                "answer": 0,
+                "feedback": "An empty list contains no values to bind."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Where should you initialize a count that spans all iterations?",
+                "choices": [
+                  "Inside the condition",
+                  "Before the loop",
+                  "Immediately before returning"
+                ],
+                "answer": 1,
+                "feedback": "Initialize once before counting; inside the body would reset it repeatedly."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Lists and repeated work",
+                "prompt": "Which list does this code print?",
+                "choices": [
+                  "[4, 6]",
+                  "[6, 4]",
+                  "[4]"
+                ],
+                "answer": 0,
+                "feedback": "append places the new value at the end.",
+                "code": "values = [4]\nvalues.append(6)\nprint(values)"
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Count and sum with accumulators",
+                "prompt": "Which update sums qualifying weights rather than counting them?",
+                "choices": [
+                  "total += 1",
+                  "total = weight",
+                  "total += weight"
+                ],
+                "answer": 2,
+                "feedback": "Each accepted weight contributes its own value to the sum."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Filter and keep an invariant",
+                "prompt": "When should a loop increment a count of scores of 5 or higher?",
+                "choices": [
+                  "Only if the current score is at least 5",
+                  "Once before checking all scores",
+                  "For every score"
+                ],
+                "answer": 0,
+                "feedback": "The increment belongs inside the condition that accepts a score."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Filter and keep an invariant",
+                "prompt": "What is wrong with resetting count to 0 inside the loop?",
+                "choices": [
+                  "It counts the same value twice.",
+                  "It loses earlier accepted items from the running count.",
+                  "It causes range to include its stop."
+                ],
+                "answer": 1,
+                "feedback": "The count should retain information from all processed values."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Generate a sequence with range",
+                "prompt": "Which numbers does range(2, 5) visit?",
+                "choices": [
+                  "2, 3, 4",
+                  "2, 3, 4, 5",
+                  "0, 1, 2, 3, 4"
+                ],
+                "answer": 0,
+                "feedback": "The specified start is included, and the stop is excluded."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Generate a sequence with range",
+                "prompt": "Which call produces the ticks 3, 2, 1?",
+                "choices": [
+                  "range(3, 1, -1)",
+                  "range(0, 3)",
+                  "range(3, 0, -1)"
+                ],
+                "answer": 2,
+                "feedback": "The sequence starts at 3, subtracts one each time, and stops before zero."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Decide when the result is ready",
+                "prompt": "Where should return total go when every item must contribute?",
+                "choices": [
+                  "Inside the first if",
+                  "After the for loop",
+                  "Before the for loop"
+                ],
+                "answer": 1,
+                "feedback": "Returning ends the call. Wait until all items have been processed."
+              }
+            ],
+            [
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "What is count after the loop?",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "answer": 1,
+                "feedback": "Two scores reach the threshold, including the exact boundary.",
+                "code": "count = 0\nfor score in [5, 2, 6]:\n    if score >= 5:\n        count += 1"
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Which invariant describes counting valid records?",
+                "choices": [
+                  "The count equals the sum of record values.",
+                  "The count is always zero.",
+                  "The count equals the valid records examined so far."
+                ],
+                "answer": 2,
+                "feedback": "The accumulator represents a count of processed records."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Iteration and the running total",
+                "prompt": "Why place an unconditional return after the loop?",
+                "choices": [
+                  "Returning inside can stop after the first item.",
+                  "A loop cannot read a return value.",
+                  "Returning after the loop makes an empty list invalid."
+                ],
+                "answer": 0,
+                "feedback": "An early return would leave later values unprocessed."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Lists and repeated work",
+                "prompt": "What does the loop visit first for values = [8, 1]?",
+                "choices": [
+                  "8",
+                  "1",
+                  "The entire list at once"
+                ],
+                "answer": 0,
+                "feedback": "A for loop visits list elements in their stored order."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Lists and repeated work",
+                "prompt": "After appending 7 to an empty list, what is the list?",
+                "choices": [
+                  "7",
+                  "[]",
+                  "[7]"
+                ],
+                "answer": 2,
+                "feedback": "append adds one value to the list without replacing the list."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Count and sum with accumulators",
+                "prompt": "Starting with total = 2, what is the final value after adding each amount in [1, 3]?",
+                "choices": [
+                  "4",
+                  "6",
+                  "5"
+                ],
+                "answer": 1,
+                "feedback": "Add 1 to 2, then add 3 to that result."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Filter and keep an invariant",
+                "prompt": "Which invariant fits summing positive amounts?",
+                "choices": [
+                  "The total equals the sum of the positive values processed so far.",
+                  "The total equals the number of all processed values.",
+                  "The total always stays zero."
+                ],
+                "answer": 0,
+                "feedback": "A running sum represents the qualifying values it has already added."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Generate a sequence with range",
+                "prompt": "How many iterations does range(4) supply?",
+                "choices": [
+                  "3",
+                  "5",
+                  "4"
+                ],
+                "answer": 2,
+                "feedback": "It supplies 0, 1, 2, and 3."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Generate a sequence with range",
+                "prompt": "What values does range(1, 6, 2) visit?",
+                "choices": [
+                  "1, 3, 5",
+                  "1, 3, 5, 7",
+                  "2, 4, 6"
+                ],
+                "answer": 0,
+                "feedback": "Start at 1, step by 2, and stop before 6."
+              },
+              {
+                "reference": "supply-watch",
+                "topic": "Decide when the result is ready",
+                "prompt": "A function initializes count to zero, loops over an empty list, and then returns count. What is returned?",
+                "choices": [
+                  "None",
+                  "0",
+                  "1"
+                ],
+                "answer": 1,
+                "feedback": "The body never runs, so the initialized value is returned."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "watch-countdown"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [
@@ -450,21 +1274,283 @@
           "topic": "Loop control and state invariants",
           "sections": [
             {
-              "title": "Inspect a candidate before changing state",
-              "text": "Choose the rule that makes a candidate valid before updating any variables. For cargo, a valid weight is strictly positive. The capacity rule is separate: the candidate fits when `used + weight <= capacity`. Equality means an exact fit."
+              "title": "Separate validation from capacity",
+              "text": "Software often checks an input in stages. First decide whether it is a usable item at all. For cargo, a valid weight is strictly positive, so zero and negative weights are skipped. Next decide whether the current system has room for that valid item. An item can be a valid parcel and still be too heavy for the space that remains.\n\nCheck fit with `used + weight <= capacity` or with `weight <= remaining`. Those forms agree when `remaining = capacity - used`. A parcel whose weight matches the remaining room is an exact fit. `>` detects an item too large for the remaining room while still allowing a fit at equality."
             },
             {
-              "title": "Know which action continues the route",
-              "text": "`continue` skips the rest of the current iteration and checks the next item. `break` ends the loop. Choose based on whether a rejection affects only this item or prevents all further work."
+              "title": "Trace the state one candidate at a time",
+              "text": "Write down your starting state before the loop. With capacity 6 and no cargo, used space is 0 and the list of accepted parcels is empty. After accepting weight 4 the list is `[4]` and used space is 4. If the next weight is 3 it does not fit. The list and used space stay unchanged. A later weight of 2 can now fit exactly.\n\nAn invariant describes what should be true on every iteration. Here the used space equals the sum of accepted weights. The result list keeps the original arrival order. Update the list and the used space together on acceptance. Check the state immediately after a rejection too. That is often where a bug changes a value it should leave alone."
             },
             {
-              "title": "Trace the invariant",
-              "text": "Track accepted items and their total together. Before and after each iteration, the total equals the sum of the accepted items. A rejection leaves both unchanged. If a reserve must stay free, shorten the available capacity before checking candidates. A list grows in order with `append()`."
+              "title": "Continue, break, and return",
+              "text": "`continue` stops the current iteration and moves on to the next item. It suits an invalid item or a rejected parcel when the next one may still fit. `break` exits the loop and then runs any code after the loop. Use it when a failure blocks all later work. `return` exits the entire function and gives a value to its caller.\n\nA function that collects loaded items can use `break` to stop and then return the collected list after the loop. A function that reports the first blocking item can return that weight as soon as it finds one. If a search reaches the end without a blocker, `return None` expresses that there is no such weight. `None` is a Python value representing absence.",
+              "example": {
+                "code": "for cargo in [0, -2, 3, 7, 1]:\n    if cargo <= 0:\n        continue\n    if cargo > 5:\n        break\n    print(cargo)\nprint(\"Inspection ended\")"
+              }
+            },
+            {
+              "title": "Protect reserved resources",
+              "text": "If a skiff has room for 9 units and 2 units must stay free, the cargo limit is 7. Compare accepted cargo against that smaller limit. With 5 units already accepted, 2 remain. Treat the reserve as part of the starting state instead of subtracting it again for every item.\n\nTest the boundaries: an empty manifest, invalid numbers at the front, acceptance of an exact fit, and a heavy parcel followed by a lighter one. That last case tells you whether your loop really continues or stops. A service handling queued jobs faces the same decision when it skips a malformed job or stops because capacity has run out."
             }
           ],
           "run": "total = 0\nfor value in [2, -1, 3]:\n    if value <= 0:\n        continue\n    total += value\nprint(total)"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Remaining space is 2. Which weight fits exactly?",
+                "choices": [
+                  "0",
+                  "2",
+                  "3"
+                ],
+                "answer": 1,
+                "feedback": "Positive weight 2 uses all remaining space."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Which keyword checks the next parcel after a rejection?",
+                "choices": [
+                  "break",
+                  "return",
+                  "continue"
+                ],
+                "answer": 2,
+                "feedback": "continue ends just the current iteration."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "A rejected parcel has weight 8. Used space was 3. What is used space now?",
+                "choices": [
+                  "3",
+                  "8",
+                  "11"
+                ],
+                "answer": 0,
+                "feedback": "A rejection leaves the accumulator unchanged."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Separate validation from capacity",
+                "prompt": "Which weight is invalid regardless of how much space is free?",
+                "choices": [
+                  "1",
+                  "0",
+                  "4"
+                ],
+                "answer": 1,
+                "feedback": "Valid parcel weights are strictly positive."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Separate validation from capacity",
+                "prompt": "With capacity 8 and 5 units used, which expression allows a weight of 3?",
+                "choices": [
+                  "5 + 3 < 8",
+                  "3 > 8 - 5",
+                  "5 + 3 <= 8"
+                ],
+                "answer": 2,
+                "feedback": "The task allows exact fits, so the comparison includes equality."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Trace the state one candidate at a time",
+                "prompt": "When history has accepted only weights 2 and 4, what must used be?",
+                "choices": [
+                  "6",
+                  "4",
+                  "The original capacity"
+                ],
+                "answer": 0,
+                "feedback": "Used space equals the sum of the accepted weights."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Trace the state one candidate at a time",
+                "prompt": "Which pair should change together when weight 2 is accepted?",
+                "choices": [
+                  "The capacity and the original input",
+                  "The loaded list and the used space",
+                  "The rejected count and the capacity"
+                ],
+                "answer": 1,
+                "feedback": "Append the accepted weight and update its contribution to the used space."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Continue, break, and return",
+                "prompt": "Where does control go after a break inside a loop?",
+                "choices": [
+                  "To the next iteration",
+                  "Back to the def line",
+                  "To the code after the loop"
+                ],
+                "answer": 2,
+                "feedback": "break ends the loop without ending the whole function."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Continue, break, and return",
+                "prompt": "Which value should a search return if it finds no blocking parcel?",
+                "choices": [
+                  "None",
+                  "The first weight",
+                  "Always 0"
+                ],
+                "answer": 0,
+                "feedback": "None represents the absence of a finding in this contract."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Protect reserved resources",
+                "prompt": "Which manifest distinguishes skipping an oversized item from stopping at it when capacity is 4?",
+                "choices": [
+                  "[1, 2]",
+                  "[7, 2]",
+                  "[]"
+                ],
+                "answer": 1,
+                "feedback": "Skipping 7 makes it possible to accept the later 2. Stopping prevents that."
+              }
+            ],
+            [
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Capacity is 9 and reserve is 2. What capacity is available for cargo?",
+                "choices": [
+                  "9",
+                  "7",
+                  "11"
+                ],
+                "answer": 1,
+                "feedback": "Subtract the reserve from total capacity."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Which keyword ends the loading loop when the hatch is blocked?",
+                "choices": [
+                  "break",
+                  "continue",
+                  "append"
+                ],
+                "answer": 0,
+                "feedback": "break stops the loop immediately."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Loop control and state invariants",
+                "prompt": "Starting at total 0, what is printed?",
+                "choices": [
+                  "0",
+                  "4",
+                  "2"
+                ],
+                "answer": 2,
+                "feedback": "The invalid value is skipped. The positive value contributes 2.",
+                "code": "total = 0\nfor weight in [-4, 2]:\n    if weight <= 0:\n        continue\n    total += weight\nprint(total)"
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Separate validation from capacity",
+                "prompt": "Which weight exactly fits after accepting 6 units with capacity 10?",
+                "choices": [
+                  "3",
+                  "5",
+                  "4"
+                ],
+                "answer": 2,
+                "feedback": "Subtract 6 used units from the original capacity of 10."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Trace the state one candidate at a time",
+                "prompt": "The loader rejected an invalid weight of -3. Which update would violate the invariant?",
+                "choices": [
+                  "Keep used unchanged",
+                  "Subtract 3 from used",
+                  "Leave the loaded list unchanged"
+                ],
+                "answer": 1,
+                "feedback": "A rejection cannot change the sum of the accepted weights."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Trace the state one candidate at a time",
+                "prompt": "Which list follows the original order if the accepted weights were 3, then 1?",
+                "choices": [
+                  "[1, 3]",
+                  "[3, 1]",
+                  "[4]"
+                ],
+                "answer": 1,
+                "feedback": "Appending in order preserves the sequence in which parcels arrived."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Continue, break, and return",
+                "prompt": "Which action both reports a blocking weight and ends the function immediately?",
+                "choices": [
+                  "break",
+                  "continue",
+                  "return weight"
+                ],
+                "answer": 2,
+                "feedback": "return sends the weight back and exits the function."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Continue, break, and return",
+                "prompt": "What is the first value printed from these items?",
+                "choices": [
+                  "-1",
+                  "2",
+                  "Nothing"
+                ],
+                "answer": 1,
+                "feedback": "The invalid weight is skipped. The first remaining weight is 2.",
+                "code": "for weight in [-1, 2, 3]:\n    if weight <= 0:\n        continue\n    print(weight)"
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Protect reserved resources",
+                "prompt": "Capacity is 10, reserve is 3, and 4 units are already accepted. What cargo space remains?",
+                "choices": [
+                  "3",
+                  "6",
+                  "7"
+                ],
+                "answer": 0,
+                "feedback": "Start with a limit of 7, then subtract the 4 used units."
+              },
+              {
+                "reference": "skyport-courier",
+                "topic": "Protect reserved resources",
+                "prompt": "When should the reserve be taken out of the cargo limit?",
+                "choices": [
+                  "Once before checking parcels",
+                  "Again after each rejection",
+                  "Only after loading finishes"
+                ],
+                "answer": 0,
+                "feedback": "The reserve defines the initial space available to cargo."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "cargo-inspection"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [
@@ -673,21 +1759,286 @@
           "topic": "Decomposition and local state",
           "sections": [
             {
-              "title": "Give a calculation a name",
-              "text": "A `def` defines a function; writing its name with parentheses calls it. Parameters receive a call’s inputs. The returned value belongs to the caller, which can store or test it. Printing a value displays it and does not return it."
+              "title": "Define a function, then call it",
+              "text": "A function names a piece of behavior. Its definition starts with `def`, a name, parentheses, and a colon. The indented body describes what a call will do. Python registers the definition when it encounters it. The body runs when code calls the function, for example `net_signal(9, 2)`.\n\nA parameter is a name in the definition. An argument is the value a caller supplies. In a call to a two-parameter function, the first positional argument goes to the first parameter and the second goes to the second. Keeping parameter names descriptive helps the next reader match inputs to their purpose."
             },
             {
-              "title": "Use the scope of a call",
-              "text": "Parameters and names created inside a function are local to that call unless explicitly shared. A helper can answer a question about one item while its caller owns the running count."
+              "title": "Use the result instead of printing it",
+              "text": "A function gives its caller a value with `return`. The caller can store that value, include it in arithmetic, or test it with an `if`. `print()` sends text to the console. A function with no explicit return returns `None`, even if it prints something useful to a human.\n\nUse the contract and tests to show how a function is called and what value it returns. In the example, `adjust(8, 3)` returns 5. The next line can subtract an additional requirement from the result. Only the final print shows output.",
+              "example": {
+                "code": "def adjust(strength, noise):\n    return strength - noise\n\nnet = adjust(8, 3)\nprint(net - 2)"
+              }
             },
             {
-              "title": "Separate one rule from repetition",
-              "text": "If every watch post uses the same decision rule, put it in one helper. Pass each observation to that helper inside the loop. When the rule changes, only the helper needs to change."
+              "title": "Trace local names during a call",
+              "text": "Each call gives its parameters their current arguments. A name created inside a function is local to that call. If a caller also has a name called `count`, a helper’s local `count` is separate. Trace a call in two pieces: bind the arguments to the helper’s names, then bring the returned value back to the call site.\n\nAvoid making a helper rely on a value it never receives. A function is easier to test if its inputs are clear and it returns a result. In this course, helpers usually answer one question for one observation. The calling function owns any count that spans a series of observations."
+            },
+            {
+              "title": "Split responsibilities in a useful place",
+              "text": "A helper is a good choice when you can name its rule and state what it returns. For example, one function can compute signal strength after interference, and its caller can compare that number with the requirement at a given receiver. The same net-strength function can work for receivers with different requirements.\n\nRather than repeat a threshold expression in multiple places, call the helper wherever the rule applies. Then a rule change has one definition to update and test. Backend code can split request validation from storage. ML code can split feature preparation from evaluation, so the same preparation can be reused consistently."
             }
           ],
           "run": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count\n\nprint(count_warm([11, 12, 13]))"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "What does the function return for level(2)?",
+                "choices": [
+                  "3",
+                  "2",
+                  "None"
+                ],
+                "answer": 0,
+                "feedback": "The return hands level(2) the value 3.",
+                "code": "def level(value):\n    return value + 1"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Who should own the running total when a helper decides if one observation qualifies?",
+                "choices": [
+                  "The caller",
+                  "The helper",
+                  "Every observer"
+                ],
+                "answer": 0,
+                "feedback": "The caller sees all observations and owns the total."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "What can you do with a returned Boolean?",
+                "choices": [
+                  "Only print it",
+                  "Use it in an if statement",
+                  "Use it as a line number only"
+                ],
+                "answer": 1,
+                "feedback": "Return values can be used like other values."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Define a function, then call it",
+                "prompt": "In def adjust(strength, noise), which is a parameter?",
+                "choices": [
+                  "9",
+                  "noise",
+                  "return"
+                ],
+                "answer": 1,
+                "feedback": "Parameters are the names in the definition. Arguments are values supplied to a call."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Define a function, then call it",
+                "prompt": "When does the body of a defined function execute?",
+                "choices": [
+                  "When the function is called",
+                  "As soon as Python reaches def",
+                  "Whenever its name appears in a comment"
+                ],
+                "answer": 0,
+                "feedback": "A definition makes the function available. Its body runs on a call."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Use the result instead of printing it",
+                "prompt": "What value is printed?",
+                "choices": [
+                  "5",
+                  "8",
+                  "3"
+                ],
+                "answer": 2,
+                "feedback": "The call returns 5, then the caller subtracts 2.",
+                "code": "def adjust(a, b):\n    return a - b\n\nprint(adjust(8, 3) - 2)"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Use the result instead of printing it",
+                "prompt": "What value is returned by a function that prints a number and reaches the end?",
+                "choices": [
+                  "The printed number",
+                  "None",
+                  "A string version of the number"
+                ],
+                "answer": 1,
+                "feedback": "Without an explicit return, the function returns None."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Trace local names during a call",
+                "prompt": "What happens to the caller’s value after the helper returns?",
+                "choices": [
+                  "It stays 10",
+                  "It becomes 2",
+                  "It is deleted"
+                ],
+                "answer": 0,
+                "feedback": "The helper’s parameter named count is local to that call.",
+                "code": "def helper(count):\n    return count + 1\n\ncount = 10\nhelper(1)"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Split responsibilities in a useful place",
+                "prompt": "Which division is most reusable across receivers with different requirements?",
+                "choices": [
+                  "Have net_strength calculate only strength minus interference.",
+                  "Have net_strength also contain a fixed receiver requirement.",
+                  "Copy both calculations into every caller."
+                ],
+                "answer": 0,
+                "feedback": "The shared rule has no receiver-specific information. The caller can apply its own requirement."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Split responsibilities in a useful place",
+                "prompt": "What benefit comes from calling one threshold helper from several functions?",
+                "choices": [
+                  "All callers must use the same argument value.",
+                  "Changing the shared rule requires changing one definition.",
+                  "Each caller stops returning results."
+                ],
+                "answer": 1,
+                "feedback": "One definition avoids duplicating the same rule in multiple callers."
+              }
+            ],
+            [
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Which statement runs the function named verify?",
+                "choices": [
+                  "def verify(flag):",
+                  "verify(True)",
+                  "return True"
+                ],
+                "answer": 1,
+                "feedback": "A call includes parentheses and supplies an argument."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "A helper only prints a number and has no return statement. What does the caller receive?",
+                "choices": [
+                  "The printed number",
+                  "An empty string",
+                  "None"
+                ],
+                "answer": 2,
+                "feedback": "Printing and returning are different operations."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Decomposition and local state",
+                "prompt": "Where should a shared threshold rule live?",
+                "choices": [
+                  "In one reusable helper",
+                  "Copied into each call",
+                  "Only in the test output"
+                ],
+                "answer": 0,
+                "feedback": "A helper gives the rule one definition."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Define a function, then call it",
+                "prompt": "Which value is bound to noise on this call?",
+                "choices": [
+                  "7",
+                  "2",
+                  "5"
+                ],
+                "answer": 1,
+                "feedback": "The second positional argument binds to the second parameter.",
+                "code": "def adjust(strength, noise):\n    return strength - noise\n\nadjust(7, 2)"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Define a function, then call it",
+                "prompt": "Which line defines a Python function named accepts?",
+                "choices": [
+                  "accepts(flag)",
+                  "def accepts(flag):",
+                  "return accepts(flag)"
+                ],
+                "answer": 1,
+                "feedback": "A definition begins with def and its header ends with a colon."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Use the result instead of printing it",
+                "prompt": "Which line lets another function use a computed value called result?",
+                "choices": [
+                  "# result",
+                  "print(result)",
+                  "return result"
+                ],
+                "answer": 2,
+                "feedback": "Returning a value lets another function store or use it."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Use the result instead of printing it",
+                "prompt": "What is printed by this program?",
+                "choices": [
+                  "4",
+                  "6",
+                  "8"
+                ],
+                "answer": 0,
+                "feedback": "The first call returns 3. The second call takes 3 and returns 4.",
+                "code": "def grow(x):\n    return x + 1\n\nprint(grow(grow(2)))"
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Trace local names during a call",
+                "prompt": "Why pass a strength reading into a helper instead of relying on an unrelated variable?",
+                "choices": [
+                  "Each call can use its own input.",
+                  "Helpers cannot accept numbers.",
+                  "Passing a parameter prevents a return."
+                ],
+                "answer": 0,
+                "feedback": "Explicit inputs make the helper predictable and reusable."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Split responsibilities in a useful place",
+                "prompt": "A helper determines whether one observation qualifies. Where should the whole list’s count be initialized?",
+                "choices": [
+                  "Inside the helper on each call",
+                  "In the function that loops over the list",
+                  "Inside the arguments to every helper call"
+                ],
+                "answer": 1,
+                "feedback": "The outer function owns the accumulator because it processes all observations."
+              },
+              {
+                "reference": "signal-functions",
+                "topic": "Split responsibilities in a useful place",
+                "prompt": "Which pair of helper names suggests separate responsibilities?",
+                "choices": [
+                  "prepare_features and evaluate_model",
+                  "do_it and do_it_again",
+                  "total_and_write_and_validate and everything_else"
+                ],
+                "answer": 0,
+                "feedback": "The names identify separate, testable jobs for processing and evaluation."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "signal-margin"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [
@@ -777,21 +2128,282 @@
           "topic": "Key lookup, memory, and linear search",
           "sections": [
             {
-              "title": "Store many records in a list",
-              "text": "Use a list when order matters. Its first index is zero. Use a dictionary for a single record with named fields, such as `{\"name\": \"East\", \"charge\": 4}`."
+              "title": "Choose a list for order and a dictionary for named fields",
+              "text": "A list keeps items in order. Access the first item at index 0, the second at index 1, and so on. Calling `append()` adds a new item at the end of the list. A list of dictionaries is a convenient way to represent ordered records such as lamps, readings, or requests.\n\nA dictionary maps keys to values. In `{\"name\": \"East\", \"charge\": 4}`, the keys are `\"name\"` and `\"charge\"`. Each key identifies one value. Use `record[\"name\"]` for a required field. Looking up a missing key in brackets raises a `KeyError`. The syntax resembles a list index, but the meaning is a named lookup instead of a position."
             },
             {
-              "title": "Choose how to look up a field",
-              "text": "Use `record[\"name\"]` for a required key. Use `record.get(\"charge\", 0)` for an optional key: the default is used only when the key is absent, never to replace an existing zero or False."
+              "title": "Treat missing and present values differently",
+              "text": "Use `record.get(\"charge\", 0)` for an optional field. The second argument is a fallback, used only when the key is missing. If the record already holds zero or False for that key, the value still counts as present. That distinction matters when reading data. A measured value of zero may mean something different from a sensor that sent no reading.\n\nUse the task's contract to choose a fallback. A missing charge might count as zero in one exercise. In another, a missing charge could make the record unverified. Write a test for the missing key and a test where the key exists with a boundary value.",
+              "example": {
+                "code": "sensor = {\"charge\": 0, \"ready\": False}\nprint(sensor.get(\"charge\", 5))\nprint(sensor.get(\"ready\", True))\nprint(sensor.get(\"label\", \"unassigned\"))"
+              }
             },
             {
-              "title": "Count work and stored results",
-              "text": "A linear scan inspects each item once at most. If there are n records, it makes up to n inspections. Returning at the first match can save work. Collecting every match uses space for as many entries as match, while a single-match search needs just one answer."
+              "title": "Build a new result without changing the input",
+              "text": "Use `{}` to start an empty dictionary. `counts[state] = 1` stores a starting count for a state. If that key already exists, assignment replaces its value. To tally repeated states, use `counts[state] = counts.get(state, 0) + 1`. The first time through a state starts at 0 and becomes 1. Later occurrences increase that same count.\n\nKeep the output dictionary separate from the input records. You can also build a new list when the output requires names in order. For both tasks, trace a short input with a repeated state, and check that you can explain every result after the first and second iterations."
+            },
+            {
+              "title": "Estimate the work of a linear scan",
+              "text": "A linear scan checks records in sequence. Checking all n records takes n inspections. If the task only wants the first match, return immediately when you find it. When the first record matches, one inspection is enough. When no records match or the only match is last, a scan must inspect every record.\n\nReturning only the first match needs space to keep a single result. Collecting all matches in a list uses space for one result per match. A dictionary of counts keeps one number per distinct category, rather than a copy of every input. This is useful for backend reports and for checking how many records belong to each label before evaluating an ML model."
             }
           ],
           "run": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))"
         },
         "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "What does record.get(\"ready\", True) return for {\"ready\": False}?",
+                "choices": [
+                  "True",
+                  "False",
+                  "None"
+                ],
+                "answer": 1,
+                "feedback": "The key exists, so its stored value is used."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "A linear scan finds no match among 8 records. How many are inspected?",
+                "choices": [
+                  "1",
+                  "4",
+                  "8"
+                ],
+                "answer": 2,
+                "feedback": "Without a match the search must inspect all 8."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "Which list index selects the first entry?",
+                "choices": [
+                  "0",
+                  "1",
+                  "-1"
+                ],
+                "answer": 0,
+                "feedback": "The first entry uses index zero."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Choose a list for order and a dictionary for named fields",
+                "prompt": "Which Python value represents one record with named fields?",
+                "choices": [
+                  "[\"East\", 4]",
+                  "{\"name\": \"East\", \"charge\": 4}",
+                  "\"East\""
+                ],
+                "answer": 1,
+                "feedback": "A dictionary associates a key such as name with a value."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Choose a list for order and a dictionary for named fields",
+                "prompt": "Which expression reads the second item in values?",
+                "choices": [
+                  "values[2]",
+                  "values[\"second\"]",
+                  "values[1]"
+                ],
+                "answer": 2,
+                "feedback": "List indexes start at zero, so the second item is at index 1."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Treat missing and present values differently",
+                "prompt": "What happens when code reads record[\"charge\"] and the charge key is missing?",
+                "choices": [
+                  "It always returns zero.",
+                  "It raises KeyError.",
+                  "It adds the charge key."
+                ],
+                "answer": 1,
+                "feedback": "Bracket lookup expects the field to be present. Use get when a fallback is appropriate."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Treat missing and present values differently",
+                "prompt": "What does record.get(\"charge\", 5) read when the stored charge is 0?",
+                "choices": [
+                  "0",
+                  "5",
+                  "None"
+                ],
+                "answer": 0,
+                "feedback": "A stored zero is still a value. The fallback applies only to a missing key."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Build a new result without changing the input",
+                "prompt": "Which expression starts an empty dictionary for a tally?",
+                "choices": [
+                  "[]",
+                  "{}",
+                  "\"\""
+                ],
+                "answer": 1,
+                "feedback": "An empty dictionary uses braces. Brackets create an empty list."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Build a new result without changing the input",
+                "prompt": "What is counts[\"ready\"] after these statements?",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "answer": 2,
+                "feedback": "The key is already present with value 2. Add 1 and assign 3.",
+                "code": "counts = {\"ready\": 2}\ncounts[\"ready\"] = counts.get(\"ready\", 0) + 1"
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Estimate the work of a linear scan",
+                "prompt": "You only need the first matching name. What should happen when the first record matches?",
+                "choices": [
+                  "Return its name immediately.",
+                  "Always copy the entire list first.",
+                  "Keep scanning even though you only need the first match."
+                ],
+                "answer": 0,
+                "feedback": "Returning immediately satisfies the first-match contract and avoids extra inspections."
+              }
+            ],
+            [
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "Which expression supplies zero if \"charge\" is missing?",
+                "choices": [
+                  "record[\"charge\"]",
+                  "record.get(\"charge\", 0)",
+                  "record[0]"
+                ],
+                "answer": 1,
+                "feedback": "get allows a default."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "A search stops as soon as the first entry matches. How many records were inspected?",
+                "choices": [
+                  "0",
+                  "1",
+                  "All records"
+                ],
+                "answer": 1,
+                "feedback": "A match on the first inspection ends the search."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Key lookup, memory, and linear search",
+                "prompt": "What grows if you append a name for every match?",
+                "choices": [
+                  "The input records",
+                  "The size of the result list",
+                  "The number of fields per record"
+                ],
+                "answer": 1,
+                "feedback": "Each append adds one entry to the output list."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Choose a list for order and a dictionary for named fields",
+                "prompt": "Which structure preserves the order of an incoming sequence of records?",
+                "choices": [
+                  "A list of records",
+                  "A single field name",
+                  "One integer counter"
+                ],
+                "answer": 0,
+                "feedback": "A list stores records in sequence."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Choose a list for order and a dictionary for named fields",
+                "prompt": "What is the key in the expression record[\"charge\"]?",
+                "choices": [
+                  "record",
+                  "The stored numeric value",
+                  "\"charge\""
+                ],
+                "answer": 2,
+                "feedback": "The text inside the brackets names the field to look up."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Treat missing and present values differently",
+                "prompt": "How can a scan tell a missing charge from a present zero under a contract that treats missing as unknown?",
+                "choices": [
+                  "Use a distinct fallback such as None.",
+                  "Treat every zero as missing.",
+                  "Always set the charge to zero."
+                ],
+                "answer": 0,
+                "feedback": "A separate fallback lets the result distinguish absence from a measured zero."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Build a new result without changing the input",
+                "prompt": "If a tally has no key named idle, what is counts.get(\"idle\", 0) + 1?",
+                "choices": [
+                  "0",
+                  "1",
+                  "KeyError"
+                ],
+                "answer": 1,
+                "feedback": "The missing key contributes the fallback of zero, then one is added."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Build a new result without changing the input",
+                "prompt": "After counting states ready, idle, ready, how many distinct keys are in the result?",
+                "choices": [
+                  "1",
+                  "3",
+                  "2"
+                ],
+                "answer": 2,
+                "feedback": "Different occurrences of the same state update the same key."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Estimate the work of a linear scan",
+                "prompt": "A first-match scan examines 10 records and finds no match. How many records did it check?",
+                "choices": [
+                  "10",
+                  "1",
+                  "0"
+                ],
+                "answer": 0,
+                "feedback": "A scan cannot establish that there is no match without checking all the records."
+              },
+              {
+                "reference": "storehouse-records",
+                "topic": "Estimate the work of a linear scan",
+                "prompt": "Which output uses storage for only one matching result?",
+                "choices": [
+                  "A list of every matching record",
+                  "The name of the first match",
+                  "A copy of the input list"
+                ],
+                "answer": 1,
+                "feedback": "The task stores only one result when it stops after the first match."
+              }
+            ]
+          ],
+          "version": 2
+        },
+        "exercises": [
+          "inventory-tally"
+        ],
+        "earlierQuiz": {
           "minimum": 2,
           "variants": [
             [

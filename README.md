@@ -1,6 +1,6 @@
 # The Broken Atlas
 
-The first three chapters of a desktop-first Python-to-applied-ML course cover values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
+The first three chapters of a desktop-first Python-to-applied-ML course begin with running a first Python script, printing output, and reading input, then build through values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
 
 ## Run locally
 
@@ -13,11 +13,11 @@ npm test
 npm run build
 ```
 
-Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtime from the installed package. Python loads on demand for a coding step or an explicitly run reading example, and runs in a dedicated worker.
+Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtime from the installed package. Python loads on demand for a coding step or an explicitly run reading example, and runs in a dedicated worker. Script tasks use supplied input lines and grade exact console output. Function tasks continue to grade returned values.
 
 ## Learning flow
 
-- Read a concept, pass its quiz, and solve the practice and fresh coding problems. Reading quizzes publish their passing score, allow references and notes, and offer immediate retries with another question set.
+- Read a concept, pass its quiz, and solve the ordered exercises, practice problem, and fresh coding problem. The opening cycle starts with two scripts before a provided function. Each foundations reading quiz has two ten-question variants, a passing standard of eight correct, and immediate retries. Missed questions link to the relevant reading. Earlier quiz passes and their feedback carry forward.
 - Pass a chapter test after all required cycles. An active attempt hides in-app references. Exiting or reloading ends the attempt, and a new attempt uses the next equivalent variant.
 - Pass the integrated coding mission with its documented tests and explanation rubric. Readings, notes, and Python documentation are available during the mission. Passing the test and mission restores the region and opens the next chapter.
 - The hint ladder is authored. Learners can explicitly reveal a worked solution after the third hint and demonstrate independence on a fresh problem. Optional review and mission variants never block progression.

@@ -10,7 +10,7 @@ for (const quest of curriculum) {
   if (quests.has(quest.id)) throw new Error(`Duplicate quest: ${quest.id}`)
   quests.set(quest.id, quest)
   if (quest.kind === 'delve') continue
-  for (const [phase, task] of [['practice', quest.task], ['transfer', quest.transfer]]) {
+  for (const [phase, task] of (quest.kind === 'exercise' ? [['practice', quest.task]] : [['practice', quest.task], ['transfer', quest.transfer]])) {
     if (new Set(task.cases.map(test => test.name)).size !== task.cases.length) {
       throw new Error(`${quest.id} ${phase} has duplicate case names.`)
     }
@@ -50,6 +50,11 @@ for (const chapter of chapters) {
   for (const cycle of chapter.cycles) {
     needQuest(cycle.quest, 'quest')
     checkReferences('reading quiz', cycle.quiz, [cycle.quest], quizPrompts)
+    if (cycle.earlierQuiz) checkReferences('archived quiz', cycle.earlierQuiz, [cycle.quest])
+    if (cycle.quiz.version === 2 && (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10))) {
+      throw new Error(`${cycle.quest} requires ten questions in every quiz variant and an eight-answer passing standard.`)
+    }
+    for (const exercise of cycle.exercises ?? []) needQuest(exercise, 'exercise')
   }
   checkReferences('chapter test', chapter.test, chapter.cycles.map(cycle => cycle.quest), quizPrompts)
   const mission = needQuest(chapter.mission, 'boss')
