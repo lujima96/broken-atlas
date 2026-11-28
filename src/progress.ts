@@ -1,5 +1,5 @@
-import { founderQuest, type Quest } from './content'
-import { abandonTest } from './campaign'
+import { chapters, founderQuest, quests, type Quest } from './content'
+import { abandonTest, retainChapterAccess } from './campaign'
 import type { RunMode } from './runner'
 
 export type Track = 'founder' | 'beginner'
@@ -71,6 +71,7 @@ export interface Progress {
   readings: Record<string, ReadingRecord>
   notes: Record<string, string>
   activeTest?: ActiveTest
+  retainedChapterAccess?: string[]
 }
 
 const storageKey = 'broken-atlas-recovery-v1'
@@ -99,7 +100,7 @@ function database() {
 }
 
 function restoreProgress(value: Partial<Progress> | undefined): Progress {
-  return abandonTest({ ...defaults, ...value })
+  return retainChapterAccess(chapters, quests, abandonTest({ ...defaults, ...value }), founderQuest)
 }
 
 export async function loadProgress(): Promise<Progress> {
@@ -117,7 +118,7 @@ export async function loadProgress(): Promise<Progress> {
       request.onerror = () => reject(request.error)
     })
   } catch {
-    return defaults
+    return restoreProgress(undefined)
   }
 }
 

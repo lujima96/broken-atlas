@@ -48,7 +48,8 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
   for (const chapter of chapters) {
     const preceding = paths.find(path => path.chapter.id === chapter.prerequisite)
     const checkpoint = progress.track === 'founder' && chapter.cycles[0].quest === founderQuest
-    const opened = !chapter.prerequisite || Boolean(preceding?.restored) || checkpoint
+    const opened = !chapter.prerequisite || Boolean(preceding?.restored) || checkpoint ||
+      Boolean(progress.retainedChapterAccess?.includes(chapter.id))
     const reason = opened ? undefined : `Pass the chapter test and coding mission in ${preceding?.chapter.title ?? 'the previous chapter'}.`
     const steps: Step[] = []
 
@@ -101,6 +102,21 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
     paths.push({ chapter, steps, opened, restored: mission.state === 'passed', checkpoint, reason })
   }
   return paths
+}
+
+export function retainChapterAccess(chapters: Chapter[], quests: Quest[], progress: Progress, founderQuest: string): Progress {
+  if (progress.retainedChapterAccess !== undefined) return progress
+
+  // Recreate the previous route once to preserve already-unlocked chapters after inserting new prerequisites.
+  const previousChapters = chapters
+    .filter(chapter => !['surveyors-trail', 'instrument-workshop'].includes(chapter.id))
+    .map(chapter => chapter.id === 'relayworks' ? { ...chapter, prerequisite: 'signal-ridge' }
+      : chapter.id === 'ledger-vault' ? { ...chapter, prerequisite: 'relayworks' } : chapter)
+  const previousPaths = buildCampaign(previousChapters, quests, progress, founderQuest)
+  const retainedChapterAccess = previousPaths
+    .filter(({ chapter, opened }) => opened && ['relayworks', 'ledger-vault'].includes(chapter.id))
+    .map(({ chapter }) => chapter.id)
+  return { ...progress, retainedChapterAccess }
 }
 
 export function resolveStep(paths: ChapterPath[], active: string, founder: boolean) {

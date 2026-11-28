@@ -4782,5 +4782,1946 @@
       },
       "reflectionPrompt": "Describe one API contract or tradeoff you chose. Explain how you proved that malformed input leaves state untouched and a good reading persists after reopening."
     }
+  },
+  {
+    "id": "winding-counter",
+    "chapter_id": "surveyors-trail",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Wind the climbing gauge",
+    "competency": "Trace a while loop with two stopping conditions.",
+    "story": "A hand crank raises a survey platform in fixed steps.",
+    "effect": "The crank reports how many steps it completed.",
+    "location": "The Surveyor’s Trail",
+    "task": {
+      "filename": "main.py",
+      "entry": "winding_steps",
+      "starter": "def winding_steps(height, target, step, budget):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the number of complete turns the crank can make.",
+      "rules": [
+        "Start at height. Each turn adds step and uses one turn of budget.",
+        "Stop when height reaches or exceeds target, or when budget is used up.",
+        "A nonpositive step or budget allows no turns. An already reached target also allows no turns."
+      ],
+      "cases": [
+        {
+          "name": "Exact arrival",
+          "args": [
+            2,
+            8,
+            3,
+            4
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Over the line",
+          "args": [
+            1,
+            8,
+            4,
+            5
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Out of turns",
+          "args": [
+            0,
+            10,
+            2,
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "name": "No movement",
+          "args": [
+            0,
+            10,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Negative step",
+          "args": [
+            0,
+            10,
+            -1,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Already there",
+          "args": [
+            9,
+            9,
+            2,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "name": "No budget",
+          "args": [
+            0,
+            6,
+            2,
+            -1
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "What belongs in the loop condition?",
+        "choices": [
+          "The code always raises an error.",
+          "Only height <= target.",
+          "Both height < target and turns < budget.",
+          "Only turns <= budget."
+        ],
+        "answer": 2,
+        "feedback": "Each requirement must hold before taking a turn."
+      }
+    },
+    "hints": [
+      "What is counted when the starting height already meets the target?",
+      "For each completed turn, update two values before checking the condition again.",
+      "Guard a nonpositive step. Loop while both height and budget allow one more turn."
+    ]
+  },
+  {
+    "id": "survey-window",
+    "chapter_id": "surveyors-trail",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Calibrate a reading window",
+    "competency": "Slice a sequence, calculate a mean, and format it.",
+    "story": "The survey crew needs a summary of the readings from one leg of the climb.",
+    "effect": "The survey log displays a two-place mean for the selected range.",
+    "location": "The Surveyor’s Trail",
+    "task": {
+      "filename": "main.py",
+      "entry": "window_mean",
+      "starter": "def window_mean(readings, start, stop):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the selected window’s mean as a string, or None for an empty window.",
+      "rules": [
+        "Use Python slice bounds start and stop, including negative bounds. The stop index is excluded.",
+        "Return None if the slice contains no readings.",
+        "Format the mean with exactly two decimal places. Leave the input list unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Fractional mean",
+          "args": [
+            [
+              1,
+              3,
+              6,
+              90
+            ],
+            1,
+            3
+          ],
+          "expected": "4.50"
+        },
+        {
+          "name": "Negative bounds",
+          "args": [
+            [
+              5,
+              1,
+              8
+            ],
+            -2,
+            8
+          ],
+          "expected": "4.50"
+        },
+        {
+          "name": "Signed measurements",
+          "args": [
+            [
+              -5,
+              2
+            ],
+            0,
+            8
+          ],
+          "expected": "-1.50"
+        },
+        {
+          "name": "Empty selection",
+          "args": [
+            [
+              5,
+              9
+            ],
+            1,
+            1
+          ],
+          "expected": null
+        },
+        {
+          "name": "No readings",
+          "args": [
+            [],
+            0,
+            4
+          ],
+          "expected": null
+        },
+        {
+          "name": "Decimal readings",
+          "args": [
+            [
+              1.25,
+              2.5
+            ],
+            0,
+            2
+          ],
+          "expected": "1.88"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why test the selected window before dividing?",
+        "choices": [
+          "Its length may be zero even when the original list has data.",
+          "Slicing always gives at least one item.",
+          "The code always raises an error.",
+          "Formatting requires an integer quotient."
+        ],
+        "answer": 0,
+        "feedback": "The denominator is the size of the slice."
+      }
+    },
+    "hints": [
+      "Which items are in the window when start equals stop?",
+      "Name the slice so you can use it for both its sum and its length.",
+      "Return the absence value before dividing. Format only the result."
+    ],
+    "concept": "Choose a range using slice bounds, guard empty data, and retain the fractional part of a mean.",
+    "example": {
+      "code": "values = [2, 6, 9]\nselected = values[:2]\nprint(selected)\nprint(f\"{sum(selected) / len(selected):.2f}\")\n",
+      "note": "The example selects a prefix and prints it before calculating its mean."
+    },
+    "prediction": {
+      "prompt": "Which values appear in selected?",
+      "choices": [
+        "[2, 6, 9]",
+        "The code always raises an error.",
+        "[6, 9]",
+        "[2, 6]"
+      ],
+      "answer": 3,
+      "feedback": "The slice stops before index 2."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "flagged_positions",
+      "starter": "def flagged_positions(readings, start, limit):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the original one-based positions of readings at or above limit.",
+      "rules": [
+        "Skip the first start readings. start is a nonnegative integer.",
+        "Include a reading exactly equal to limit.",
+        "Count positions from one in the original list. Preserve order and leave the input unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Start in the middle",
+          "args": [
+            [
+              8,
+              3,
+              7,
+              2
+            ],
+            1,
+            3
+          ],
+          "expected": [
+            2,
+            3
+          ]
+        },
+        {
+          "name": "Boundary",
+          "args": [
+            [
+              3,
+              2
+            ],
+            0,
+            3
+          ],
+          "expected": [
+            1
+          ]
+        },
+        {
+          "name": "No candidates",
+          "args": [
+            [
+              3,
+              9
+            ],
+            3,
+            0
+          ],
+          "expected": []
+        },
+        {
+          "name": "Decimal limit",
+          "args": [
+            [
+              1.25,
+              1.5,
+              1.75
+            ],
+            0,
+            1.5
+          ],
+          "expected": [
+            2,
+            3
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why start counting with start + 1?",
+        "choices": [
+          "The slice skips start items and the report uses one-based numbering.",
+          "The code always raises an error.",
+          "enumerate always begins at one.",
+          "Slicing adds an extra item."
+        ],
+        "answer": 0,
+        "feedback": "Adjust the label for both the skipped prefix and one-based reporting."
+      }
+    }
+  },
+  {
+    "id": "first-reading-per-site",
+    "chapter_id": "surveyors-trail",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Remove repeat site tags",
+    "competency": "Use a set to deduplicate without losing encounter order.",
+    "story": "Several scouts logged the same sites along the trail.",
+    "effect": "Each site keeps its first slot in the log.",
+    "location": "The Surveyor’s Trail",
+    "task": {
+      "filename": "main.py",
+      "entry": "first_tags",
+      "starter": "def first_tags(tags):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return nonempty tags in their first appearance order.",
+      "rules": [
+        "Ignore empty tags. Preserve the original case and spelling.",
+        "A repeated tag takes no additional slot.",
+        "Return a new list."
+      ],
+      "cases": [
+        {
+          "name": "Repeated tags",
+          "args": [
+            [
+              "west",
+              "east",
+              "west",
+              "pine"
+            ]
+          ],
+          "expected": [
+            "west",
+            "east",
+            "pine"
+          ]
+        },
+        {
+          "name": "Empty tag and case",
+          "args": [
+            [
+              "",
+              "e",
+              "E",
+              "e",
+              ""
+            ]
+          ],
+          "expected": [
+            "e",
+            "E"
+          ]
+        },
+        {
+          "name": "No tags",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which collection determines the output order?",
+        "choices": [
+          "The seen set.",
+          "Sorting the tags.",
+          "The result list.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Append to the result while scanning the original list."
+      }
+    },
+    "hints": [
+      "What should happen on the second encounter of a tag?",
+      "A set can remember membership without being the returned order.",
+      "If a tag is nonempty and unseen, record it in the set and append it."
+    ]
+  },
+  {
+    "id": "pair-observations",
+    "chapter_id": "surveyors-trail",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Reconcile the survey sheets",
+    "competency": "Pair parallel inputs with zip and create separate derived records.",
+    "story": "The crew kept site names and charge readings on separate sheets.",
+    "effect": "Each reading is matched to its site and unsafe values are filtered.",
+    "location": "The Surveyor’s Trail",
+    "task": {
+      "filename": "main.py",
+      "entry": "active_sites",
+      "starter": "def active_sites(names, charges, minimum):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return site names with a charge at least minimum, or None when the sheets do not align.",
+      "rules": [
+        "Compare list lengths before pairing.",
+        "Keep matching names in input order, even if a name repeats.",
+        "Include a charge equal to minimum. Do not mutate either input."
+      ],
+      "cases": [
+        {
+          "name": "Selected sites",
+          "args": [
+            [
+              "west",
+              "east",
+              "west"
+            ],
+            [
+              5,
+              4,
+              6
+            ],
+            5
+          ],
+          "expected": [
+            "west",
+            "west"
+          ]
+        },
+        {
+          "name": "Extra site",
+          "args": [
+            [
+              "west",
+              "east"
+            ],
+            [
+              1
+            ],
+            0
+          ],
+          "expected": null
+        },
+        {
+          "name": "Extra reading",
+          "args": [
+            [],
+            [
+              1
+            ],
+            0
+          ],
+          "expected": null
+        },
+        {
+          "name": "Both empty",
+          "args": [
+            [],
+            [],
+            0
+          ],
+          "expected": []
+        },
+        {
+          "name": "Below limit",
+          "args": [
+            [
+              "pine"
+            ],
+            [
+              1
+            ],
+            2
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why compare lengths before using ordinary zip?",
+        "choices": [
+          "Otherwise unmatched values disappear silently.",
+          "The code always raises an error.",
+          "zip requires sorted inputs.",
+          "zip mutates the longer list."
+        ],
+        "answer": 0,
+        "feedback": "Ordinary zip stops at the shortest iterable."
+      }
+    },
+    "hints": [
+      "What shape should a pair have?",
+      "Guard the length mismatch before asking zip to pair items.",
+      "Unpack a name and charge in a loop or comprehension, and keep the name when it meets the filter."
+    ],
+    "concept": "Pair before filtering so that each value keeps its relationship to the original record.",
+    "example": {
+      "code": "sites = [\"ridge\", \"west\"]\nweather = [\"clear\", \"storm\"]\nfor site, condition in zip(sites, weather):\n    print(site, condition)\n",
+      "note": "Both lists are paired by position."
+    },
+    "prediction": {
+      "prompt": "Which condition is paired with west?",
+      "choices": [
+        "storm",
+        "clear",
+        "None",
+        "The code always raises an error."
+      ],
+      "answer": 0,
+      "feedback": "Both are second in their respective lists."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "add_mark",
+      "starter": "def add_mark(rows, mark):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return an updated list of rows and the unchanged original.",
+      "rules": [
+        "Each input row is a list of measurements. Append mark to a copy of every row.",
+        "Return a dictionary with keys original and updated holding those two lists.",
+        "Preserve empty rows and ordering. Leave every original row unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Independent inner lists",
+          "args": [
+            [
+              [
+                2
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            8
+          ],
+          "expected": {
+            "original": [
+              [
+                2
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            "updated": [
+              [
+                2,
+                8
+              ],
+              [
+                3,
+                4,
+                8
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Empty inner row",
+          "args": [
+            [
+              []
+            ],
+            3
+          ],
+          "expected": {
+            "original": [
+              []
+            ],
+            "updated": [
+              [
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "name": "No rows",
+          "args": [
+            [],
+            1
+          ],
+          "expected": {
+            "original": [],
+            "updated": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why would copying only the outer list fail?",
+        "choices": [
+          "Lists cannot contain other lists.",
+          "Copying the outer list removes all inner rows.",
+          "Appending to a copied row reference changes the original inner list too.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "A shallow copy still shares the inner objects."
+      }
+    }
+  },
+  {
+    "id": "return-courier-survey",
+    "chapter_id": "surveyors-trail",
+    "number": "Mission",
+    "version": 1,
+    "kind": "boss",
+    "title": "The Courier’s Return Survey",
+    "competency": "Combine input validation, encounter order, running state, and a numeric summary.",
+    "story": "The Skyport crew that previously loaded parcels now carries two sheets of survey readings. Reconcile them before the guild opens the next leg.",
+    "effect": "The survey is accepted and the Relayworks opens for the next crew.",
+    "location": "The Surveyor’s Trail",
+    "task": {
+      "filename": "main.py",
+      "entry": "courier_survey",
+      "starter": "def courier_survey(sites, charges):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Summarize the courier’s aligned site and charge readings.",
+      "rules": [
+        "Return None when the sheets have different lengths.",
+        "A valid reading has a nonempty site and a nonnegative charge. Counts and output use only valid readings.",
+        "Keep the first valid reading per site in encounter order.",
+        "Return a dictionary with keys sites (retained site names in order), skipped (number of invalid or duplicate readings), and mean (two-place decimal text, or None if no reading is retained).",
+        "Count one duplicate for every additional valid reading at a site, even if it replaces the current value. Leave inputs unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Conflicting readings",
+          "args": [
+            [
+              "east",
+              "west",
+              "east",
+              "",
+              "ridge"
+            ],
+            [
+              2,
+              5,
+              8,
+              6,
+              -1
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "east",
+              "west"
+            ],
+            "skipped": 3,
+            "mean": "3.50"
+          }
+        },
+        {
+          "name": "Invalid reading before valid",
+          "args": [
+            [
+              "south",
+              "south",
+              "east"
+            ],
+            [
+              -1,
+              0,
+              3
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "south",
+              "east"
+            ],
+            "skipped": 1,
+            "mean": "1.50"
+          }
+        },
+        {
+          "name": "Repeated invalid rows",
+          "args": [
+            [
+              "east",
+              "east",
+              ""
+            ],
+            [
+              -1,
+              -2,
+              9
+            ]
+          ],
+          "expected": {
+            "sites": [],
+            "skipped": 3,
+            "mean": null
+          }
+        },
+        {
+          "name": "Different lengths",
+          "args": [
+            [
+              "east",
+              "west"
+            ],
+            [
+              7
+            ]
+          ],
+          "expected": null
+        },
+        {
+          "name": "Two empty sheets",
+          "args": [
+            [],
+            []
+          ],
+          "expected": {
+            "sites": [],
+            "skipped": 0,
+            "mean": null
+          }
+        },
+        {
+          "name": "Decimal readings in order",
+          "args": [
+            [
+              "b",
+              "a",
+              "b"
+            ],
+            [
+              1.25,
+              2.5,
+              3.75
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "b",
+              "a"
+            ],
+            "skipped": 1,
+            "mean": "1.88"
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "When does the first row for a site establish its position in the report?",
+        "choices": [
+          "When that site’s first valid reading is accepted.",
+          "The code always raises an error.",
+          "After sorting all the site names.",
+          "Whenever its name appears, even if its charge is invalid."
+        ],
+        "answer": 0,
+        "feedback": "Validate each row before including the site."
+      },
+      "reflectionPrompt": "Trace sites [\"ridge\", \"ridge\", \"west\"] and charges [-1, 2, 5]. Explain when ridge enters the result, what contributes to skipped, and the denominator of the mean."
+    },
+    "hints": [
+      "Which rows are rejected before their site can join the result?",
+      "Pair by position first, then look up each valid site in a dictionary to recognize a duplicate.",
+      "Track skipped rows separately. Once all rows are visited, derive the site order and calculate a mean only if something was kept."
+    ],
+    "concept": "Reuse Skyport Courier’s running-state and validation skills on aligned sensor data.",
+    "example": {
+      "code": "archive = {}\narchive[\"west\"] = 2\narchive[\"east\"] = 7\narchive[\"west\"] = 8\nprint(list(archive))\n",
+      "note": "Updating an existing dict value leaves that key in its original position."
+    },
+    "prediction": {
+      "prompt": "What order does this archive report?",
+      "choices": [
+        "[\"west\", \"east\"]",
+        "[\"west\", \"east\", \"west\"]",
+        "The code always raises an error.",
+        "[\"east\", \"west\"]"
+      ],
+      "answer": 0,
+      "feedback": "Only the value for the existing west key changes."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "latest_survey",
+      "starter": "def latest_survey(sites, charges):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Summarize the courier’s aligned site and charge readings.",
+      "rules": [
+        "Return None when the sheets have different lengths.",
+        "A valid reading has a nonempty site and a nonnegative charge. Counts and output use only valid readings.",
+        "Keep the latest valid reading per site, preserving the order in which sites first had a valid reading.",
+        "Return a dictionary with keys sites (retained site names in order), skipped (number of invalid or duplicate readings), and mean (two-place decimal text, or None if no reading is retained).",
+        "Count one duplicate for every additional valid reading at a site, even if it replaces the current value. Leave inputs unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Conflicting readings",
+          "args": [
+            [
+              "east",
+              "west",
+              "east",
+              "",
+              "ridge"
+            ],
+            [
+              2,
+              5,
+              8,
+              6,
+              -1
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "east",
+              "west"
+            ],
+            "skipped": 3,
+            "mean": "6.50"
+          }
+        },
+        {
+          "name": "Invalid reading before valid",
+          "args": [
+            [
+              "south",
+              "south",
+              "east"
+            ],
+            [
+              -1,
+              0,
+              3
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "south",
+              "east"
+            ],
+            "skipped": 1,
+            "mean": "1.50"
+          }
+        },
+        {
+          "name": "Repeated invalid rows",
+          "args": [
+            [
+              "east",
+              "east",
+              ""
+            ],
+            [
+              -1,
+              -2,
+              9
+            ]
+          ],
+          "expected": {
+            "sites": [],
+            "skipped": 3,
+            "mean": null
+          }
+        },
+        {
+          "name": "Different lengths",
+          "args": [
+            [
+              "east",
+              "west"
+            ],
+            [
+              7
+            ]
+          ],
+          "expected": null
+        },
+        {
+          "name": "Two empty sheets",
+          "args": [
+            [],
+            []
+          ],
+          "expected": {
+            "sites": [],
+            "skipped": 0,
+            "mean": null
+          }
+        },
+        {
+          "name": "Decimal readings in order",
+          "args": [
+            [
+              "b",
+              "a",
+              "b"
+            ],
+            [
+              1.25,
+              2.5,
+              3.75
+            ]
+          ],
+          "expected": {
+            "sites": [
+              "b",
+              "a"
+            ],
+            "skipped": 1,
+            "mean": "3.12"
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "When does the first row for a site establish its position in the report?",
+        "choices": [
+          "When that site’s first valid reading is accepted.",
+          "The code always raises an error.",
+          "After sorting all the site names.",
+          "Whenever its name appears, even if its charge is invalid."
+        ],
+        "answer": 0,
+        "feedback": "Validate each row before including the site."
+      },
+      "reflectionPrompt": "Trace sites [\"ridge\", \"ridge\", \"west\"] and charges [-1, 2, 5]. Explain when ridge enters the result, what contributes to skipped, and the denominator of the mean."
+    }
+  },
+  {
+    "id": "independent-gauges",
+    "chapter_id": "instrument-workshop",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Keep two gauges independent",
+    "competency": "Create objects with independent list state.",
+    "story": "Two teams log readings at the same bench.",
+    "effect": "Each team sees only its own samples.",
+    "location": "The Instrument Workshop",
+    "task": {
+      "filename": "main.py",
+      "entry": "gauge_histories",
+      "starter": "def gauge_histories(first, second):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Use a single Gauge class to build two separate histories.",
+      "rules": [
+        "Define a Gauge whose initializer creates its own empty list, and a record method that appends one reading.",
+        "Create two instances and add the corresponding input readings in order.",
+        "Return a dictionary with keys first and second holding the two instance histories. Leave both inputs unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Separate streams",
+          "args": [
+            [
+              7,
+              8
+            ],
+            [
+              2
+            ]
+          ],
+          "expected": {
+            "first": [
+              7,
+              8
+            ],
+            "second": [
+              2
+            ]
+          }
+        },
+        {
+          "name": "Only west station",
+          "args": [
+            [],
+            [
+              0
+            ]
+          ],
+          "expected": {
+            "first": [],
+            "second": [
+              0
+            ]
+          }
+        },
+        {
+          "name": "Two empty gauges",
+          "args": [
+            [],
+            []
+          ],
+          "expected": {
+            "first": [],
+            "second": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Where is the right place to create each gauge’s empty history?",
+        "choices": [
+          "Inside __init__, assigning a fresh list to self.history.",
+          "The code always raises an error.",
+          "In a default parameter that is reused.",
+          "At class scope, shared by every instance."
+        ],
+        "answer": 0,
+        "feedback": "A new list per instance separates the two histories."
+      }
+    },
+    "hints": [
+      "Which gauge should see a change after one method call?",
+      "Allocate fresh mutable state when creating each gauge.",
+      "Initialize self.history in __init__, then append through a method on the intended object."
+    ]
+  },
+  {
+    "id": "instrument-registry",
+    "chapter_id": "instrument-workshop",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Build a typed instrument registry",
+    "competency": "Use typed immutable records and compose them into a registry.",
+    "story": "A separate registry gives the workshop a stable way to look up an instrument.",
+    "effect": "The named instrument and its rating can be retrieved.",
+    "location": "The Instrument Workshop",
+    "task": {
+      "filename": "main.py",
+      "entry": "find_rating",
+      "starter": "def find_rating(names: list[str], ratings: list[int], target: str):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return a named instrument’s rating, or None when no record matches.",
+      "rules": [
+        "Create a frozen Instrument dataclass that has a name (str) and rating (int).",
+        "Construct records using names and ratings at matching positions. Return None when the lengths differ.",
+        "If a name appears multiple times, the first instrument record wins. Return the integer rating for target, including zero."
+      ],
+      "cases": [
+        {
+          "name": "Found",
+          "args": [
+            [
+              "east",
+              "west"
+            ],
+            [
+              4,
+              8
+            ],
+            "west"
+          ],
+          "expected": 8
+        },
+        {
+          "name": "Zero rating",
+          "args": [
+            [
+              "north"
+            ],
+            [
+              0
+            ],
+            "north"
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Unknown name",
+          "args": [
+            [
+              "north"
+            ],
+            [
+              4
+            ],
+            "northwest"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Mismatched lists",
+          "args": [
+            [
+              "east",
+              "west"
+            ],
+            [
+              4
+            ],
+            "east"
+          ],
+          "expected": null
+        },
+        {
+          "name": "First record wins",
+          "args": [
+            [
+              "split",
+              "split"
+            ],
+            [
+              7,
+              4
+            ],
+            "split"
+          ],
+          "expected": 7
+        }
+      ],
+      "explanation": {
+        "prompt": "What stops the dataclass annotation from admitting incompatible raw values?",
+        "choices": [
+          "The code always raises an error.",
+          "The frozen option checks each field type.",
+          "Explicit validation or conversion at the input boundary.",
+          "The colon after a field name by itself."
+        ],
+        "answer": 2,
+        "feedback": "A type hint communicates intent. Runtime checks enforce the actual contract."
+      }
+    },
+    "hints": [
+      "Which values belong together in one instrument?",
+      "Put related fields on an Instrument record, then retrieve by matching name.",
+      "Validate the lengths first and keep one dataclass instance for each name’s first entry."
+    ],
+    "concept": "Keep named fields together in records so other code can work with a clear contract.",
+    "example": {
+      "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Lens:\n    label: str\n    power: int\n\nlens = Lens(\"east\", 2)\nprint(lens.label, lens.power)\n",
+      "note": "The generated initializer stores both named fields on the record."
+    },
+    "prediction": {
+      "prompt": "Which expression reads the numeric field?",
+      "choices": [
+        "The code always raises an error.",
+        "lens[\"power\"]",
+        "lens.power",
+        "Lens.power()"
+      ],
+      "answer": 2,
+      "feedback": "Instance attributes use dot notation."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "team_assignments",
+      "starter": "def team_assignments(pairs: list[list[str]]):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Group the nonblank tags assigned to each named team.",
+      "rules": [
+        "Define a Team dataclass with a name and a tags list. Use field(default_factory=list) for the tags.",
+        "For each pair of [name, tag], ignore rows with an empty name or empty tag.",
+        "Keep each team’s valid tags in input order, including duplicates. Return a dictionary mapping team names to their tag lists."
+      ],
+      "cases": [
+        {
+          "name": "Independent collections",
+          "args": [
+            [
+              [
+                "east",
+                "lamp"
+              ],
+              [
+                "west",
+                "rope"
+              ],
+              [
+                "east",
+                "oil"
+              ]
+            ]
+          ],
+          "expected": {
+            "east": [
+              "lamp",
+              "oil"
+            ],
+            "west": [
+              "rope"
+            ]
+          }
+        },
+        {
+          "name": "Invalid and repeated labels",
+          "args": [
+            [
+              [
+                "",
+                "lamp"
+              ],
+              [
+                "west",
+                ""
+              ],
+              [
+                "east",
+                "lamp"
+              ],
+              [
+                "east",
+                "lamp"
+              ]
+            ]
+          ],
+          "expected": {
+            "east": [
+              "lamp",
+              "lamp"
+            ]
+          }
+        },
+        {
+          "name": "No teams",
+          "args": [
+            []
+          ],
+          "expected": {}
+        }
+      ],
+      "explanation": {
+        "prompt": "Why give tags a default factory?",
+        "choices": [
+          "All teams should append to one list.",
+          "The code always raises an error.",
+          "Each team gets a new list.",
+          "The factory forces tags to be unique."
+        ],
+        "answer": 2,
+        "feedback": "The factory is called per instance when a value was not supplied."
+      }
+    }
+  },
+  {
+    "id": "quoted-csv",
+    "chapter_id": "instrument-workshop",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Read quoted station names",
+    "competency": "Use csv.DictReader to preserve quotes and embedded commas.",
+    "story": "A ledger crosses the bench with a comma inside a station name.",
+    "effect": "The station names survive import intact.",
+    "location": "The Instrument Workshop",
+    "task": {
+      "filename": "main.py",
+      "entry": "read_sites",
+      "starter": "def read_sites(text: str):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return site column values from CSV text.",
+      "rules": [
+        "Input has header site,charge or is an empty string. Data rows in this exercise contain both fields.",
+        "Read using csv.DictReader and an in-memory file. Return the site values exactly as written, after the CSV dialect handles quoting.",
+        "Return a list in row order, or an empty list when there are no rows."
+      ],
+      "cases": [
+        {
+          "name": "Quoted comma",
+          "args": [
+            "site,charge\n\"Pass, North\",7\nRidge,2\n"
+          ],
+          "expected": [
+            "Pass, North",
+            "Ridge"
+          ]
+        },
+        {
+          "name": "Escaped quotation",
+          "args": [
+            "site,charge\n\"Beacon \"\"West\"\"\",2\n"
+          ],
+          "expected": [
+            "Beacon \"West\""
+          ]
+        },
+        {
+          "name": "Header only",
+          "args": [
+            "site,charge\n"
+          ],
+          "expected": []
+        },
+        {
+          "name": "Empty input",
+          "args": [
+            ""
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What happens to a comma inside correctly quoted CSV?",
+        "choices": [
+          "The code always raises an error.",
+          "DictReader deletes it.",
+          "It always creates a second column.",
+          "It remains inside one field."
+        ],
+        "answer": 3,
+        "feedback": "CSV quoting distinguishes field content from delimiters."
+      }
+    },
+    "hints": [
+      "Where is a field boundary when the comma is inside quotes?",
+      "StringIO acts like a file open for reading.",
+      "Pass the stream to DictReader and select the site field from each row."
+    ]
+  },
+  {
+    "id": "instrument-import",
+    "chapter_id": "instrument-workshop",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Validate readings across CSV rows",
+    "competency": "Separate schema validation from row validation and preserve valid zeroes.",
+    "story": "The workshop receives readings from devices with inconsistent output.",
+    "effect": "The importer keeps usable rows and reports invalid schemas.",
+    "location": "The Instrument Workshop",
+    "task": {
+      "filename": "main.py",
+      "entry": "accepted_charges",
+      "starter": "def accepted_charges(text: str):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return accepted integer charges from CSV text, or None for an incompatible header.",
+      "rules": [
+        "Require the exact header site,charge, in order. An absent header is incompatible.",
+        "Skip rows with extra or missing fields, a blank site after stripping whitespace, a charge that int() cannot parse, or a negative charge.",
+        "Keep nonnegative charges, including zero, in input order. A valid table with no accepted rows returns an empty list."
+      ],
+      "cases": [
+        {
+          "name": "Quoted name and zero",
+          "args": [
+            "site,charge\n\"North, Ridge\",0\nEast,7\n"
+          ],
+          "expected": [
+            0,
+            7
+          ]
+        },
+        {
+          "name": "Invalid entries",
+          "args": [
+            "site,charge\nA\nB,3,no\nC,dark\n ,6\nD,-1\nE, 4 \n"
+          ],
+          "expected": [
+            4
+          ]
+        },
+        {
+          "name": "Reversed header",
+          "args": [
+            "charge,site\n7,East\n"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Empty stream",
+          "args": [
+            ""
+          ],
+          "expected": null
+        },
+        {
+          "name": "No accepted rows",
+          "args": [
+            "site,charge\nWest,-7\n"
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What is the difference between a missing charge and a zero after parsing?",
+        "choices": [
+          "Both are represented as None.",
+          "The code always raises an error.",
+          "Only the missing cell can be converted to int.",
+          "A missing cell is None; a valid zero is the integer 0."
+        ],
+        "answer": 3,
+        "feedback": "Checking for None keeps valid zeroes separate from absent values."
+      }
+    },
+    "hints": [
+      "What can be checked before the first row?",
+      "Check the header, then validate shape and convert each valid-looking charge.",
+      "Retain values >= 0 after conversion. Skip rows when fields are absent, extra, blank, or invalid."
+    ],
+    "concept": "Separate format failures from unusable rows and use the CSV parser to maintain field boundaries.",
+    "example": {
+      "code": "import csv\nfrom io import StringIO\n\ntext = \"name,count\\nA,0\\nB\\n\"\nfor row in csv.DictReader(StringIO(text)):\n    print(row[\"count\"])\n",
+      "note": "The first row has text that represents zero. The second row is missing the count field."
+    },
+    "prediction": {
+      "prompt": "What does the missing field print as?",
+      "choices": [
+        "None",
+        "The code always raises an error.",
+        "B",
+        "0"
+      ],
+      "answer": 0,
+      "feedback": "DictReader substitutes None for missing columns by default."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "export_sites",
+      "starter": "def export_sites(rows: list[list]):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Write the supplied site and charge pairs as CSV text.",
+      "rules": [
+        "Use a CSV writer and a header named site,charge, in order.",
+        "Write each pair in order. Site names may contain commas or quotation marks.",
+        "Use a line feed (\\n) at the end of each row, including the final row. Return the resulting string."
+      ],
+      "cases": [
+        {
+          "name": "Quoted fields",
+          "args": [
+            [
+              [
+                "West, Upper",
+                6
+              ],
+              [
+                "Oak \"Point\"",
+                0
+              ]
+            ]
+          ],
+          "expected": "site,charge\n\"West, Upper\",6\n\"Oak \"\"Point\"\"\",0\n"
+        },
+        {
+          "name": "No records",
+          "args": [
+            []
+          ],
+          "expected": "site,charge\n"
+        },
+        {
+          "name": "Plain rows",
+          "args": [
+            [
+              [
+                "Ridge",
+                9
+              ],
+              [
+                "East",
+                12
+              ]
+            ]
+          ],
+          "expected": "site,charge\nRidge,9\nEast,12\n"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why set lineterminator in this exercise?",
+        "choices": [
+          "Quoted commas require Windows-style endings.",
+          "The contract defines exact output line endings.",
+          "The code always raises an error.",
+          "Files have no line breaks by default."
+        ],
+        "answer": 1,
+        "feedback": "Specifying the line ending makes this format deterministic."
+      }
+    }
+  },
+  {
+    "id": "gauge-audit",
+    "chapter_id": "instrument-workshop",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "The Gauge Audit",
+    "competency": "Build and test a typed, reproducible CSV command-line project.",
+    "story": "The guild needs a repeatable handoff for readings arriving from different crews.",
+    "effect": "Validated readings are ready for the Ledger Vault.",
+    "location": "The Instrument Workshop",
+    "task": {
+      "filename": "gauge_audit.py",
+      "starter": "import argparse\nimport csv\nimport sys\nfrom pathlib import Path\n\nfrom records import keep_readings, parse_readings\n\n\ndef main() -> int:\n    parser = argparse.ArgumentParser(description=\"Audit gauge readings.\")\n    parser.add_argument(\"source\", type=Path)\n    args = parser.parse_args()\n    # Open the file, parse the readings, and write the accepted CSV.\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "objective": "Build a reproducible CSV audit CLI with a typed record, a duplicate policy, and a regression suite.",
+      "rules": [
+        "Run python gauge_audit.py PATH with a UTF-8 input file. Use csv.DictReader with strict=True and newline=\"\" on the input file. The required header is exactly site,charge.",
+        "Strip each site name. Skip short rows, extra fields, blank site names, and charges that fail int() or are negative. Keep zero.",
+        "Keep the first valid charge for each site. Output sites in their first valid encounter order.",
+        "Write CSV to stdout with header site,charge and a line feed after every row. Quote values using a CSV writer. Print no extra output on success.",
+        "On a bad header, malformed quoting, or input that cannot be read as UTF-8, exit 1 with no stdout. Write exactly the corresponding message to stderr: expected header site,charge; malformed CSV; could not read input.",
+        "Use the supplied typed Reading dataclass. Add unittest checks for a quoted site with a zero charge and for the duplicate policy.",
+        "Document local setup, sample execution, and the test commands in README.md. Include the exact commands listed in the documentation check. No third-party dependencies are required."
+      ],
+      "cases": [
+        {
+          "name": "Bundled file with quoted name and repeats",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "site,charge\n\"West, Upper\",6\nRidge,0\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Short, extra, and whitespace-only rows",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nShort\nLong,2,extra\n ,4\n Good , 0 \n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\nGood,0\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Conflicting valid rows preserve position",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nB,-1\nB,0\nA,3\nB,10\n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\nB,0\nA,3\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "No valid rows",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nBad,-3\nMissing,\n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Wrong header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "charge,site\n7,East\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header site,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Empty file has no header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": ""
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header site,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Broken quoting",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\n\"unterminated,4\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "malformed CSV\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Missing path",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/missing.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "could not read input\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Learner regression tests pass",
+          "project": {
+            "type": "unittest",
+            "module": "test_records"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner tests catch dropped zeroes",
+          "project": {
+            "type": "unittest",
+            "module": "test_records",
+            "defect": {
+              "records.py": "import csv\nfrom dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != [\"site\", \"charge\"]:\n        raise ValueError(\"expected header site,charge\")\n    readings = []\n    for row in reader:\n        name = row[\"site\"]\n        charge = row[\"charge\"]\n        if None in row or name is None or not name.strip() or charge is None:\n            continue\n        try:\n            parsed = int(charge)\n        except ValueError:\n            continue\n        if parsed <= 0:\n            continue\n        readings.append(Reading(name.strip(), parsed))\n    return readings\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    retained: dict[str, Reading] = {}\n    for reading in readings:\n        retained.setdefault(reading.site, reading)\n    return list(retained.values())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Learner tests detect the opposite duplicate policy",
+          "project": {
+            "type": "unittest",
+            "module": "test_records",
+            "defect": {
+              "records.py": "import csv\nfrom dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != [\"site\", \"charge\"]:\n        raise ValueError(\"expected header site,charge\")\n    readings = []\n    for row in reader:\n        name = row[\"site\"]\n        charge = row[\"charge\"]\n        if None in row or name is None or not name.strip() or charge is None:\n            continue\n        try:\n            parsed = int(charge)\n        except ValueError:\n            continue\n        if parsed < 0:\n            continue\n        readings.append(Reading(name.strip(), parsed))\n    return readings\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    retained: dict[str, Reading] = {}\n    for reading in readings:\n        retained[reading.site] = reading\n    return list(retained.values())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Reproducible setup in README",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m venv .venv",
+              "python -m pip --version",
+              "python gauge_audit.py samples/readings.csv",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "gauge-audit",
+        "files": {
+          "records.py": "from dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    # Validate the input CSV and return the usable records.\n    raise NotImplementedError\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    # Apply the duplicate policy in the brief.\n    raise NotImplementedError\n",
+          "test_records.py": "import unittest\nfrom io import StringIO\n\nfrom records import Reading, keep_readings, parse_readings\n\n\nclass ReadingTests(unittest.TestCase):\n    # Add tests for quoted sites and valid zero readings.\n    pass\n",
+          "README.md": "# Gauge audit\n\nDescribe the input contract, environment setup, sample run, and tests.\n"
+        },
+        "assets": {
+          "samples/readings.csv": "site,charge\n\"West, Upper\",6\nRidge,0\nRidge,9\nCreek,-2\nHollow,offline\n"
+        },
+        "argv": [
+          "samples/readings.csv"
+        ]
+      },
+      "explanation": {
+        "prompt": "What should a reproducibility check use on a fresh checkout?",
+        "choices": [
+          "Only the author’s global Python environment.",
+          "The code always raises an error.",
+          "Only the screenshots of browser tests.",
+          "A new virtual environment and the run and test commands in the README."
+        ],
+        "answer": 3,
+        "feedback": "A clean environment and documented commands show whether the project can be reproduced."
+      },
+      "reflectionPrompt": "Explain which failures reject the whole CSV, which reject only one row, and how a test distinguishes zero from a missing or rejected reading."
+    },
+    "hints": [
+      "Which checks belong at the file boundary, and which belong to one row?",
+      "Keep parsing, duplicate selection, and CLI output separate so tests can call them independently.",
+      "Start with a DictReader over the input stream. After checking its header, convert charges and collect records. Use a CSV writer for the output."
+    ],
+    "concept": "Use a tested contract to move raw structured inputs into validated records.",
+    "example": {
+      "code": "import csv\nfrom io import StringIO\n\nbuffer = StringIO(newline=\"\")\ncsv.writer(buffer, lineterminator=\"\\n\").writerow([\"Pass, Upper\", 4])\nprint(repr(buffer.getvalue()))\n",
+      "note": "The writer preserves the embedded comma and emits the chosen newline."
+    },
+    "prediction": {
+      "prompt": "What makes Pass, Upper a single output field?",
+      "choices": [
+        "The CSV writer quotes the field.",
+        "A tab replaces the comma.",
+        "The comma is removed.",
+        "The code always raises an error."
+      ],
+      "answer": 0,
+      "feedback": "A CSV writer quotes cells that contain a delimiter."
+    },
+    "transfer": {
+      "filename": "gauge_audit.py",
+      "starter": "import argparse\nimport csv\nimport sys\nfrom pathlib import Path\n\nfrom records import keep_readings, parse_readings\n\n\ndef main() -> int:\n    parser = argparse.ArgumentParser(description=\"Audit gauge readings.\")\n    parser.add_argument(\"source\", type=Path)\n    args = parser.parse_args()\n    # Open the file, parse the readings, and write the accepted CSV.\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "objective": "Build a reproducible CSV audit CLI with a typed record, a duplicate policy, and a regression suite.",
+      "rules": [
+        "Run python gauge_audit.py PATH with a UTF-8 input file. Use csv.DictReader with strict=True and newline=\"\" on the input file. The required header is exactly site,charge.",
+        "Strip each site name. Skip short rows, extra fields, blank site names, and charges that fail int() or are negative. Keep zero.",
+        "Keep the latest valid charge for each site. Output sites in their first valid encounter order.",
+        "Write CSV to stdout with header site,charge and a line feed after every row. Quote values using a CSV writer. Print no extra output on success.",
+        "On a bad header, malformed quoting, or input that cannot be read as UTF-8, exit 1 with no stdout. Write exactly the corresponding message to stderr: expected header site,charge; malformed CSV; could not read input.",
+        "Use the supplied typed Reading dataclass. Add unittest checks for a quoted site with a zero charge and for the duplicate policy.",
+        "Document local setup, sample execution, and the test commands in README.md. Include the exact commands listed in the documentation check. No third-party dependencies are required."
+      ],
+      "cases": [
+        {
+          "name": "Bundled file with quoted name and repeats",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "site,charge\n\"West, Upper\",6\nRidge,9\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Short, extra, and whitespace-only rows",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nShort\nLong,2,extra\n ,4\n Good , 0 \n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\nGood,0\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Conflicting valid rows preserve position",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nB,-1\nB,0\nA,3\nB,10\n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\nB,10\nA,3\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "No valid rows",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\nBad,-3\nMissing,\n"
+            }
+          },
+          "expected": {
+            "stdout": "site,charge\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Wrong header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "charge,site\n7,East\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header site,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Empty file has no header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": ""
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header site,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Broken quoting",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/readings.csv"
+            ],
+            "fixtures": {
+              "samples/readings.csv": "site,charge\n\"unterminated,4\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "malformed CSV\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Missing path",
+          "project": {
+            "type": "command",
+            "argv": [
+              "samples/missing.csv"
+            ]
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "could not read input\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Learner regression tests pass",
+          "project": {
+            "type": "unittest",
+            "module": "test_records"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner tests catch dropped zeroes",
+          "project": {
+            "type": "unittest",
+            "module": "test_records",
+            "defect": {
+              "records.py": "import csv\nfrom dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != [\"site\", \"charge\"]:\n        raise ValueError(\"expected header site,charge\")\n    readings = []\n    for row in reader:\n        name = row[\"site\"]\n        charge = row[\"charge\"]\n        if None in row or name is None or not name.strip() or charge is None:\n            continue\n        try:\n            parsed = int(charge)\n        except ValueError:\n            continue\n        if parsed <= 0:\n            continue\n        readings.append(Reading(name.strip(), parsed))\n    return readings\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    retained: dict[str, Reading] = {}\n    for reading in readings:\n        retained[reading.site] = reading\n    return list(retained.values())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Learner tests detect the opposite duplicate policy",
+          "project": {
+            "type": "unittest",
+            "module": "test_records",
+            "defect": {
+              "records.py": "import csv\nfrom dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != [\"site\", \"charge\"]:\n        raise ValueError(\"expected header site,charge\")\n    readings = []\n    for row in reader:\n        name = row[\"site\"]\n        charge = row[\"charge\"]\n        if None in row or name is None or not name.strip() or charge is None:\n            continue\n        try:\n            parsed = int(charge)\n        except ValueError:\n            continue\n        if parsed < 0:\n            continue\n        readings.append(Reading(name.strip(), parsed))\n    return readings\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    retained: dict[str, Reading] = {}\n    for reading in readings:\n        retained.setdefault(reading.site, reading)\n    return list(retained.values())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Reproducible setup in README",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m venv .venv",
+              "python -m pip --version",
+              "python gauge_audit.py samples/readings.csv",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "gauge-audit-latest",
+        "files": {
+          "records.py": "from dataclasses import dataclass\nfrom typing import TextIO\n\n\n@dataclass(frozen=True)\nclass Reading:\n    site: str\n    charge: int\n\n\ndef parse_readings(source: TextIO) -> list[Reading]:\n    # Validate the input CSV and return the usable records.\n    raise NotImplementedError\n\n\ndef keep_readings(readings: list[Reading]) -> list[Reading]:\n    # Apply the duplicate policy in the brief.\n    raise NotImplementedError\n",
+          "test_records.py": "import unittest\nfrom io import StringIO\n\nfrom records import Reading, keep_readings, parse_readings\n\n\nclass ReadingTests(unittest.TestCase):\n    # Add tests for quoted sites and valid zero readings.\n    pass\n",
+          "README.md": "# Gauge audit\n\nDescribe the input contract, environment setup, sample run, and tests.\n"
+        },
+        "assets": {
+          "samples/readings.csv": "site,charge\n\"West, Upper\",6\nRidge,0\nRidge,9\nCreek,-2\nHollow,offline\n"
+        },
+        "argv": [
+          "samples/readings.csv"
+        ]
+      },
+      "explanation": {
+        "prompt": "What should a reproducibility check use on a fresh checkout?",
+        "choices": [
+          "The code always raises an error.",
+          "Only the screenshots of browser tests.",
+          "A new virtual environment and the run and test commands in the README.",
+          "Only the author’s global Python environment."
+        ],
+        "answer": 2,
+        "feedback": "A clean environment and documented commands show whether the project can be reproduced."
+      },
+      "reflectionPrompt": "Explain which failures reject the whole CSV, which reject only one row, and how a test distinguishes zero from a missing or rejected reading."
+    }
   }
 ]

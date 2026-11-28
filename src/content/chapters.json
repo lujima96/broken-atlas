@@ -2598,12 +2598,849 @@
     "review": "storehouse-delve"
   },
   {
+    "id": "surveyors-trail",
+    "version": 1,
+    "title": "The Surveyor’s Trail",
+    "summary": "Extend the courier work with while loops, decimal readings, slices, ordered deduplication, and safe collection updates.",
+    "effect": "The courier’s report certifies the route into the Relayworks.",
+    "prerequisite": "signal-ridge",
+    "stage": "Python Fluency",
+    "cycles": [
+      {
+        "quest": "survey-window",
+        "exercises": [
+          "winding-counter"
+        ],
+        "reading": {
+          "title": "Numbers, loops, and sequence positions",
+          "topic": "Repeated updates, decimal arithmetic, and working with parts of a list",
+          "sections": [
+            {
+              "title": "A condition-controlled loop",
+              "text": "A for loop visits items from an iterable. A `while` loop instead asks a yes/no question before every iteration. Choose while when the next step depends on changing state, such as a gauge or the remaining distance. If the condition is false to begin with, the body runs zero times. For a counter controlled by a limit, start by naming what changes each iteration and why that change eventually makes the condition false. Trace the initial state, the first update, and the first state that stops.\n\nStart a trace with two columns called “before” and “after.” For the first row of this example, the before value is 7 and the after value is 5. Continue the trace until the test `remaining > 2` fails. If the condition were `remaining >= 2`, which starting values would change how many times the loop runs?",
+              "example": {
+                "code": "remaining = 7\nwhile remaining > 2:\n    remaining -= 2\n    print(remaining)\n"
+              }
+            },
+            {
+              "title": "Boundaries and progress",
+              "text": "A loop invariant is a fact that remains true at the start or end of each iteration. If ticks counts completed steps, increment it only when a step happens. A fixed budget is another way to guarantee an exit. A step of zero can leave the condition true forever, so check it before entering a loop whose progress depends on it. Before running this example, predict the last printed line for limit = 0. Change the starting value and trace it again.",
+              "example": {
+                "code": "limit = 3\nticks = 0\nwhile ticks < limit:\n    ticks += 1\nprint(ticks)\n"
+              }
+            },
+            {
+              "title": "Division and decimal values",
+              "text": "An int stores an integer. A float represents a number with limited precision, often written with a decimal point. The / operator produces a float even when the division is exact. The // operator rounds a quotient down, so -7 // 2 is -4. The % operator gives the remainder, useful for grouping work into complete batches and counting what remains. The built-in float() converts text such as \"2.5\". The text \"lost\" raises ValueError.",
+              "example": {
+                "code": "print(7 / 2)\nprint(7 // 2, 7 % 2)\nprint(-7 // 2)\nprint(float(\"2.5\") + 1)\n"
+              }
+            },
+            {
+              "title": "Means and precision",
+              "text": "To find an arithmetic mean, divide the total by the number of readings. An empty collection has no arithmetic mean. Check the count before dividing and use the task’s specified absence value. Most decimal fractions cannot be represented exactly by a float. Keep full precision during calculations and format the final display with f\"{value:.2f}\" when a report calls for two decimal places. For numeric comparisons that allow small differences, use math.isclose. Python’s fixed-point formatting rounds to the nearest result. For an exactly halfway value, it chooses the result with an even final digit. So `f\"{3.125:.2f}\"` displays `3.12`. A float can also be slightly above or below the intended halfway point.\n\nPredict whether the exact check and the tolerance check agree in this example. Then add `print(value - 0.3)` to see the small representation difference.",
+              "example": {
+                "code": "import math\n\nvalue = 0.1 + 0.2\nprint(value == 0.3, math.isclose(value, 0.3))\nprint(f\"{value:.2f}\")\n"
+              }
+            },
+            {
+              "title": "Positions and slices",
+              "text": "Python indices begin at zero. readings[-1] selects the last item and raises IndexError when the list is empty. A slice such as readings[1:4] takes positions 1, 2, and 3, excluding the stop position. A missing bound uses the corresponding end, negative bounds count from the end, and slicing beyond the list is safe. A slice creates a new outer list. Python accepts a step as a third value, so [::2] selects every other item. Before running the example, write down which indices will be selected.",
+              "example": {
+                "code": "labels = [\"east\", \"north\", \"south\", \"west\", \"hill\"]\nprint(labels[1:4])\nprint(labels[-2:])\nprint(labels[::2])\n"
+              }
+            },
+            {
+              "title": "Positions while iterating",
+              "text": "When you need the index and the item, enumerate(items) yields an (index, item) pair each time. Assign both in the for header. A display can count from one with start=1, while list positions still count from zero. If you enumerate a slice, the default count restarts at zero, so pass an appropriate start when you need labels in the original numbering. Before running this example, predict both positions.",
+              "example": {
+                "code": "routes = [\"north\", \"east\", \"west\"]\nfor position, route in enumerate(routes[1:], start=2):\n    print(position, route)\n"
+              }
+            }
+          ],
+          "run": "remaining = 7\nwhile remaining > 2:\n    remaining -= 2\n    print(remaining)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "With a closed gate at the start, how many times does this body run?",
+                "choices": [
+                  "Zero",
+                  "The condition is checked before the first body run.",
+                  "Twice",
+                  "Once"
+                ],
+                "answer": 0,
+                "feedback": "The loop cannot stop.",
+                "reference": "survey-window",
+                "topic": "A condition-controlled loop",
+                "code": "open_gate = False\nwhile open_gate:\n    print(\"cross\")"
+              },
+              {
+                "prompt": "What is the final value of fuel?",
+                "choices": [
+                  "5",
+                  "1",
+                  "2",
+                  "Subtract three at fuel 8 and 5. At fuel 2 the condition is false."
+                ],
+                "answer": 2,
+                "feedback": "0",
+                "reference": "survey-window",
+                "topic": "A condition-controlled loop",
+                "code": "fuel = 8\nwhile fuel > 2:\n    fuel -= 3"
+              },
+              {
+                "prompt": "Which initial step makes this loop fail to progress?",
+                "choices": [
+                  "2",
+                  "Subtracting zero keeps a positive amount unchanged.",
+                  "1",
+                  "0"
+                ],
+                "answer": 3,
+                "feedback": "4",
+                "reference": "survey-window",
+                "topic": "Boundaries and progress",
+                "code": "while amount > 0:\n    amount -= step"
+              },
+              {
+                "prompt": "What does count measure here?",
+                "choices": [
+                  "Steps still available",
+                  "Completed steps",
+                  "The fixed limit",
+                  "Each increment follows a completed call to step_once()."
+                ],
+                "answer": 1,
+                "feedback": "Steps rejected before the loop",
+                "reference": "survey-window",
+                "topic": "Boundaries and progress",
+                "code": "while count < limit:\n    step_once()\n    count += 1"
+              },
+              {
+                "prompt": "What does 9 / 4 evaluate to?",
+                "choices": [
+                  "3",
+                  "2",
+                  "2.25",
+                  "True division preserves the fractional part."
+                ],
+                "answer": 2,
+                "feedback": "1",
+                "reference": "survey-window",
+                "topic": "Division and decimal values"
+              },
+              {
+                "prompt": "Which value is 11 % 4?",
+                "choices": [
+                  "2",
+                  "2.75",
+                  "Two complete groups of four leave a remainder of three.",
+                  "3"
+                ],
+                "answer": 3,
+                "feedback": "4",
+                "reference": "survey-window",
+                "topic": "Division and decimal values"
+              },
+              {
+                "prompt": "How should a report handle an empty sample before calculating a mean?",
+                "choices": [
+                  "Divide the total by zero.",
+                  "Add a pretend reading.",
+                  "Check the count and return the specified absence value.",
+                  "An empty sample has no mean. The absence value is part of the contract."
+                ],
+                "answer": 2,
+                "feedback": "Report the count as the mean.",
+                "reference": "survey-window",
+                "topic": "Means and precision"
+              },
+              {
+                "prompt": "Which positions does samples[2:5] select?",
+                "choices": [
+                  "2, 3, 4, and 5",
+                  "3, 4, and 5",
+                  "The start is included and the stop is excluded.",
+                  "2, 3, and 4"
+                ],
+                "answer": 3,
+                "feedback": "2 and 5",
+                "reference": "survey-window",
+                "topic": "Positions and slices"
+              },
+              {
+                "prompt": "What does [\"a\", \"b\", \"c\"][-2:] return?",
+                "choices": [
+                  "[\"b\", \"c\"]",
+                  "[\"c\"]",
+                  "A start of -2 begins two places from the end.",
+                  "[\"a\", \"b\"]"
+                ],
+                "answer": 0,
+                "feedback": "[]",
+                "reference": "survey-window",
+                "topic": "Positions and slices"
+              },
+              {
+                "prompt": "What is the first pair produced by enumerate([\"east\", \"west\"], start=1)?",
+                "choices": [
+                  "start controls the count, while the first item stays the same.",
+                  "(1, \"east\")",
+                  "(0, \"east\")",
+                  "(1, \"west\")"
+                ],
+                "answer": 1,
+                "feedback": "(\"east\", 1)",
+                "reference": "survey-window",
+                "topic": "Positions while iterating"
+              }
+            ],
+            [
+              {
+                "prompt": "Which loop fits when a drain continues until a changing pressure drops below the safe limit?",
+                "choices": [
+                  "An if statement alone",
+                  "Use while to check a changing condition before each update.",
+                  "for with one iteration",
+                  "while with a pressure condition"
+                ],
+                "answer": 3,
+                "feedback": "A slice",
+                "reference": "survey-window",
+                "topic": "A condition-controlled loop"
+              },
+              {
+                "prompt": "What does dial contain after the loop?",
+                "choices": [
+                  "4",
+                  "The values are 10, 7, 4, and 1. The condition is false at 1.",
+                  "1",
+                  "-2"
+                ],
+                "answer": 2,
+                "feedback": "0",
+                "reference": "survey-window",
+                "topic": "A condition-controlled loop",
+                "code": "dial = 10\nwhile dial >= 4:\n    dial -= 3"
+              },
+              {
+                "prompt": "Why does this loop eventually finish when quota is a nonnegative integer?",
+                "choices": [
+                  "quota increases every time.",
+                  "done increases toward a fixed quota.",
+                  "The condition is checked only once.",
+                  "Each increment moves done one closer to the fixed bound."
+                ],
+                "answer": 1,
+                "feedback": "Printing changes the condition.",
+                "reference": "survey-window",
+                "topic": "Boundaries and progress",
+                "code": "done = 0\nwhile done < quota:\n    done += 1"
+              },
+              {
+                "prompt": "Which value is -9 // 4?",
+                "choices": [
+                  "-2.25",
+                  "-2",
+                  "-3",
+                  "Floor division rounds down, toward negative infinity."
+                ],
+                "answer": 2,
+                "feedback": "3",
+                "reference": "survey-window",
+                "topic": "Division and decimal values"
+              },
+              {
+                "prompt": "What does float(\"3.25\") produce?",
+                "choices": [
+                  "A number representing 3.25",
+                  "float converts decimal text to a floating-point number.",
+                  "The original text",
+                  "The integer 3"
+                ],
+                "answer": 0,
+                "feedback": "A list of digits",
+                "reference": "survey-window",
+                "topic": "Division and decimal values"
+              },
+              {
+                "prompt": "Which expression displays 1.5 as 1.50?",
+                "choices": [
+                  "str(value)",
+                  "The .2f format displays exactly two digits after the decimal point.",
+                  "f\"{value:.2f}\"",
+                  "int(value)"
+                ],
+                "answer": 2,
+                "feedback": "value // 2",
+                "reference": "survey-window",
+                "topic": "Means and precision"
+              },
+              {
+                "prompt": "Which check allows for tiny representation differences between two floats?",
+                "choices": [
+                  "math.isclose(a, b)",
+                  "a is b",
+                  "math.isclose checks proximity with a tolerance.",
+                  "str(a) == str(b)"
+                ],
+                "answer": 0,
+                "feedback": "a // b",
+                "reference": "survey-window",
+                "topic": "Means and precision"
+              },
+              {
+                "prompt": "What does [10, 20][1:8] return?",
+                "choices": [
+                  "An oversized slice stops at the end of the list.",
+                  "[20]",
+                  "An IndexError",
+                  "[]"
+                ],
+                "answer": 1,
+                "feedback": "[10, 20]",
+                "reference": "survey-window",
+                "topic": "Positions and slices"
+              },
+              {
+                "prompt": "What does [1, 2, 3, 4, 5][::2] select?",
+                "choices": [
+                  "[1, 2]",
+                  "[2, 4]",
+                  "[1, 3, 5]",
+                  "With an omitted start, the stride begins at index zero."
+                ],
+                "answer": 2,
+                "feedback": "[3, 5]",
+                "reference": "survey-window",
+                "topic": "Positions and slices"
+              },
+              {
+                "prompt": "What position is printed for \"oak\"?",
+                "choices": [
+                  "3",
+                  "0",
+                  "The slice contains oak as its first item and enumerate starts its count at three.",
+                  "4"
+                ],
+                "answer": 0,
+                "feedback": "2",
+                "reference": "survey-window",
+                "topic": "Positions while iterating",
+                "code": "names = [\"fir\", \"elm\", \"oak\"]\nfor number, name in enumerate(names[2:], start=3):\n    print(number, name)"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "pair-observations",
+        "exercises": [
+          "first-reading-per-site"
+        ],
+        "reading": {
+          "title": "Tuples, sets, and collection transformations",
+          "topic": "Pair related values, transform collections, and manage shared state",
+          "sections": [
+            {
+              "title": "Tuples and unpacking",
+              "text": "A tuple groups a fixed sequence of values, often related fields such as a site and its reading. Tuple slots cannot be reassigned. A tuple can still contain a mutable object, such as a list. Unpacking binds one name to each item. The number of names and items must match. To write a one-item tuple, include the trailing comma, as in (\"east\",). Predict the two printed values.",
+              "example": {
+                "code": "observation = (\"ridge\", 4)\nname, charge = observation\nprint(name, charge + 1)\n"
+              }
+            },
+            {
+              "title": "Sets and stable deduplication",
+              "text": "A set keeps distinct hashable values and supports efficient membership checks. Use set() for an empty set because {} creates a dictionary. Set iteration does not promise the original order. When an operation must keep the first occurrence, scan the original items, use a set for membership, and append new items to a result list. With a large set of distinct inputs, this avoids repeatedly scanning the whole output list.\n\nTrace the example using one column for the current name, one for the names already seen, and one for the result list. On the second appearance of east, the result list stays the same. This pattern also works when each input record has a unique key such as a user ID or timestamp.",
+              "example": {
+                "code": "seen = set()\nkept = []\nfor name in [\"east\", \"west\", \"east\", \"ridge\"]:\n    if name not in seen:\n        seen.add(name)\n        kept.append(name)\nprint(kept)\n"
+              }
+            },
+            {
+              "title": "Parallel sequences and zip",
+              "text": "zip pairs items at matching positions. Like enumerate, it yields tuples that can be unpacked while iterating. Ordinary zip stops at the shortest input. That may hide missing data. If you have sized lists and every row needs both values, compare lengths before pairing. With Python 3.10 and newer, zip(..., strict=True) instead raises ValueError on uneven lengths when the pairs are consumed. Predict how many pairs this example prints.",
+              "example": {
+                "code": "names = [\"north\", \"south\", \"east\"]\ncharges = [7, 9]\nprint(list(zip(names, charges)))\n"
+              }
+            },
+            {
+              "title": "Comprehensions",
+              "text": "A comprehension builds a new collection from an iterable. In [expression for item in items if condition], the condition chooses which items to keep and the expression transforms each selected item. A set comprehension uses braces and drops duplicates. A dictionary comprehension uses a key: value expression. Use a normal loop for several decisions, state updates, or steps you need to debug separately.",
+              "example": {
+                "code": "distances = [2, -1, 5]\nprint([distance * 10 for distance in distances if distance > 0])\nprint({name: len(name) for name in [\"fir\", \"pine\"]})\n"
+              }
+            },
+            {
+              "title": "Aliases and shallow copies",
+              "text": "Assignment binds another name to an existing object. If backup = readings and you append to readings, both names still refer to one list. With readings.copy() or readings[:], the two outer lists are separate, but their elements remain shared references. Copy the nested objects you will change, or build new records from scratch. Before running the example, predict which of the edits appears in `original`.\n\nThink of an outer list as containing references to its elements. Copying that list creates new slots pointing to the same elements. In the example, try `copy = [row.copy() for row in original]` and compare the two outputs. A shallow copy is sufficient when the elements are immutable numbers or strings.",
+              "example": {
+                "code": "original = [[4], [8]]\ncopy = original.copy()\ncopy.append([9])\ncopy[0].append(5)\nprint(original)\n"
+              }
+            },
+            {
+              "title": "Frequency counts",
+              "text": "collections.Counter, part of the standard library, counts each hashable item in an iterable. Read a missing count as zero. A set answers whether a value occurred, while a count can show how often. For a report that requires a particular order, state and implement that ordering explicitly.",
+              "example": {
+                "code": "from collections import Counter\n\ncounts = Counter([\"low\", \"high\", \"low\"])\nprint(counts[\"low\"], counts[\"offline\"])\n"
+              }
+            }
+          ],
+          "run": "observation = (\"ridge\", 4)\nname, charge = observation\nprint(name, charge + 1)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What is badge after unpacking (3, \"hill\") into number, badge?",
+                "choices": [
+                  "\"hill\"",
+                  "Unpacking assigns the second value to the second name.",
+                  "(3, \"hill\")",
+                  "3"
+                ],
+                "answer": 0,
+                "feedback": "None",
+                "reference": "pair-observations",
+                "topic": "Tuples and unpacking"
+              },
+              {
+                "prompt": "Which expression makes a one-item tuple?",
+                "choices": [
+                  "(\"west\",)",
+                  "(\"west\")",
+                  "The trailing comma is required in a one-item tuple literal.",
+                  "[\"west\"]"
+                ],
+                "answer": 0,
+                "feedback": "{\"west\"}",
+                "reference": "pair-observations",
+                "topic": "Tuples and unpacking"
+              },
+              {
+                "prompt": "Which expression creates an empty set?",
+                "choices": [
+                  "{}",
+                  "[]",
+                  "{} makes an empty dict, while set() starts an empty set.",
+                  "set()"
+                ],
+                "answer": 3,
+                "feedback": "()",
+                "reference": "pair-observations",
+                "topic": "Sets and stable deduplication"
+              },
+              {
+                "prompt": "How can a report remove duplicates and keep first appearance order?",
+                "choices": [
+                  "Use list(set(values)).",
+                  "Sort all input values.",
+                  "Use a set for membership and append first occurrences to a list.",
+                  "Visit the original list in its order and use the set only to track membership."
+                ],
+                "answer": 2,
+                "feedback": "Remove every value that ever repeats.",
+                "reference": "pair-observations",
+                "topic": "Sets and stable deduplication"
+              },
+              {
+                "prompt": "What does list(zip([\"a\", \"b\"], [8])) produce?",
+                "choices": [
+                  "[]",
+                  "[(\"a\", 8), (\"b\", None)]",
+                  "[(\"a\", 8)]",
+                  "zip stops at the shorter of its two inputs."
+                ],
+                "answer": 2,
+                "feedback": "[(\"b\", 8)]",
+                "reference": "pair-observations",
+                "topic": "Parallel sequences and zip"
+              },
+              {
+                "prompt": "What should you check before ordinary zip if every site must have one reading?",
+                "choices": [
+                  "The lengths match.",
+                  "The lists are sorted.",
+                  "The first reading is positive.",
+                  "A length check detects missing partners that zip would silently skip."
+                ],
+                "answer": 0,
+                "feedback": "Both lists are mutable.",
+                "reference": "pair-observations",
+                "topic": "Parallel sequences and zip"
+              },
+              {
+                "prompt": "What is the result of [x + 1 for x in [1, 4, 7] if x > 3]?",
+                "choices": [
+                  "The filter keeps 4 and 7, then the expression increments each.",
+                  "[5, 8]",
+                  "[2, 5, 8]",
+                  "[4, 7]"
+                ],
+                "answer": 1,
+                "feedback": "[8]",
+                "reference": "pair-observations",
+                "topic": "Comprehensions"
+              },
+              {
+                "prompt": "What does original contain after alias.append(7)?",
+                "choices": [
+                  "[3]",
+                  "Assignment shares the same list object.",
+                  "[7]",
+                  "[3, 7]"
+                ],
+                "answer": 3,
+                "feedback": "[]",
+                "reference": "pair-observations",
+                "topic": "Aliases and shallow copies",
+                "code": "original = [3]\nalias = original\nalias.append(7)"
+              },
+              {
+                "prompt": "Which operation makes a new outer list but shares its element objects?",
+                "choices": [
+                  "A shallow copy replaces the outer list only.",
+                  "rows.copy()",
+                  "rows[0]",
+                  "backup = rows"
+                ],
+                "answer": 1,
+                "feedback": "rows.append(0)",
+                "reference": "pair-observations",
+                "topic": "Aliases and shallow copies"
+              },
+              {
+                "prompt": "Which expression counts how many times \"open\" appears in events?",
+                "choices": [
+                  "Counter builds one count for each value.",
+                  "Counter(events)[\"open\"]",
+                  "set(events)[\"open\"]",
+                  "list(events)[0]"
+                ],
+                "answer": 1,
+                "feedback": "len(events)",
+                "reference": "pair-observations",
+                "topic": "Frequency counts"
+              }
+            ],
+            [
+              {
+                "prompt": "What happens when Python runs a, b = (4,)?",
+                "choices": [
+                  "b becomes None",
+                  "ValueError",
+                  "Unpacking two names requires two items.",
+                  "a and b are both 4"
+                ],
+                "answer": 1,
+                "feedback": "a becomes (4,)",
+                "reference": "pair-observations",
+                "topic": "Tuples and unpacking"
+              },
+              {
+                "prompt": "What can change after pair = (\"west\", [1])?",
+                "choices": [
+                  "A third tuple slot can be appended.",
+                  "The tuple’s slots are fixed, but the list in one slot is mutable.",
+                  "The first tuple slot can be reassigned.",
+                  "The inner list can receive an append."
+                ],
+                "answer": 3,
+                "feedback": "Both slots can be assigned at once.",
+                "reference": "pair-observations",
+                "topic": "Tuples and unpacking"
+              },
+              {
+                "prompt": "What does len({\"ridge\", \"ridge\", \"west\"}) return?",
+                "choices": [
+                  "3",
+                  "A set holds each distinct value once.",
+                  "1",
+                  "2"
+                ],
+                "answer": 3,
+                "feedback": "0",
+                "reference": "pair-observations",
+                "topic": "Sets and stable deduplication"
+              },
+              {
+                "prompt": "Why use a separate list in a stable deduplication loop?",
+                "choices": [
+                  "The list records encounter order.",
+                  "Use the set to track what has appeared and the list to keep ordering.",
+                  "A list makes duplicates mandatory.",
+                  "A set cannot test membership."
+                ],
+                "answer": 0,
+                "feedback": "A set is always sorted.",
+                "reference": "pair-observations",
+                "topic": "Sets and stable deduplication"
+              },
+              {
+                "prompt": "Which pair comes second when zip consumes [\"n\", \"s\"] and [7, 9]?",
+                "choices": [
+                  "(\"s\", 7)",
+                  "zip pairs values by matching positions.",
+                  "(\"s\", 9)",
+                  "(\"n\", 9)"
+                ],
+                "answer": 2,
+                "feedback": "(9, \"s\")",
+                "reference": "pair-observations",
+                "topic": "Parallel sequences and zip"
+              },
+              {
+                "prompt": "What happens when list(zip([1, 2], [\"a\"], strict=True)) finishes consuming pairs?",
+                "choices": [
+                  "It silently drops the extra number.",
+                  "The strict option raises when it discovers uneven inputs.",
+                  "It fills the missing value with None.",
+                  "It raises ValueError."
+                ],
+                "answer": 3,
+                "feedback": "It returns two pairs.",
+                "reference": "pair-observations",
+                "topic": "Parallel sequences and zip"
+              },
+              {
+                "prompt": "What does {name: len(name) for name in [\"elm\", \"oak\"]} build?",
+                "choices": [
+                  "The colon separates the key and value expressions in a dict comprehension.",
+                  "{\"elm\": 3, \"oak\": 3}",
+                  "[\"elm\", \"oak\"]",
+                  "{3}"
+                ],
+                "answer": 1,
+                "feedback": "[3, 3]",
+                "reference": "pair-observations",
+                "topic": "Comprehensions"
+              },
+              {
+                "prompt": "Why does new[0].append(9) also affect rows[0] after new = rows[:]?",
+                "choices": [
+                  "The append changes both outer list lengths.",
+                  "Slicing always returns the same object.",
+                  "The lists share the nested objects.",
+                  "A slice is a shallow copy. The inner list remains shared."
+                ],
+                "answer": 2,
+                "feedback": "The slice converted the list to a tuple.",
+                "reference": "pair-observations",
+                "topic": "Aliases and shallow copies"
+              },
+              {
+                "prompt": "Which operation leaves the original nested lists unchanged if you later append to each copy?",
+                "choices": [
+                  "rows.copy()",
+                  "[row.copy() for row in rows]",
+                  "rows[:]",
+                  "Copy each row whose contents you will edit."
+                ],
+                "answer": 1,
+                "feedback": "other = rows",
+                "reference": "pair-observations",
+                "topic": "Aliases and shallow copies"
+              },
+              {
+                "prompt": "What does Counter([\"ready\", \"ready\"])[\"late\"] return?",
+                "choices": [
+                  "None",
+                  "0",
+                  "1",
+                  "Counter returns zero for a missing key."
+                ],
+                "answer": 1,
+                "feedback": "KeyError",
+                "reference": "pair-observations",
+                "topic": "Frequency counts"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "return-courier-survey",
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "prompt": "What final pressure does this calibration find?",
+            "choices": [
+              "1",
+              "The updates take pressure from 11 to 6 to 1.",
+              "5",
+              "3"
+            ],
+            "answer": 0,
+            "feedback": "-4",
+            "reference": "survey-window",
+            "topic": "A condition-controlled loop",
+            "code": "pressure = 11\nwhile pressure >= 5:\n    pressure -= 5"
+          },
+          {
+            "prompt": "One gauge measured 1.5 and another measured 4.0. What is the two-place mean?",
+            "choices": [
+              "5.50",
+              "The sum of 5.5 is divided by two.",
+              "2.75",
+              "2.00"
+            ],
+            "answer": 2,
+            "feedback": "2.50",
+            "reference": "survey-window",
+            "topic": "Means and precision"
+          },
+          {
+            "prompt": "Which labels are printed?",
+            "choices": [
+              "1 and 2",
+              "0 and 1",
+              "The slice has two items, and start supplies the first label.",
+              "2 and 3"
+            ],
+            "answer": 3,
+            "feedback": "3 and 4",
+            "reference": "survey-window",
+            "topic": "Positions while iterating",
+            "code": "for label, site in enumerate([\"a\", \"b\", \"c\"][1:], start=2):\n    print(label)"
+          },
+          {
+            "prompt": "Two names and three values arrive for an upload whose schema requires a value for each name. What should happen?",
+            "choices": [
+              "Truncation or invented values conceal upstream data corruption.",
+              "Pair and silently discard the extra value.",
+              "Reject the mismatched record before building pairs.",
+              "Add an empty name and accept it."
+            ],
+            "answer": 2,
+            "feedback": "Sort both sequences and retry.",
+            "reference": "pair-observations",
+            "topic": "Parallel sequences and zip"
+          },
+          {
+            "prompt": "Which tags should a first-occurrence scan keep from [\"s\", \"n\", \"s\", \"e\", \"n\"]?",
+            "choices": [
+              "[\"s\", \"e\", \"n\"]",
+              "[\"e\", \"n\", \"s\"]",
+              "Visit in original order and skip values that already appeared.",
+              "[\"s\", \"n\", \"e\"]"
+            ],
+            "answer": 3,
+            "feedback": "[\"s\", \"n\"]",
+            "reference": "pair-observations",
+            "topic": "Sets and stable deduplication"
+          },
+          {
+            "prompt": "What change keeps a later edit to copy[0] away from the source?",
+            "choices": [
+              "An outer copy shares element references.",
+              "Copy the nested row before editing it.",
+              "Use a second name for the source list.",
+              "Make only an outer copy."
+            ],
+            "answer": 1,
+            "feedback": "Call len() before editing it.",
+            "reference": "pair-observations",
+            "topic": "Aliases and shallow copies"
+          }
+        ],
+        [
+          {
+            "prompt": "The pump may run while pressure exceeds 4. Which change can guarantee progress toward stopping?",
+            "choices": [
+              "Set the loop condition to True.",
+              "A positive decrease moves pressure toward the stopping threshold.",
+              "Decrease pressure by a positive fixed amount in each iteration.",
+              "Add one to pressure in each iteration."
+            ],
+            "answer": 2,
+            "feedback": "Keep pressure unchanged and print it.",
+            "reference": "survey-window",
+            "topic": "Boundaries and progress"
+          },
+          {
+            "prompt": "How many complete packs and how many spare items are in 17 items packed in groups of five?",
+            "choices": [
+              "2 packs and 3 spare",
+              "3.4 packs and 0 spare",
+              "Use floor division for whole packs and remainder for spares.",
+              "3 packs and 2 spare"
+            ],
+            "answer": 3,
+            "feedback": "4 packs and 2 spare",
+            "reference": "survey-window",
+            "topic": "Division and decimal values"
+          },
+          {
+            "prompt": "Which items survive this slice?",
+            "choices": [
+              "[60, 80]",
+              "[60]",
+              "Start two positions from the end and stop at the end.",
+              "[40, 60, 80]"
+            ],
+            "answer": 0,
+            "feedback": "[20, 40]",
+            "reference": "survey-window",
+            "topic": "Positions and slices",
+            "code": "levels = [20, 40, 60, 80]\nprint(levels[-2:])"
+          },
+          {
+            "prompt": "Why does assigning pair[1] = 8 fail after pair = (\"west\", 7)?",
+            "choices": [
+              "Tuples do not support changing an element by position.",
+              "Tuple slots cannot be reassigned.",
+              "Strings and integers cannot share a tuple.",
+              "Tuple indexing starts at one."
+            ],
+            "answer": 0,
+            "feedback": "A tuple must always contain exactly three values.",
+            "reference": "pair-observations",
+            "topic": "Tuples and unpacking"
+          },
+          {
+            "prompt": "What output does the filtered transform create?",
+            "choices": [
+              "[6, 10]",
+              "[2, 6, 10]",
+              "[3, 5]",
+              "Keep 3 and 5, then multiply each by 2."
+            ],
+            "answer": 0,
+            "feedback": "[2]",
+            "reference": "pair-observations",
+            "topic": "Comprehensions",
+            "code": "print([v * 2 for v in [1, 3, 5] if v >= 3])"
+          },
+          {
+            "prompt": "Three runs have outcomes [\"ok\", \"late\", \"ok\"]. What does Counter(outcomes)[\"late\"] return?",
+            "choices": [
+              "2",
+              "There is exactly one late outcome.",
+              "1",
+              "0"
+            ],
+            "answer": 2,
+            "feedback": "3",
+            "reference": "pair-observations",
+            "topic": "Frequency counts"
+          }
+        ]
+      ]
+    }
+  },
+  {
     "id": "relayworks",
     "version": 1,
     "title": "The Relayworks",
     "summary": "Give the network its first runnable Python repository: a file-driven command, reusable parser, tests, and README.",
     "effect": "The Relayworks publishes a reproducible report for the network.",
-    "prerequisite": "signal-ridge",
+    "prerequisite": "surveyors-trail",
     "cycles": [
       {
         "quest": "parse-relay-row",
@@ -3340,13 +4177,828 @@
     "stage": "Python Tooling"
   },
   {
+    "id": "instrument-workshop",
+    "version": 1,
+    "title": "The Instrument Workshop",
+    "summary": "Model typed records and use Python’s CSV tools in an exportable command-line project.",
+    "effect": "The workshop sends the Ledger Vault a validated instrument report.",
+    "prerequisite": "relayworks",
+    "stage": "Python Projects",
+    "cycles": [
+      {
+        "quest": "instrument-registry",
+        "exercises": [
+          "independent-gauges"
+        ],
+        "reading": {
+          "title": "Classes, typed records, and instance state",
+          "topic": "Model related values and behavior with objects, annotations, and dataclasses",
+          "sections": [
+            {
+              "title": "Objects and instance state",
+              "text": "A class describes the attributes and behavior of a kind of object. Calling the class creates an instance. Python supplies that instance as self when it calls __init__ or another instance method. In __init__, self.name = name saves the input as an attribute that other methods can use later. Two instances can have different attribute values even when they use the same class and methods. Before running the example, predict both results.\n\nUse a function if you only need to transform its inputs and return a value. A class is useful when you have data and operations that belong together or when an object needs to remember state across calls. Here the counter remembers its total after each call to `increment`.",
+              "example": {
+                "code": "class Counter:\n    def __init__(self, start):\n        self.total = start\n\n    def increment(self):\n        self.total += 1\n\neast = Counter(2)\nwest = Counter(7)\neast.increment()\nprint(east.total, west.total)\n"
+              }
+            },
+            {
+              "title": "Mutable fields belong to the instance",
+              "text": "A class attribute is shared unless an instance has its own attribute of that name. If you put a list at class scope and append through self.names, the list may be shared by all instances. Initialize one list per instance in __init__. Also avoid a mutable default such as entries=[] in a function definition because that list is evaluated once and reused on subsequent calls. If a caller supplies a list and your object needs its own copy, copy it when assigning the attribute.",
+              "example": {
+                "code": "class Manifest:\n    def __init__(self):\n        self.entries = []\n\nfirst = Manifest()\nsecond = Manifest()\nfirst.entries.append(\"lamp\")\nprint(second.entries)\n"
+              }
+            },
+            {
+              "title": "Type annotations",
+              "text": "Annotate the expected input and output to make a contract easier to read. A colon annotates a parameter and an arrow annotates the result. list[str] describes a list of strings and int | None describes an integer or the intentional absence of one. An editor or type checker can flag common mismatches. Python normally does not enforce these hints at runtime. Parse and validate data at system boundaries. Predict what the annotated function does with a string in this example.",
+              "example": {
+                "code": "def duplicate(value: int) -> int:\n    return value * 2\n\nprint(duplicate(3))\nprint(duplicate(\"go\"))\n"
+              }
+            },
+            {
+              "title": "Dataclasses for records",
+              "text": "Use @dataclass from the dataclasses standard-library module when a class mostly holds named fields. The decorator generates an initializer and field-based equality by default using the annotated fields. With @dataclass(frozen=True), reassigning a field raises an error. This does not make a nested list immutable or check the input types. Default factories, such as field(default_factory=list), create a new mutable default for each instance.",
+              "example": {
+                "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Site:\n    name: str\n    tags: list[str] = field(default_factory=list)\n\nnorth = Site(\"north\")\nsouth = Site(\"south\")\nnorth.tags.append(\"active\")\nprint(south)\n"
+              }
+            },
+            {
+              "title": "Composition and validation",
+              "text": "Composition means that one object contains or works with another. A registry can hold reading records rather than subclassing a reading. Put rules where they are needed. A parser can turn raw text into validated records and a report function can use those records without repeating the parsing. Choose how to report invalid input and test that policy. Test creating two objects as well as one to detect accidental sharing.",
+              "example": {
+                "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Sample:\n    label: str\n    charge: int\n\nregistry = {\"east\": Sample(\"east\", 7), \"west\": Sample(\"west\", 3)}\nprint(registry[\"east\"].charge)\n"
+              }
+            }
+          ],
+          "run": "class Counter:\n    def __init__(self, start):\n        self.total = start\n\n    def increment(self):\n        self.total += 1\n\neast = Counter(2)\nwest = Counter(7)\neast.increment()\nprint(east.total, west.total)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does self refer to in a call such as east.increment()?",
+                "choices": [
+                  "The east object",
+                  "An instance method receives the object that made the call.",
+                  "The method’s returned value",
+                  "The class definition"
+                ],
+                "answer": 0,
+                "feedback": "All Counter objects",
+                "reference": "instrument-registry",
+                "topic": "Objects and instance state"
+              },
+              {
+                "prompt": "What does a.total contain before a method call?",
+                "choices": [
+                  "__init__ saves the argument on the newly created instance.",
+                  "1",
+                  "4",
+                  "0"
+                ],
+                "answer": 2,
+                "feedback": "None",
+                "reference": "instrument-registry",
+                "topic": "Objects and instance state",
+                "code": "class Gauge:\n    def __init__(self, value):\n        self.total = value\na = Gauge(4)"
+              },
+              {
+                "prompt": "Which placement gives each Dial object its own initially empty list?",
+                "choices": [
+                  "Creating a list in the initializer runs once for each instance.",
+                  "self.events = [] inside __init__",
+                  "A shared EVENTS list",
+                  "events = [] at class scope"
+                ],
+                "answer": 1,
+                "feedback": "A default parameter of events=[] reused directly",
+                "reference": "instrument-registry",
+                "topic": "Mutable fields belong to the instance"
+              },
+              {
+                "prompt": "What is the risk when a class stores a caller’s list and appends directly to it?",
+                "choices": [
+                  "The caller can observe edits to its original list.",
+                  "The list becomes immutable.",
+                  "Appending creates a new list automatically.",
+                  "The stored attribute can refer to the same object as the caller’s variable."
+                ],
+                "answer": 0,
+                "feedback": "The list is converted to a set.",
+                "reference": "instrument-registry",
+                "topic": "Mutable fields belong to the instance"
+              },
+              {
+                "prompt": "What return type does -> str | None describe?",
+                "choices": [
+                  "A string containing the word None",
+                  "The union describes two permitted return types.",
+                  "A tuple of a string and None",
+                  "A string or None"
+                ],
+                "answer": 3,
+                "feedback": "A required keyword argument",
+                "reference": "instrument-registry",
+                "topic": "Type annotations"
+              },
+              {
+                "prompt": "Does annotating amount: int reject an incoming string on its own?",
+                "choices": [
+                  "No. Validate or convert the value explicitly.",
+                  "It always converts the string to an int.",
+                  "Ordinary annotations document types and support tools.",
+                  "Yes. Every call is checked by Python."
+                ],
+                "answer": 0,
+                "feedback": "The string is automatically discarded.",
+                "reference": "instrument-registry",
+                "topic": "Type annotations"
+              },
+              {
+                "prompt": "What does @dataclass generate by default from annotated fields?",
+                "choices": [
+                  "A CSV loader",
+                  "The decorator generates common record behavior from the fields.",
+                  "An initializer and field-based equality",
+                  "Runtime type validation"
+                ],
+                "answer": 2,
+                "feedback": "An HTTP API",
+                "reference": "instrument-registry",
+                "topic": "Dataclasses for records"
+              },
+              {
+                "prompt": "Which tag field creates a new list per dataclass instance?",
+                "choices": [
+                  "tags = [] at class scope",
+                  "tags: list[str] = field(default_factory=list)",
+                  "tags: list[str] = []",
+                  "The factory is called for each new instance that needs a default."
+                ],
+                "answer": 1,
+                "feedback": "tags: list[str] = None",
+                "reference": "instrument-registry",
+                "topic": "Dataclasses for records"
+              },
+              {
+                "prompt": "Which design is an example of composition?",
+                "choices": [
+                  "A registry must inherit from every Sample.",
+                  "One object uses other objects as parts of its state or work.",
+                  "A registry holds a collection of Sample objects.",
+                  "Samples call their own initializer in a loop."
+                ],
+                "answer": 2,
+                "feedback": "A registry has no fields or methods.",
+                "reference": "instrument-registry",
+                "topic": "Composition and validation"
+              },
+              {
+                "prompt": "Which test can reveal that two gauges share a list by accident?",
+                "choices": [
+                  "Create a single gauge and check its initial length.",
+                  "Mutating one instance tests whether the other shares that state.",
+                  "Check that both gauges have the same class.",
+                  "Append to one gauge and check that the other stays empty."
+                ],
+                "answer": 3,
+                "feedback": "Verify that two class names are spelled the same.",
+                "reference": "instrument-registry",
+                "topic": "Composition and validation"
+              }
+            ],
+            [
+              {
+                "prompt": "What happens when you call Gauge(3)?",
+                "choices": [
+                  "The existing class is renamed to 3.",
+                  "An instance is created and initialized with 3.",
+                  "Calling the class constructs and initializes an object.",
+                  "All Gauge objects change to 3."
+                ],
+                "answer": 1,
+                "feedback": "Python runs every method in the class.",
+                "reference": "instrument-registry",
+                "topic": "Objects and instance state"
+              },
+              {
+                "prompt": "What is printed after the update?",
+                "choices": [
+                  "3 8",
+                  "2 7",
+                  "The assignment changes the attribute on a. Object b retains its own value.",
+                  "3 7"
+                ],
+                "answer": 3,
+                "feedback": "8 8",
+                "reference": "instrument-registry",
+                "topic": "Objects and instance state",
+                "code": "class Dial:\n    def __init__(self, value):\n        self.value = value\na = Dial(2)\nb = Dial(7)\na.value += 1\nprint(a.value, b.value)"
+              },
+              {
+                "prompt": "Why can a default argument of entries=[] remember values from an earlier call?",
+                "choices": [
+                  "All function arguments become class attributes.",
+                  "Python evaluates the default when defining the function.",
+                  "Subsequent calls that omit the argument reuse the same list.",
+                  "Python copies default lists on each call."
+                ],
+                "answer": 1,
+                "feedback": "A list cannot be an argument.",
+                "reference": "instrument-registry",
+                "topic": "Mutable fields belong to the instance"
+              },
+              {
+                "prompt": "An object must keep an independent copy of a caller’s flat list of strings. Which assignment meets that rule?",
+                "choices": [
+                  "A shallow outer copy is sufficient for a flat list of immutable strings.",
+                  "self.labels = labels.copy()",
+                  "self.labels = labels",
+                  "labels = self.labels"
+                ],
+                "answer": 1,
+                "feedback": "self.labels = labels[0]",
+                "reference": "instrument-registry",
+                "topic": "Mutable fields belong to the instance"
+              },
+              {
+                "prompt": "What does list[int] communicate at a function boundary?",
+                "choices": [
+                  "The function expects a single integer.",
+                  "The annotation describes the intended container and element types.",
+                  "The function expects a list of integers.",
+                  "Python validates each element automatically."
+                ],
+                "answer": 2,
+                "feedback": "The list can only contain one element.",
+                "reference": "instrument-registry",
+                "topic": "Type annotations"
+              },
+              {
+                "prompt": "What does this call print even though the annotation promises integers?",
+                "choices": [
+                  "2",
+                  "abab",
+                  "The ordinary hint is not enforced. Multiplication repeats the supplied string.",
+                  "A type error at the call boundary"
+                ],
+                "answer": 1,
+                "feedback": "ab",
+                "reference": "instrument-registry",
+                "topic": "Type annotations",
+                "code": "def twice(value: int) -> int:\n    return value * 2\nprint(twice(\"ab\"))"
+              },
+              {
+                "prompt": "What happens if you assign sample.charge = 8 on a frozen dataclass instance?",
+                "choices": [
+                  "A frozen dataclass rejects direct field reassignment.",
+                  "The field updates normally.",
+                  "The assignment raises an error.",
+                  "All other instances update."
+                ],
+                "answer": 2,
+                "feedback": "The field silently becomes None.",
+                "reference": "instrument-registry",
+                "topic": "Dataclasses for records"
+              },
+              {
+                "prompt": "Do these records compare equal?",
+                "choices": [
+                  "Yes, their corresponding fields match.",
+                  "Yes, because dataclasses compare only class names.",
+                  "By default, generated equality compares field values for records of the same class.",
+                  "No, they are two separate objects."
+                ],
+                "answer": 0,
+                "feedback": "The comparison always raises an error.",
+                "reference": "instrument-registry",
+                "topic": "Dataclasses for records",
+                "code": "from dataclasses import dataclass\n@dataclass\nclass Site:\n    name: str\nprint(Site(\"east\") == Site(\"east\"))"
+              },
+              {
+                "prompt": "Where can raw text like \"7\" become an integer before it reaches a typed report?",
+                "choices": [
+                  "After the report is already printed.",
+                  "Only when the type hint is displayed.",
+                  "Convert and validate external values before constructing records for reporting.",
+                  "At the parsing and validation boundary."
+                ],
+                "answer": 3,
+                "feedback": "Inside the import statement.",
+                "reference": "instrument-registry",
+                "topic": "Composition and validation"
+              },
+              {
+                "prompt": "A station holds several sample records. How should the station express that relationship?",
+                "choices": [
+                  "Make the station a subclass of one arbitrary sample.",
+                  "Copy the methods of the sample class into every caller.",
+                  "Containment models the fact that the station has samples.",
+                  "Give the station a field containing those records."
+                ],
+                "answer": 3,
+                "feedback": "Store all sample state in one shared mutable global.",
+                "reference": "instrument-registry",
+                "topic": "Composition and validation"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "instrument-import",
+        "exercises": [
+          "quoted-csv"
+        ],
+        "reading": {
+          "title": "Reading CSV and reproducing environments",
+          "topic": "Use the standard library to parse structured text and keep local tools reproducible",
+          "sections": [
+            {
+              "title": "Quoted fields and DictReader",
+              "text": "CSV is a table encoded as text. The first row often names the columns. A value that contains a comma may be quoted, so splitting on commas corrupts it. csv.DictReader reads a header and returns each row as a mapping from column names to text values. When opening real CSV files, pass newline=\"\" and a known encoding such as utf-8. StringIO gives you an in-memory file-like object, handy in a test. Before running this example, predict the two values printed.",
+              "example": {
+                "code": "import csv\nfrom io import StringIO\n\nsource = StringIO('site,charge\\n\"West, Upper\",6\\n')\nrow = next(csv.DictReader(source))\nprint(row[\"site\"])\nprint(row[\"charge\"], type(row[\"charge\"]).__name__)\n"
+              }
+            },
+            {
+              "title": "Validate the table and the rows",
+              "text": "A parser needs two kinds of checks. First validate the header before processing any row. DictReader.fieldnames is None for empty input. Then check each row for missing cells, extra values, or invalid content. A short row gets None for a missing field and extra fields appear under the key None with default DictReader settings. Strip whitespace if your contract says it is insignificant, then convert numeric text with int() or float(). Catch the expected conversion error and choose whether to reject the row or the whole file. Zero may be valid, so distinguish it from missing data.\n\nStart with the smallest valid table, such as just the header. Then add one good row and one broken row. Give each invalid case its own test so you can identify which rule failed. For a CLI that must reject broken quoting, use `csv.DictReader(source, strict=True)` and handle `csv.Error` separately from malformed values.",
+              "example": {
+                "code": "import csv\nfrom io import StringIO\n\nreader = csv.DictReader(StringIO(\"site,charge\\nMain,0\\nWest\\n\"))\nprint(reader.fieldnames)\nfor row in reader:\n    print(row)\n"
+              }
+            },
+            {
+              "title": "Writing CSV and testing round trips",
+              "text": "Use csv.writer or csv.DictWriter to produce well-formed CSV rather than joining values with commas. The writer quotes fields containing commas, quotes, or line breaks. With DictWriter, specify the field order and call writeheader() if your contract requires a header. A round-trip test writes a record, reads it back, and checks its values. Convert numeric strings during reading if you need numbers in memory.",
+              "example": {
+                "code": "import csv\nfrom io import StringIO\n\ntarget = StringIO(newline=\"\")\nwriter = csv.DictWriter(target, fieldnames=[\"site\", \"charge\"])\nwriter.writeheader()\nwriter.writerow({\"site\": \"West, Upper\", \"charge\": 6})\ntarget.seek(0)\nprint(list(csv.DictReader(target)))\n"
+              }
+            },
+            {
+              "title": "Create an isolated virtual environment",
+              "text": "A virtual environment puts a project’s installed packages in its own directory using an existing Python installation. In a terminal at the project root, run python -m venv .venv. On macOS or Linux, activate with source .venv/bin/activate. On Windows PowerShell, use .venv\\Scripts\\Activate.ps1. Activation adjusts the shell’s executable lookup. You can also call the environment’s Python directly, such as .venv/bin/python on macOS/Linux or .venv\\Scripts\\python.exe on Windows. To verify which interpreter runs, use python -c \"import sys; print(sys.executable)\". Keep .venv out of version control and recreate it on a new machine.",
+              "example": {
+                "code": "import sys\n\nprint(sys.executable)\nprint(sys.prefix != sys.base_prefix)\n"
+              }
+            },
+            {
+              "title": "Use pip through the selected Python",
+              "text": "python -m pip --version shows which Python installation pip belongs to. python -m pip list shows installed distributions. To practice installing a pinned dependency in a separate environment with network access, run python -m pip install \"pytest==8.3.5\" and then python -m pip show pytest. A project with third-party dependencies normally records its package requirements and installs them with python -m pip install -r requirements.txt. Pinning or using a lock file makes versions more reproducible. This chapter’s project uses only the standard library and can run without downloading packages.",
+              "example": {
+                "code": "import csv\nimport unittest\n\nprint(csv.__name__, unittest.__name__)\n"
+              }
+            }
+          ],
+          "run": "import csv\nfrom io import StringIO\n\nsource = StringIO('site,charge\\n\"West, Upper\",6\\n')\nrow = next(csv.DictReader(source))\nprint(row[\"site\"])\nprint(row[\"charge\"], type(row[\"charge\"]).__name__)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What is the site value for a record written as \"West, Upper\",6 under the site,charge header?",
+                "choices": [
+                  "csv treats the quoted comma as part of the site field.",
+                  "West",
+                  "\"West",
+                  "West, Upper"
+                ],
+                "answer": 3,
+                "feedback": "Upper",
+                "reference": "instrument-import",
+                "topic": "Quoted fields and DictReader"
+              },
+              {
+                "prompt": "What type does DictReader initially return for the charge cell containing 6?",
+                "choices": [
+                  "int",
+                  "str",
+                  "float",
+                  "It reads fields as text. Convert fields that need a numeric type."
+                ],
+                "answer": 1,
+                "feedback": "bool",
+                "reference": "instrument-import",
+                "topic": "Quoted fields and DictReader"
+              },
+              {
+                "prompt": "What value denotes a short CSV row’s missing charge with the default DictReader?",
+                "choices": [
+                  "The default restval is None. A real zero arrives as the string \"0\".",
+                  "\"0\"",
+                  "None",
+                  "0"
+                ],
+                "answer": 2,
+                "feedback": "An empty dict",
+                "reference": "instrument-import",
+                "topic": "Validate the table and the rows"
+              },
+              {
+                "prompt": "When should the parser check that the header exactly matches its required column list?",
+                "choices": [
+                  "Validate the format even when there are no data rows.",
+                  "After trying to convert every charge.",
+                  "After printing the report.",
+                  "Before interpreting any rows."
+                ],
+                "answer": 3,
+                "feedback": "Only when a charge is negative.",
+                "reference": "instrument-import",
+                "topic": "Validate the table and the rows"
+              },
+              {
+                "prompt": "Which tool writes a record containing a comma without breaking its column count?",
+                "choices": [
+                  "A CSV writer handles quoting and field separators.",
+                  "\",\".join without quoting",
+                  "csv.writer or csv.DictWriter",
+                  "float()"
+                ],
+                "answer": 2,
+                "feedback": "str.split",
+                "reference": "instrument-import",
+                "topic": "Writing CSV and testing round trips"
+              },
+              {
+                "prompt": "What should a round-trip test compare after reading back a written CSV row?",
+                "choices": [
+                  "Reading back values verifies that serialization preserved them.",
+                  "The names of the Python files.",
+                  "Only the number of characters in the file.",
+                  "The original field values, applying the specified type conversion."
+                ],
+                "answer": 3,
+                "feedback": "Only the size of the header.",
+                "reference": "instrument-import",
+                "topic": "Writing CSV and testing round trips"
+              },
+              {
+                "prompt": "Which command creates the local environment named .venv?",
+                "choices": [
+                  "Run the venv module with the desired environment path.",
+                  "python -m pip .venv",
+                  "python -m venv .venv",
+                  "python -m unittest .venv"
+                ],
+                "answer": 2,
+                "feedback": "python .venv",
+                "reference": "instrument-import",
+                "topic": "Create an isolated virtual environment"
+              },
+              {
+                "prompt": "What does activating a virtual environment change for the current shell?",
+                "choices": [
+                  "Activation changes executable lookup for the shell.",
+                  "Which Python executable a plain python command finds.",
+                  "The operating system’s Python installation for every user.",
+                  "Every project’s source code."
+                ],
+                "answer": 1,
+                "feedback": "The file format used by CSV.",
+                "reference": "instrument-import",
+                "topic": "Create an isolated virtual environment"
+              },
+              {
+                "prompt": "Which command installs dependencies from requirements.txt using the selected interpreter?",
+                "choices": [
+                  "python -m venv requirements.txt",
+                  "Run pip as a module of the chosen Python and pass the requirements file.",
+                  "python requirements.txt",
+                  "python -m pip install -r requirements.txt"
+                ],
+                "answer": 3,
+                "feedback": "python -m pip list requirements.txt",
+                "reference": "instrument-import",
+                "topic": "Use pip through the selected Python"
+              },
+              {
+                "prompt": "What do you need to install with pip to use Python’s csv module?",
+                "choices": [
+                  "Pytest",
+                  "No package. csv is included with Python.",
+                  "A package called csv on every new machine.",
+                  "csv is in the standard library."
+                ],
+                "answer": 1,
+                "feedback": "A database driver",
+                "reference": "instrument-import",
+                "topic": "Use pip through the selected Python"
+              }
+            ],
+            [
+              {
+                "prompt": "Why is line.split(\",\") unsuitable for a CSV site named \"Low Pass, East\"?",
+                "choices": [
+                  "It automatically converts the site to a number.",
+                  "It prevents the file from being opened.",
+                  "It splits the comma inside the quoted site name.",
+                  "A simple split cannot interpret quoted fields."
+                ],
+                "answer": 2,
+                "feedback": "It replaces all missing cells with None.",
+                "reference": "instrument-import",
+                "topic": "Quoted fields and DictReader"
+              },
+              {
+                "prompt": "In a small test, what can hold CSV text in memory and be passed to DictReader?",
+                "choices": [
+                  "pathlib.Path alone",
+                  "io.StringIO",
+                  "int()",
+                  "StringIO offers a text stream interface without a disk file."
+                ],
+                "answer": 1,
+                "feedback": "A set of column names",
+                "reference": "instrument-import",
+                "topic": "Quoted fields and DictReader"
+              },
+              {
+                "prompt": "Which condition distinguishes a missing cell from the valid integer zero after parsing?",
+                "choices": [
+                  "charge is None",
+                  "charge == 0",
+                  "if not charge",
+                  "Treat None as absence. Zero is a legitimate reading."
+                ],
+                "answer": 0,
+                "feedback": "charge <= 0",
+                "reference": "instrument-import",
+                "topic": "Validate the table and the rows"
+              },
+              {
+                "prompt": "Where does DictReader put cells beyond the header’s column count by default?",
+                "choices": [
+                  "Under the key None",
+                  "In a new automatically named column",
+                  "The default restkey for extra fields is None.",
+                  "Under the first column name"
+                ],
+                "answer": 0,
+                "feedback": "It drops them before returning the row.",
+                "reference": "instrument-import",
+                "topic": "Validate the table and the rows"
+              },
+              {
+                "prompt": "What does DictWriter.writeheader() write?",
+                "choices": [
+                  "One blank data row.",
+                  "A row containing the specified field names in field order.",
+                  "The header follows the declared fieldnames order.",
+                  "Only the first field name."
+                ],
+                "answer": 1,
+                "feedback": "A list of packages used by the program.",
+                "reference": "instrument-import",
+                "topic": "Writing CSV and testing round trips"
+              },
+              {
+                "prompt": "How should the CSV file be opened in text mode to let csv handle line endings?",
+                "choices": [
+                  "Let the CSV module manage newline conventions.",
+                  "With newline=\"\" and a known encoding",
+                  "With newline=\"|\"",
+                  "In integer mode"
+                ],
+                "answer": 1,
+                "feedback": "As an unparsed set of lines",
+                "reference": "instrument-import",
+                "topic": "Writing CSV and testing round trips"
+              },
+              {
+                "prompt": "Can you run a virtual environment’s Python without activating it?",
+                "choices": [
+                  "Only when the project has no dependencies.",
+                  "Activation is a shortcut for changing command lookup.",
+                  "Yes. Invoke the executable inside the environment directly.",
+                  "No. Its executable is disabled until activation."
+                ],
+                "answer": 2,
+                "feedback": "Only with an administrator account.",
+                "reference": "instrument-import",
+                "topic": "Create an isolated virtual environment"
+              },
+              {
+                "prompt": "Which command prints the executable that the current python command uses?",
+                "choices": [
+                  "python -m venv .venv",
+                  "python -c \"import sys; print(sys.executable)\"",
+                  "sys.executable reports the actual interpreter location.",
+                  "python -m csv"
+                ],
+                "answer": 1,
+                "feedback": "python -m unittest -v",
+                "reference": "instrument-import",
+                "topic": "Create an isolated virtual environment"
+              },
+              {
+                "prompt": "How do you check which pip the selected python command uses?",
+                "choices": [
+                  "Using -m runs pip through that interpreter and --version reports its location.",
+                  "python -c \"import csv\"",
+                  "python -m venv --version",
+                  "python -m pip --version"
+                ],
+                "answer": 3,
+                "feedback": "python --help",
+                "reference": "instrument-import",
+                "topic": "Use pip through the selected Python"
+              },
+              {
+                "prompt": "Why record an external package’s exact version for a shared project?",
+                "choices": [
+                  "It makes your source files larger.",
+                  "A later setup can install the same tested version.",
+                  "Pinned or locked versions reduce unplanned differences across setups.",
+                  "It forces all packages to be built into Python."
+                ],
+                "answer": 1,
+                "feedback": "It makes package installation require no network in all environments.",
+                "reference": "instrument-import",
+                "topic": "Use pip through the selected Python"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "gauge-audit",
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "prompt": "Two registry objects unexpectedly share their events. Which specific change fixes the defect?",
+            "choices": [
+              "Move events to a global variable.",
+              "Create self.events = [] inside __init__.",
+              "Creating the list inside the initializer gives each object its own state.",
+              "Call len(events) before every append."
+            ],
+            "answer": 1,
+            "feedback": "Use a class attribute events = [].",
+            "reference": "instrument-registry",
+            "topic": "Mutable fields belong to the instance"
+          },
+          {
+            "prompt": "A function declares -> float | None. What could it return for a valid file with no measurements?",
+            "choices": [
+              "A mandatory float whose value is zero.",
+              "The annotation allows explicit absence as well as a float.",
+              "None, if that is the contract for an empty file.",
+              "An empty string to satisfy the annotation."
+            ],
+            "answer": 2,
+            "feedback": "Any list must be converted to a float.",
+            "reference": "instrument-registry",
+            "topic": "Type annotations"
+          },
+          {
+            "prompt": "What happens if you construct a plain dataclass with a string in an int-annotated field?",
+            "choices": [
+              "The string is always converted to an integer.",
+              "The value can be stored unless explicit validation rejects it.",
+              "The field assignment is always interrupted by TypeError.",
+              "The generated initializer assigns values. It does not enforce annotations."
+            ],
+            "answer": 1,
+            "feedback": "The string is silently replaced with zero.",
+            "reference": "instrument-registry",
+            "topic": "Dataclasses for records"
+          },
+          {
+            "prompt": "How many fields does a CSV reader return for the row \"Observatory, East\",12?",
+            "choices": [
+              "Two",
+              "Three",
+              "A field enclosed in quotes treats its comma as part of the field.",
+              "One"
+            ],
+            "answer": 0,
+            "feedback": "Four",
+            "reference": "instrument-import",
+            "topic": "Quoted fields and DictReader"
+          },
+          {
+            "prompt": "An import policy treats a missing charge as invalid and zero as valid. Which pair of test rows distinguishes the cases?",
+            "choices": [
+              "Ridge,0 and Ridge,0",
+              "Ridge,4 and Ridge,9",
+              "Ridge and Ridge,0",
+              "One row is short and the other includes a real zero."
+            ],
+            "answer": 2,
+            "feedback": "Ridge, and Ridge,",
+            "reference": "instrument-import",
+            "topic": "Validate the table and the rows"
+          },
+          {
+            "prompt": "A teammate used a global Python install for earlier projects. What verifies this audit works in isolation?",
+            "choices": [
+              "Copy the original machine’s .venv directory.",
+              "A separate fresh environment verifies what the commands actually require.",
+              "Create a new venv, use its Python, and run the documented commands.",
+              "Run once with all existing global packages."
+            ],
+            "answer": 2,
+            "feedback": "Inspect just the sample output screenshot.",
+            "reference": "instrument-import",
+            "topic": "Create an isolated virtual environment"
+          }
+        ],
+        [
+          {
+            "prompt": "What line should a Reading constructor use to store a site parameter on the object?",
+            "choices": [
+              "site = self.site",
+              "self.site = site",
+              "Reading = site",
+              "Assign the incoming parameter to an instance attribute."
+            ],
+            "answer": 1,
+            "feedback": "site = str",
+            "reference": "instrument-registry",
+            "topic": "Objects and instance state"
+          },
+          {
+            "prompt": "Can freezing a dataclass with a list field prevent append to that inner list?",
+            "choices": [
+              "No. Freezing prevents reassigning the field, while the list can still change.",
+              "No. Frozen dataclasses check types only.",
+              "Frozen affects field assignment. It is not a deep freeze.",
+              "Yes. All nested values become immutable."
+            ],
+            "answer": 0,
+            "feedback": "Yes, if the annotation is list[str].",
+            "reference": "instrument-registry",
+            "topic": "Dataclasses for records"
+          },
+          {
+            "prompt": "Why might a separate parse_readings function help test a command-line project?",
+            "choices": [
+              "A class cannot be tested by unittest.",
+              "A test can pass a text stream and examine records without restarting the CLI.",
+              "Composition separates reading, validation, and presentation, so each can be exercised directly.",
+              "It removes the need to define an input format."
+            ],
+            "answer": 1,
+            "feedback": "Every test must open the exact bundled file.",
+            "reference": "instrument-registry",
+            "topic": "Composition and validation"
+          },
+          {
+            "prompt": "A DictReader file includes the right number of fields but in the wrong header order. The contract requires exact order. What is an appropriate check?",
+            "choices": [
+              "Only check the number of parsed rows.",
+              "Compare reader.fieldnames to the required list before parsing.",
+              "Compare sets of the names.",
+              "List equality detects wrong ordering as well as missing or extra names."
+            ],
+            "answer": 1,
+            "feedback": "Sort both lists before comparing.",
+            "reference": "instrument-import",
+            "topic": "Validate the table and the rows"
+          },
+          {
+            "prompt": "Which test verifies a written station with an embedded quotation mark survives serialization?",
+            "choices": [
+              "Reading back the decoded field verifies correct escaping and round-trip behavior.",
+              "Split output on the first quote.",
+              "Compare just the lengths of original and written text.",
+              "Read the emitted CSV with a CSV parser and compare the decoded name."
+            ],
+            "answer": 3,
+            "feedback": "Check that the output ends with any symbol.",
+            "reference": "instrument-import",
+            "topic": "Writing CSV and testing round trips"
+          },
+          {
+            "prompt": "Two Python interpreters are on a machine. How can you run pip for the specific environment you chose?",
+            "choices": [
+              "The interpreter used with -m determines where pip runs.",
+              "Run the first bare pip command on PATH regardless of Python choice.",
+              "Use import csv to activate it.",
+              "Run its Python executable with -m pip."
+            ],
+            "answer": 3,
+            "feedback": "Install into every environment from one command.",
+            "reference": "instrument-import",
+            "topic": "Use pip through the selected Python"
+          }
+        ]
+      ]
+    }
+  },
+  {
     "id": "ledger-vault",
     "version": 1,
     "stage": "Backend Engineering",
     "title": "The Ledger Vault",
     "summary": "Turn relay observations into a tested SQLite-backed JSON API and a reproducible local project.",
     "effect": "The Vault stores and serves relay histories across restarts.",
-    "prerequisite": "relayworks",
+    "prerequisite": "instrument-workshop",
     "cycles": [
       {
         "quest": "query-readings",

@@ -23,15 +23,23 @@ Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtim
 - The hint ladder is authored. Learners can explicitly reveal a worked solution after the third hint and demonstrate independence on a fresh problem. Optional review and mission variants never block progression.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
 
+## Python fluency
+
+The Surveyor’s Trail follows Signal Ridge. It covers `while` and loop progress, floats and division, slicing, `enumerate`, tuples, sets, `zip`, comprehensions, and shallow copies. The Courier’s Return Survey builds on the validation and running state from **04.b Skyport Courier**. It applies those skills to two aligned data sheets, duplicate handling, and decimal summaries. The independent variant changes which reading to keep.
+
 ## Relay Report CLI
 
-The Relayworks opens after Signal Ridge. Its readings and exercises cover text parsing, file I/O, modules, shell arguments, and regression tests. The chapter mission includes editable Python modules, a learner-written `unittest` suite, a README, and a bundled sample. Its independent variant changes the duplicate-reading policy.
+The Relayworks opens after The Surveyor’s Trail. Its readings and exercises cover text parsing, file I/O, modules, shell arguments, and regression tests. The chapter mission includes editable Python modules, a learner-written `unittest` suite, a README, and a bundled sample. Its independent variant changes the duplicate-reading policy.
 
 Use **Download project ZIP** in the mission workspace to export the current files. Extract the ZIP, open the project directory in a terminal, and follow the README. Standard Python 3.10+ is sufficient. The sample command is `python relay_report.py samples/readings.csv`. The suite command is `python -m unittest -v`.
 
+## Gauge Audit
+
+The Instrument Workshop follows The Relayworks. It covers independent instance state, type hints, `dataclasses`, `csv`, `io.StringIO`, `venv`, and `pip`. The mission exports a typed CSV audit CLI. Its test suite must distinguish missing readings from valid zeroes and catch a change in duplicate policy. Extract the ZIP and follow its README to run the sample and tests in a fresh virtual environment. The mission uses only the standard library.
+
 ## Beacon Ledger API
 
-The Ledger Vault opens after The Relayworks. Build a SQLite-backed service with bound queries, JSON validation, stable response contracts, and integration tests. Browser **Run** sends sample requests to the real Python application without opening a network listener. Browser checks verify that rejected requests leave the database unchanged and that valid readings survive recreating the application.
+The Ledger Vault opens after The Instrument Workshop. Build a SQLite-backed service with bound queries, JSON validation, stable response contracts, and integration tests. Browser **Run** sends sample requests to the real Python application without opening a network listener. Browser checks verify that rejected requests leave the database unchanged and that valid readings survive recreating the application.
 
 Download the project ZIP for a local HTTP server and its tests. Run the commands in the project README, restart the server using the same database file, and explain the behavior of one success case and one failure case. The independent variant adds an exact beacon filter.
 

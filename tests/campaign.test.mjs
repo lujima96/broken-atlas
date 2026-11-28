@@ -7,7 +7,7 @@ const read = async file => readFile(new URL(file, import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(await read('../src/campaign.ts'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 })
-const { abandonTest, assessmentKey, buildCampaign, recordAssessment, resolveStep, scoreAssessment, quizKey: versionedQuizKey } =
+const { abandonTest, assessmentKey, buildCampaign, recordAssessment, resolveStep, retainChapterAccess, scoreAssessment, quizKey: versionedQuizKey } =
   await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'))
 const chapters = JSON.parse(await read('../src/content/chapters.json'))
 const quests = JSON.parse(await read('../src/content/ashen-reach.json'))
@@ -118,23 +118,64 @@ test('the Python-zero reading opens two script exercises in order', () => {
   assert.equal(step(after, 'practice:ember-ledger').state, 'available')
 })
 
-test('The Relayworks opens after the Signal Ridge mission without relocking the earlier route', () => {
-  let value = markReading(empty())
-  for (const chapter of chapters.slice(1, 3)) {
-    for (const cycle of chapter.cycles) {
-      const reading = assessmentKey(chapter, { id: `reading:${cycle.quest}` })
-      const quiz = versionedQuizKey(chapter, { id: `quiz:${cycle.quest}` }, cycle.quiz)
-      value.readings[reading] = { position: 0, finished: true }
-      value = recordAssessment(value, quiz, pass)
-      for (const exercise of cycle.exercises ?? []) value.records[`${exercise}@1`] = { completedAt: 1 }
-      value.records[`${cycle.quest}@1`] = { completedAt: 1, independentAt: 2 }
-    }
-    value = recordAssessment(value, assessmentKey(chapter, { id: `test:${chapter.id}` }), pass)
-    if (chapter.id !== 'signal-ridge') value.records[`${chapter.mission}@1`] = { completedAt: 3 }
+function passChapterTest(value, chapterId) {
+  const chapter = chapters.find(item => item.id === chapterId)
+  for (const cycle of chapter.cycles) {
+    const reading = assessmentKey(chapter, { id: `reading:${cycle.quest}` })
+    const quiz = versionedQuizKey(chapter, { id: `quiz:${cycle.quest}` }, cycle.quiz)
+    value.readings[reading] = { position: 0, finished: true }
+    value = recordAssessment(value, quiz, pass)
+    for (const exercise of cycle.exercises ?? []) value.records[`${exercise}@1`] = { completedAt: 1 }
+    value.records[`${cycle.quest}@1`] = { completedAt: 1, independentAt: 2 }
   }
-  assert.equal(step(value, 'reading:parse-relay-row').state, 'locked')
+  return recordAssessment(value, assessmentKey(chapter, { id: `test:${chapter.id}` }), pass)
+}
+
+function surveyedProgress() {
+  let value = passChapterTest(empty(), 'ashen-reach')
+  value.records['courier-dispatch@1'] = { completedAt: 3 }
+  value = passChapterTest(value, 'signal-ridge')
   value.records['relay-at-dawn@1'] = { completedAt: 3 }
+  return value
+}
+
+test('fresh progress requires both assessments in the added chapters', () => {
+  let value = retainChapterAccess(chapters, quests, empty(), founder)
+  assert.deepEqual(value.retainedChapterAccess, [])
+  value = { ...value, ...surveyedProgress() }
+  assert.equal(step(value, 'reading:survey-window').state, 'available')
+  value = passChapterTest(value, 'surveyors-trail')
+  assert.equal(step(value, 'mission:return-courier-survey').state, 'available')
+  assert.equal(step(value, 'reading:parse-relay-row').state, 'locked')
+  value.records['return-courier-survey@1'] = { completedAt: 3 }
   assert.equal(step(value, 'reading:parse-relay-row').state, 'available')
-  assert.equal(step(value, 'mission:relay-report-cli').state, 'locked')
+
+  value = passChapterTest(value, 'relayworks')
+  value.records['relay-report-cli@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:instrument-registry').state, 'available')
+  value = passChapterTest(value, 'instrument-workshop')
+  assert.equal(step(value, 'mission:gauge-audit').state, 'available')
+  assert.equal(step(value, 'reading:query-readings').state, 'locked')
+  assert.strictEqual(retainChapterAccess(chapters, quests, value, founder), value)
+  value.records['gauge-audit@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:query-readings').state, 'available')
+})
+
+test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {
+  const saved = surveyedProgress()
+  const migrated = retainChapterAccess(chapters, quests, saved, founder)
+  assert.deepEqual(migrated.retainedChapterAccess, ['relayworks'])
+  assert.equal(step(migrated, 'reading:parse-relay-row').state, 'available')
+  assert.equal(step(migrated, 'reading:query-readings').state, 'locked')
+
+  let value = passChapterTest(saved, 'relayworks')
+  value.records['relay-report-cli@1'] = { completedAt: 3 }
+  value = retainChapterAccess(chapters, quests, value, founder)
+  assert.deepEqual(value.retainedChapterAccess, ['relayworks', 'ledger-vault'])
+  assert.equal(step(value, 'reading:query-readings').state, 'available')
   assert.equal(step(value, 'practice:skyport-courier').state, 'passed')
+  assert.equal(step(value, 'reading:survey-window').state, 'available')
+  assert.equal(step(value, 'reading:instrument-registry').state, 'available')
+  assert.equal(step(value, 'mission:return-courier-survey').state, 'locked')
+  assert.equal(step(value, 'mission:gauge-audit').state, 'locked')
 })

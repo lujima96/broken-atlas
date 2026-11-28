@@ -28,7 +28,7 @@ Run `npm test` and `npm run build` before shipping. Validate a new project both 
 
 ## Curriculum direction
 
-- Foundations through The Relayworks establish Python fluency, CLI workflows, modules, file I/O, and regression tests.
+- Foundations through The Instrument Workshop establish Python fluency, CLI workflows, modules, regression tests, typed records, CSV processing, and reproducible environments. The Surveyor’s Trail revisits the validation and running state of 04.b Skyport Courier in a fresh problem.
 - The backend portfolio path adds relational data, HTTP, validation, persistent state, integration tests, operational basics, and reproducibility.
 - Later chapters should teach reproducible data preparation, honest model evaluation, hands-on training, and serving and monitoring models. Prefer an end-to-end project with documented tradeoffs and an independent follow-up over disconnected demos.
 - Evaluate readiness through observable work. A learner can start from a specification, finish an artifact, show pass and failure evidence, explain design decisions, and adapt it when requirements change.
