@@ -49,7 +49,7 @@ export const taskSchema = z.object({
   objective: name,
   rules: z.array(name).min(1),
   cases: z.array(caseSchema).min(1),
-  packages: z.tuple([z.literal('sqlite3')]).optional(),
+  packages: z.array(z.enum(['sqlite3', 'numpy', 'pandas'])).min(1).optional(),
   project: z.object({
     archive: slug,
     files: z.record(editableFile, z.string()),

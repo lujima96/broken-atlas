@@ -8183,5 +8183,1109 @@
       },
       "reflectionPrompt": "Explain how a failed migration leaves the previous schema intact. Describe what /live and /ready report during a storage outage, and what you would check before reusing the volume with an older image."
     }
+  },
+  {
+    "id": "audit-missing-charge",
+    "chapter_id": "survey-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Audit missing readings",
+    "competency": "Use pandas to count missing values without discarding valid zeroes.",
+    "story": "The archive received observations from stations that sometimes return a blank charge.",
+    "effect": "The audit tells the crew where to inspect missing measurements.",
+    "location": "The Survey Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "missing_by_site",
+      "starter": "def missing_by_site(rows):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Count observations and missing charges for each beacon.",
+      "rules": [
+        "Each row is [beacon, charge]. Charges are integers, None, or empty text. Count None and empty text as missing.",
+        "Keep a reading of 0 as observed. Return [[beacon, total_rows, missing_rows], ...] sorted by beacon.",
+        "Use a pandas DataFrame and group the rows by beacon. Return an empty list for no source rows."
+      ],
+      "cases": [
+        {
+          "name": "Blank and zero",
+          "args": [
+            [
+              [
+                "West",
+                null
+              ],
+              [
+                "East",
+                0
+              ],
+              [
+                "East",
+                ""
+              ],
+              [
+                "West",
+                9
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "East",
+              2,
+              1
+            ],
+            [
+              "West",
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "All observed",
+          "args": [
+            [
+              [
+                "A",
+                0
+              ],
+              [
+                "A",
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "A",
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "No observations",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why count missing values with an explicit check?",
+        "choices": [
+          "Zero is a valid observation.",
+          "The code always raises an error.",
+          "Each station can produce at most one zero.",
+          "All pandas columns contain strictly positive numbers."
+        ],
+        "answer": 0,
+        "feedback": "Truthiness alone would wrongly treat zero as missing."
+      },
+      "packages": [
+        "pandas"
+      ]
+    },
+    "hints": [
+      "Which charge values represent absence in this input?",
+      "Build a Boolean Series from isna and the empty-string test.",
+      "Group by beacon and sum the Boolean missing flag within each group."
+    ]
+  },
+  {
+    "id": "normalize-ledger-times",
+    "chapter_id": "survey-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Normalize event times",
+    "competency": "Compare instants across timezone offsets.",
+    "story": "Two crews record the same hour using different local times.",
+    "effect": "The archive can sort observations by when they happened.",
+    "location": "The Survey Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "normalize_events",
+      "starter": "def normalize_events(rows):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return valid [event_id, UTC time] rows sorted by UTC time and ID.",
+      "rules": [
+        "Each row is [event_id, time]. Times use ISO 8601 calendar dates and seconds; an offset is required. Examples use Z, a numeric offset, or a blank/invalid value.",
+        "Strip surrounding whitespace. Parse using datetime.fromisoformat. If parsing fails or there is no timezone offset, skip the row.",
+        "Convert valid times to UTC and format YYYY-MM-DDTHH:MM:SSZ. Preserve all valid IDs, breaking ties by ID."
+      ],
+      "cases": [
+        {
+          "name": "Mixed offsets",
+          "args": [
+            [
+              [
+                "B",
+                "2026-05-01T12:00:00+02:00"
+              ],
+              [
+                "A",
+                "2026-05-01T10:00:00Z"
+              ],
+              [
+                "C",
+                "2026-05-01T09:30:00-01:00"
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "A",
+              "2026-05-01T10:00:00Z"
+            ],
+            [
+              "B",
+              "2026-05-01T10:00:00Z"
+            ],
+            [
+              "C",
+              "2026-05-01T10:30:00Z"
+            ]
+          ]
+        },
+        {
+          "name": "Bad and naive",
+          "args": [
+            [
+              [
+                "a",
+                "not a time"
+              ],
+              [
+                "b",
+                "2026-05-01T10:00:00"
+              ],
+              [
+                "c",
+                " 2026-05-01T10:00:00Z "
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "c",
+              "2026-05-01T10:00:00Z"
+            ]
+          ]
+        },
+        {
+          "name": "Day change",
+          "args": [
+            [
+              [
+                "x",
+                "2026-05-01T00:30:00+01:00"
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "x",
+              "2026-04-30T23:30:00Z"
+            ]
+          ]
+        },
+        {
+          "name": "No events",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What is wrong with sorting raw timestamp strings that use different offsets?",
+        "choices": [
+          "A UTC string cannot be sorted.",
+          "Python sorts dates by their timezone name.",
+          "Text order can differ from chronological order.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Convert equivalent instants to one timezone before comparing."
+      },
+      "packages": [
+        "pandas"
+      ]
+    },
+    "hints": [
+      "Which strings say where their local time is measured?",
+      "A parsed datetime with no utcoffset still lacks an offset.",
+      "Convert to timezone.utc before sorting, then use the event ID to break ties."
+    ],
+    "concept": "Normalize comparable values at the boundary, then make sorting and duplicate policy explicit.",
+    "example": {
+      "code": "from datetime import datetime, timezone\n\nleft = datetime.fromisoformat(\"2026-05-01T12:00:00+02:00\")\nright = datetime.fromisoformat(\"2026-05-01T10:00:00Z\")\nprint(left.astimezone(timezone.utc) == right)\n",
+      "note": "Different clock readings identify the same instant after offset conversion."
+    },
+    "prediction": {
+      "prompt": "What does the comparison print?",
+      "choices": [
+        "None",
+        "The code always raises an error.",
+        "False",
+        "True"
+      ],
+      "answer": 3,
+      "feedback": "Both values describe 10:00 UTC."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "keep_first_valid",
+      "starter": "def keep_first_valid(rows):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Choose the first valid measurement for each ID, tracking rejected inputs.",
+      "rules": [
+        "Rows are [event_id, charge], with nonempty string IDs. Charge is valid only if its exact type is int and its value is 0 through 1000 inclusive.",
+        "Check the charge before deciding if an ID has already been accepted. Keep the first valid charge per ID.",
+        "Return {\"kept\": [[event_id, charge], ...], \"rejected\": [[one_based_row_number, reason], ...]}. Reasons are invalid_charge or duplicate_id. Preserve input order."
+      ],
+      "cases": [
+        {
+          "name": "Invalid row leaves ID available",
+          "args": [
+            [
+              [
+                "a",
+                null
+              ],
+              [
+                "a",
+                0
+              ],
+              [
+                "a",
+                3
+              ],
+              [
+                "b",
+                true
+              ]
+            ]
+          ],
+          "expected": {
+            "kept": [
+              [
+                "a",
+                0
+              ]
+            ],
+            "rejected": [
+              [
+                1,
+                "invalid_charge"
+              ],
+              [
+                3,
+                "duplicate_id"
+              ],
+              [
+                4,
+                "invalid_charge"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Check values before duplicates",
+          "args": [
+            [
+              [
+                "a",
+                1000
+              ],
+              [
+                "a",
+                1001
+              ],
+              [
+                "b",
+                5
+              ]
+            ]
+          ],
+          "expected": {
+            "kept": [
+              [
+                "a",
+                1000
+              ],
+              [
+                "b",
+                5
+              ]
+            ],
+            "rejected": [
+              [
+                2,
+                "invalid_charge"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "No events",
+          "args": [
+            []
+          ],
+          "expected": {
+            "kept": [],
+            "rejected": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "When should an event ID enter the seen set?",
+        "choices": [
+          "When any row mentions the ID.",
+          "After an event with that ID passes validation.",
+          "Only after the same ID is seen twice.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Rejected measurements leave room for a later valid measurement."
+      }
+    }
+  },
+  {
+    "id": "summarize-charge-array",
+    "chapter_id": "survey-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Summarize a charge array",
+    "competency": "Use NumPy to distinguish measurement spread from average.",
+    "story": "The archive needs a count, center, and spread for a group of observations.",
+    "effect": "Stable readings differ visibly from variable readings.",
+    "location": "The Survey Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "summarize_charges",
+      "starter": "def summarize_charges(charges):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Report count, arithmetic mean, and population standard deviation.",
+      "rules": [
+        "Build a NumPy array and calculate the mean and standard deviation with ddof=0.",
+        "Return keys count, mean, and std. Format numerical summaries as strings with exactly two decimal places.",
+        "For an empty list, return count 0 and empty strings for mean and std."
+      ],
+      "cases": [
+        {
+          "name": "Zero is measured",
+          "args": [
+            [
+              0,
+              10
+            ]
+          ],
+          "expected": {
+            "count": 2,
+            "mean": "5.00",
+            "std": "5.00"
+          }
+        },
+        {
+          "name": "One value",
+          "args": [
+            [
+              7
+            ]
+          ],
+          "expected": {
+            "count": 1,
+            "mean": "7.00",
+            "std": "0.00"
+          }
+        },
+        {
+          "name": "Spread needs square root",
+          "args": [
+            [
+              0,
+              0,
+              6
+            ]
+          ],
+          "expected": {
+            "count": 3,
+            "mean": "2.00",
+            "std": "2.83"
+          }
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": {
+            "count": 0,
+            "mean": "",
+            "std": ""
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "What population standard deviation can a single measured value have?",
+        "choices": [
+          "Always one.",
+          "The value itself.",
+          "Zero.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "The only value equals its own mean."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "What distinction will count make when mean is zero versus blank?",
+      "np.std uses the population divisor when ddof=0.",
+      "Check the number of observations before aggregating, then format the two statistics."
+    ]
+  },
+  {
+    "id": "select-feature-window",
+    "chapter_id": "survey-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Select observations by cutoff",
+    "competency": "Filter timestamped measurements by entity and point-in-time eligibility.",
+    "story": "The archive wants to replay what a station could have known before a decision.",
+    "effect": "Future observations stay out of its earlier feature rows.",
+    "location": "The Survey Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "recent_charges",
+      "starter": "def recent_charges(rows, beacon, cutoff):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return charges for one beacon from the 60 minutes before the cutoff.",
+      "rules": [
+        "Each row is [beacon, observed_at, charge]. Timestamps are ISO strings with timezone offsets. Match the same beacon and the interval [cutoff − 60 minutes, cutoff).",
+        "Include the lower endpoint. Exclude the cutoff and any later observation.",
+        "Use pandas to parse the timestamps and filter the DataFrame. Return selected charges in source order."
+      ],
+      "cases": [
+        {
+          "name": "Both boundaries and another station",
+          "args": [
+            [
+              [
+                "A",
+                "2026-05-01T11:00:00Z",
+                90
+              ],
+              [
+                "A",
+                "2026-05-01T09:00:00Z",
+                1
+              ],
+              [
+                "A",
+                "2026-05-01T10:00:00Z",
+                2
+              ],
+              [
+                "B",
+                "2026-05-01T10:59:59Z",
+                7
+              ],
+              [
+                "A",
+                "2026-05-01T10:30:00Z",
+                0
+              ],
+              [
+                "A",
+                "2026-05-01T11:00:01Z",
+                91
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": [
+            2,
+            0
+          ]
+        },
+        {
+          "name": "Offsets refer to instants",
+          "args": [
+            [
+              [
+                "A",
+                "2026-05-01T11:30:00+01:00",
+                3
+              ],
+              [
+                "A",
+                "2026-05-01T12:00:00+01:00",
+                9
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": [
+            3
+          ]
+        },
+        {
+          "name": "No readings for requested beacon",
+          "args": [
+            [
+              [
+                "B",
+                "2026-05-01T10:50:00Z",
+                3
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": []
+        },
+        {
+          "name": "Empty data",
+          "args": [
+            [],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which upper bound keeps cutoff-time observations out?",
+        "choices": [
+          "observed_at <= cutoff",
+          "observed_at > cutoff",
+          "The code always raises an error.",
+          "observed_at < cutoff"
+        ],
+        "answer": 3,
+        "feedback": "The right endpoint is exclusive."
+      },
+      "packages": [
+        "pandas"
+      ]
+    },
+    "hints": [
+      "Which station and two time comparisons must each row satisfy?",
+      "Parse timestamps with utc=True. Combine parenthesized Boolean Series with &.",
+      "Use .loc[mask, \"charge\"] and convert the selected Series into a list."
+    ],
+    "concept": "Feature windows use only the observations available before the chosen decision time.",
+    "example": {
+      "code": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n",
+      "note": "These fixed-width clock strings share a day and timezone. Real event times should be parsed before filtering."
+    },
+    "prediction": {
+      "prompt": "Which charges are selected?",
+      "choices": [
+        "[2, 5, 90]",
+        "[5]",
+        "[2, 5]",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The start is included and the cutoff is excluded."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "long_window",
+      "starter": "def long_window(rows, beacon, cutoff):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return charges for one beacon from the 120 minutes before the cutoff.",
+      "rules": [
+        "Each row is [beacon, observed_at, charge]. Timestamps are ISO strings with timezone offsets. Match the same beacon and the interval [cutoff − 120 minutes, cutoff).",
+        "Include the lower endpoint. Exclude the cutoff and any later observation.",
+        "Use pandas to parse the timestamps and filter the DataFrame. Return selected charges in source order."
+      ],
+      "cases": [
+        {
+          "name": "Both boundaries and another station",
+          "args": [
+            [
+              [
+                "A",
+                "2026-05-01T11:00:00Z",
+                90
+              ],
+              [
+                "A",
+                "2026-05-01T09:00:00Z",
+                1
+              ],
+              [
+                "A",
+                "2026-05-01T10:00:00Z",
+                2
+              ],
+              [
+                "B",
+                "2026-05-01T10:59:59Z",
+                7
+              ],
+              [
+                "A",
+                "2026-05-01T10:30:00Z",
+                0
+              ],
+              [
+                "A",
+                "2026-05-01T11:00:01Z",
+                91
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "name": "Offsets refer to instants",
+          "args": [
+            [
+              [
+                "A",
+                "2026-05-01T11:30:00+01:00",
+                3
+              ],
+              [
+                "A",
+                "2026-05-01T12:00:00+01:00",
+                9
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": [
+            3
+          ]
+        },
+        {
+          "name": "No readings for requested beacon",
+          "args": [
+            [
+              [
+                "B",
+                "2026-05-01T10:50:00Z",
+                3
+              ]
+            ],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": []
+        },
+        {
+          "name": "Empty data",
+          "args": [
+            [],
+            "A",
+            "2026-05-01T11:00:00Z"
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which upper bound keeps cutoff-time observations out?",
+        "choices": [
+          "observed_at <= cutoff",
+          "observed_at > cutoff",
+          "The code always raises an error.",
+          "observed_at < cutoff"
+        ],
+        "answer": 3,
+        "feedback": "The right endpoint is exclusive."
+      },
+      "packages": [
+        "pandas"
+      ]
+    }
+  },
+  {
+    "id": "beacon-training-dataset",
+    "chapter_id": "survey-archive",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Beacon Training Dataset",
+    "competency": "Build, test, and document a point-in-time data pipeline.",
+    "story": "The guild wants to replay past decisions before forecasting service failures.",
+    "effect": "The archive releases documented datasets with auditable sources.",
+    "location": "The Survey Archive",
+    "task": {
+      "filename": "pipeline.py",
+      "starter": "import argparse\nimport csv\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom clean_events import EVENT_FIELDS, clean_events, read_cutoffs\nfrom window_features import FEATURE_FIELDS, build_features\n\nREJECT_FIELDS = (\"row\", \"event_id\", \"reason\")\n\n\ndef write_table(path, fields, data):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.DictWriter(file, fieldnames=fields, lineterminator=\"\\n\")\n        writer.writeheader()\n        writer.writerows(data)\n\n\ndef run_pipeline(events_path, cutoffs_path, output):\n    if output.exists():\n        raise FileExistsError(\"choose a new output directory\")\n    with events_path.open(encoding=\"utf-8\", newline=\"\") as source:\n        events, rejected = clean_events(source)\n    with cutoffs_path.open(encoding=\"utf-8\", newline=\"\") as source:\n        cutoffs = read_cutoffs(source)\n    features = build_features(events, cutoffs)\n    # Write the three CSVs together via a staging directory.\n    return len(events), len(rejected), len(features)\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Build Beacon Ledger feature windows.\")\n    parser.add_argument(\"events\", type=Path)\n    parser.add_argument(\"cutoffs\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args(argv)\n    try:\n        clean, rejected, features = run_pipeline(args.events, args.cutoffs, args.out)\n    except (OSError, ValueError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(f\"Clean events: {clean}; rejected: {rejected}; feature rows: {features}\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "pandas"
+      ],
+      "objective": "Publish an auditable feature dataset from a synthetic Beacon Ledger export.",
+      "rules": [
+        "Require the bundled CSV headers in order. Use the provided timestamp parser and cutoff parser. UTC years 2000–2099 are supported.",
+        "Trim IDs and beacon names; both are required. A charge must be ASCII digits with numeric value 0 through 1000 inclusive. Keep zeros; reject missing charges.",
+        "Choose one rejection reason in this order: invalid_row for short or extra fields, missing_identity, invalid_timestamp, missing_charge, invalid_charge, then duplicate_id. Keep the first valid occurrence of each ID.",
+        "Sort clean events by normalized timestamp, then beacon, then event ID. Rejected rows keep their logical CSV record number, with the header at 1.",
+        "Build one feature row per beacon and cutoff with pandas and NumPy. Match the beacon and use the interval [cutoff − 60 minutes, cutoff).",
+        "Report count as an integer, and arithmetic mean and population standard deviation (ddof=0) as text with two decimals. For no measurements, write count 0 and blank statistics.",
+        "Write clean.csv, rejected.csv, and features.csv with header rows and LF line endings. Publish the output directory only after all three writes finish. Leave an existing output directory intact.",
+        "Add a regression test with observations before, exactly at, and after a cutoff. The test must fail if features include the cutoff. Document the three terminal commands and explain the feature window."
+      ],
+      "project": {
+        "archive": "beacon-training-dataset",
+        "argv": [
+          "data/events.csv",
+          "data/cutoffs.csv",
+          "--out",
+          "dataset"
+        ],
+        "assets": {
+          "data/events.csv": "event_id,beacon,observed_at,charge\ne01,East,2026-05-01T10:00:00Z,0\ne02,East,2026-05-01T11:30:00+01:00,10\ne03,East,2026-05-01T11:00:00Z,900\ne04,West,2026-05-01T10:59:59Z,4\ne05,West,2026-05-01T10:20:00Z,\ne02,East,2026-05-01T10:45:00Z,7\ne06,East,2026-05-01T09:30:00Z,20\ne07,East,2026-05-01T10:10:00,-1\ne08,West,2026-05-01T10:10:00Z,offline\ne09,West,2026-05-01T10:10:00Z,1001\ne10,,2026-05-01T10:10:00Z,9\ne11,East,2026-05-01T10:15:00Z,5,extra\ne12,West,2026-05-01T11:05:00Z,8\ne13,East,2026-05-01T11:01:00Z,800\n",
+          "data/cutoffs.csv": "beacon,cutoff\nWest,2026-05-01T11:00:00Z\nEast,2026-05-01T12:00:00+01:00\nNorth,2026-05-01T11:00:00Z\nWest,2026-05-01T11:06:00Z\n",
+          "docs/features.md": "# Feature definitions\n\nThe dataset is synthetic. Beacon Ledger contributes observation events.\nPrediction cutoffs are separate requests to summarize known history. They carry\nno outcome labels. An event describes a measurement, and an output feature row\ndescribes one station at one prediction cutoff.\n\n| Feature | Calculation |\n| --- | --- |\n| count | Number of valid readings for the same beacon in the 60-minute window before cutoff |\n| mean_charge | Sum of those charges divided by count |\n| std_charge | Population standard deviation of those charges, with divisor equal to count |\n\nThe window includes its lower endpoint and excludes the cutoff itself.\nThe synthetic source assumes timestamps reflect when measurements become\navailable. In a production pipeline with delayed delivery, track availability\ntime as well and require it to precede the cutoff.\n\nWhen the window is empty, count is zero and mean and spread are blank. A\nmeasured zero contributes to count, mean, and spread. One reading has zero\npopulation spread. Means and spreads are formatted with two decimal places\nafter computing them.\n\nThe project does not define a training split. A follow-up can add outcomes\nfrom a later time span and evaluate on cutoffs after the training period.\n",
+          "requirements.txt": "numpy==2.0.2\npandas==2.2.3\npython-dateutil==2.9.0.post0\npytz==2024.1\nsix==1.16.0\ntzdata==2024.2\n",
+          "pipeline_contract.py": "import csv\nfrom io import StringIO\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nfrom clean_events import clean_events, read_cutoffs\nfrom pipeline import run_pipeline\n\nROOT = Path(__file__).resolve().parent\nEVENT_HEADER = \"event_id,beacon,observed_at,charge\\n\"\nCUTOFF_HEADER = \"beacon,cutoff\\n\"\nSAMPLE_EAST = (\"2\", \"5.00\", \"5.00\")\n\n\ndef rows(path):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        return list(csv.DictReader(source))\n\n\nclass PipelineContract(unittest.TestCase):\n    def test_end_to_end_sample_and_feature_values(self):\n        with TemporaryDirectory() as folder:\n            output = Path(folder) / \"dataset\"\n            self.assertEqual(run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output), (7, 7, 4))\n            accepted = rows(output / \"clean.csv\")\n            self.assertEqual([r[\"event_id\"] for r in accepted], [\"e06\", \"e01\", \"e02\", \"e04\", \"e03\", \"e13\", \"e12\"])\n            self.assertEqual(accepted[2][\"observed_at\"], \"2026-05-01T10:30:00Z\")\n            self.assertEqual(accepted[1][\"charge\"], \"0\")\n            self.assertEqual([(r[\"row\"], r[\"reason\"]) for r in rows(output / \"rejected.csv\")], [\n                (\"6\", \"missing_charge\"), (\"7\", \"duplicate_id\"), (\"9\", \"invalid_timestamp\"),\n                (\"10\", \"invalid_charge\"), (\"11\", \"invalid_charge\"), (\"12\", \"missing_identity\"),\n                (\"13\", \"invalid_row\"),\n            ])\n            features = rows(output / \"features.csv\")\n            self.assertEqual([tuple(r[key] for key in (\"count\",\"mean_charge\",\"std_charge\")) for r in features],\n                             [SAMPLE_EAST, (\"0\", \"\", \"\"), (\"1\", \"4.00\", \"0.00\"), (\"2\", \"6.00\", \"2.00\")])\n            self.assertEqual([(r[\"cutoff\"], r[\"beacon\"]) for r in features], [\n                (\"2026-05-01T11:00:00Z\", \"East\"), (\"2026-05-01T11:00:00Z\", \"North\"),\n                (\"2026-05-01T11:00:00Z\", \"West\"), (\"2026-05-01T11:06:00Z\", \"West\"),\n            ])\n            with self.assertRaises(FileExistsError):\n                run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output)\n            self.assertEqual(rows(output / \"features.csv\"), features)\n\n    def test_boundary_inputs_and_validation_order(self):\n        text = EVENT_HEADER + (\n            \"id,A,2026-05-01T00:00:00Z,\\n\"\n            \"id,A,2026-05-01T00:00:00Z,0000\\n\"\n            \"old,A,1999-12-31T23:00:00Z,4\\n\"\n            \"offset,A,2026-05-01T00:00:00+01:65,4\\n\"\n            \"short,A\\n\"\n            \"cap,A,2026-05-01T00:00:00Z,1000\\n\"\n            \"float,A,2026-05-01T00:00:00Z,0.0\\n\"\n        )\n        events, rejected = clean_events(StringIO(text))\n        self.assertEqual([(event[\"event_id\"], event[\"charge\"]) for event in events], [(\"cap\", 1000), (\"id\", 0)])\n        self.assertEqual([row[\"reason\"] for row in rejected], [\n            \"missing_charge\", \"invalid_timestamp\", \"invalid_timestamp\", \"invalid_row\", \"invalid_charge\",\n        ])\n\n    def test_equivalent_cutoffs_are_rejected_as_duplicates(self):\n        text = CUTOFF_HEADER + \"A,2026-05-01T11:00:00Z\\nA,2026-05-01T12:00:00+01:00\\n\"\n        with self.assertRaisesRegex(ValueError, \"duplicate cutoff at row 3\"):\n            read_cutoffs(StringIO(text))\n\n    def test_empty_input_and_invalid_header(self):\n        with TemporaryDirectory() as folder:\n            root = Path(folder)\n            events, cutoffs = root / \"events.csv\", root / \"cutoffs.csv\"\n            events.write_text(EVENT_HEADER, encoding=\"utf-8\")\n            cutoffs.write_text(CUTOFF_HEADER + \"A,2026-05-01T11:00:00Z\\n\", encoding=\"utf-8\")\n            self.assertEqual(run_pipeline(events, cutoffs, root / \"empty\"), (0, 0, 1))\n            feature, = rows(root / \"empty/features.csv\")\n            self.assertEqual((feature[\"count\"], feature[\"mean_charge\"], feature[\"std_charge\"]), (\"0\", \"\", \"\"))\n            cutoffs.write_text(\"incorrect,header\\n\", encoding=\"utf-8\")\n            with self.assertRaises(ValueError):\n                run_pipeline(events, cutoffs, root / \"invalid\")\n            self.assertFalse((root / \"invalid\").exists())\n\n    def test_failed_write_leaves_no_partial_dataset(self):\n        with TemporaryDirectory() as folder:\n            output = Path(folder) / \"dataset\"\n            with patch(\"pipeline.write_table\", side_effect=OSError(\"disk full\")):\n                with self.assertRaises(OSError):\n                    run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output)\n            self.assertFalse(output.exists())\n"
+        },
+        "files": {
+          "clean_events.py": "import csv\nimport re\nfrom datetime import datetime, timezone\n\nEVENT_FIELDS = (\"event_id\", \"beacon\", \"observed_at\", \"charge\")\nCUTOFF_FIELDS = (\"beacon\", \"cutoff\")\nTIMESTAMP = re.compile(r\"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})\")\nCHARGE = re.compile(r\"[0-9]+\")\n\n\ndef utc_timestamp(value):\n    text = value.strip()\n    if not TIMESTAMP.fullmatch(text):\n        raise ValueError(\"expected an ISO timestamp with seconds and an offset\")\n    # Reject offsets with invalid minute fields before parsing and normalizing.\n    if not text.endswith(\"Z\") and int(text[-2:]) >= 60:\n        raise ValueError(\"invalid offset\")\n    converted = datetime.fromisoformat(text).astimezone(timezone.utc)\n    if not 2000 <= converted.year <= 2099:\n        raise ValueError(\"UTC year must be between 2000 and 2099\")\n    return converted.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef table(source, fields):\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != list(fields):\n        raise ValueError(f\"expected header {','.join(fields)}\")\n    return reader\n\n\ndef clean_events(source):\n    # Validate rows, track the first valid ID, and sort accepted events.\n    raise NotImplementedError\n\n\ndef read_cutoffs(source):\n    cutoffs, seen = [], set()\n    for number, row in enumerate(table(source, CUTOFF_FIELDS), start=2):\n        if None in row or not (row.get(\"beacon\") or \"\").strip():\n            raise ValueError(f\"invalid cutoff at row {number}\")\n        beacon = row[\"beacon\"].strip()\n        try:\n            cutoff = utc_timestamp(row.get(\"cutoff\") or \"\")\n        except (ValueError, OverflowError) as error:\n            raise ValueError(f\"invalid cutoff at row {number}\") from error\n        key = (cutoff, beacon)\n        if key in seen:\n            raise ValueError(f\"duplicate cutoff at row {number}\")\n        seen.add(key)\n        cutoffs.append({\"beacon\": beacon, \"cutoff\": cutoff})\n    return sorted(cutoffs, key=lambda item: (item[\"cutoff\"], item[\"beacon\"]))\n",
+          "window_features.py": "import numpy as np\nimport pandas as pd\n\nfrom clean_events import EVENT_FIELDS\n\nWINDOW_MINUTES = 60\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\n\n\ndef build_features(events, cutoffs):\n    # Filter a numeric array for each beacon and its cutoff.\n    raise NotImplementedError\n",
+          "test_pipeline.py": "import unittest\n\nfrom window_features import build_features\n\n\nclass LeakageTests(unittest.TestCase):\n    # Assert that cutoff-time and future observations do not contribute.\n    pass\n",
+          "README.md": "# Beacon Training Dataset\n\nDocument setup, tests, the example run, outputs, and time boundaries.\n"
+        }
+      },
+      "explanation": {
+        "prompt": "A prediction is made at 11:00 UTC. Why is a measurement from 11:01 excluded even if it is in the export?",
+        "choices": [
+          "It was unavailable at prediction time.",
+          "It has the wrong timezone.",
+          "The code always raises an error.",
+          "It belongs to a different CSV file by definition."
+        ],
+        "answer": 0,
+        "feedback": "A good offline evaluation gives the model only information it could have used in real time."
+      },
+      "reflectionPrompt": "Explain the exact 60-minute window, how a measured zero differs from an empty interval, and which regression test catches leakage. Explain one assumption about when raw readings become available.",
+      "cases": [
+        {
+          "name": "Build the training inputs",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ]
+          },
+          "expected": {
+            "stdout": "Clean events: 7; rejected: 7; feature rows: 4\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "An empty event table can still produce a feature row",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/events.csv": "event_id,beacon,observed_at,charge\n",
+              "data/cutoffs.csv": "beacon,cutoff\nEast,2026-05-01T11:00:00Z\n"
+            }
+          },
+          "expected": {
+            "stdout": "Clean events: 0; rejected: 0; feature rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Incompatible file header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/events.csv": "broken,header\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header event_id,beacon,observed_at,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Same cutoff expressed two ways",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/cutoffs.csv": "beacon,cutoff\nEast,2026-05-01T11:00:00Z\nEast,2026-05-01T12:00:00+01:00\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "duplicate cutoff at row 3\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Dataset files satisfy the validation and time-window contract",
+          "project": {
+            "type": "unittest",
+            "module": "pipeline_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner leakage regression test passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_pipeline"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner test rejects a cutoff-inclusive implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_pipeline",
+            "defect": {
+              "window_features.py": "import numpy as np\nimport pandas as pd\n\nfrom clean_events import EVENT_FIELDS\n\nWINDOW_MINUTES = 60\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\n\n\ndef build_features(events, cutoffs):\n    frame = pd.DataFrame(events, columns=list(EVENT_FIELDS))\n    observed_at = pd.to_datetime(frame[\"observed_at\"], utc=True)\n    window = pd.Timedelta(minutes=WINDOW_MINUTES)\n    rows = []\n    for anchor in cutoffs:\n        cutoff = pd.Timestamp(anchor[\"cutoff\"])\n        selected = frame.loc[\n            (frame[\"beacon\"] == anchor[\"beacon\"])\n            & (observed_at >= cutoff - window)\n            & (observed_at <= cutoff),\n            \"charge\",\n        ].to_numpy(dtype=\"float64\")\n        rows.append({\n            **anchor,\n            \"count\": len(selected),\n            \"mean_charge\": f\"{np.mean(selected):.2f}\" if len(selected) else \"\",\n            \"std_charge\": f\"{np.std(selected, ddof=0):.2f}\" if len(selected) else \"\",\n        })\n    return rows\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Terminal setup and verification are documented",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_pipeline pipeline_contract",
+              "python pipeline.py data/events.csv data/cutoffs.csv --out dataset"
+            ]
+          },
+          "expected": "documented"
+        }
+      ]
+    },
+    "hints": [
+      "Which source rows are valid, and which valid rows could the decision have used?",
+      "Finish validation before marking a duplicate. Aggregate only after applying the beacon and time filters.",
+      "Use a temporary sibling directory for the three tables, and test a high reading at the cutoff."
+    ],
+    "concept": "Clean event data and point-in-time filtering create training inputs that an evaluator can audit.",
+    "example": {
+      "code": "features = {\"count\": 0, \"mean_charge\": \"\", \"std_charge\": \"\"}\nprint(features[\"count\"])\n",
+      "note": "An empty window has a defined count and intentionally absent statistics."
+    },
+    "prediction": {
+      "prompt": "What is the count for an empty window?",
+      "choices": [
+        "The code always raises an error.",
+        "Zero.",
+        "One.",
+        "Blank."
+      ],
+      "answer": 1,
+      "feedback": "There were no eligible observations."
+    },
+    "transfer": {
+      "filename": "pipeline.py",
+      "starter": "import argparse\nimport csv\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom clean_events import EVENT_FIELDS, clean_events, read_cutoffs\nfrom window_features import FEATURE_FIELDS, build_features\n\nREJECT_FIELDS = (\"row\", \"event_id\", \"reason\")\n\n\ndef write_table(path, fields, data):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.DictWriter(file, fieldnames=fields, lineterminator=\"\\n\")\n        writer.writeheader()\n        writer.writerows(data)\n\n\ndef run_pipeline(events_path, cutoffs_path, output):\n    if output.exists():\n        raise FileExistsError(\"choose a new output directory\")\n    with events_path.open(encoding=\"utf-8\", newline=\"\") as source:\n        events, rejected = clean_events(source)\n    with cutoffs_path.open(encoding=\"utf-8\", newline=\"\") as source:\n        cutoffs = read_cutoffs(source)\n    features = build_features(events, cutoffs)\n    # Write the three CSVs together via a staging directory.\n    return len(events), len(rejected), len(features)\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Build Beacon Ledger feature windows.\")\n    parser.add_argument(\"events\", type=Path)\n    parser.add_argument(\"cutoffs\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args(argv)\n    try:\n        clean, rejected, features = run_pipeline(args.events, args.cutoffs, args.out)\n    except (OSError, ValueError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(f\"Clean events: {clean}; rejected: {rejected}; feature rows: {features}\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "pandas"
+      ],
+      "objective": "Publish an auditable feature dataset from a synthetic Beacon Ledger export.",
+      "rules": [
+        "Require the bundled CSV headers in order. Use the provided timestamp parser and cutoff parser. UTC years 2000–2099 are supported.",
+        "Trim IDs and beacon names; both are required. A charge must be ASCII digits with numeric value 0 through 1000 inclusive. Keep zeros; reject missing charges.",
+        "Choose one rejection reason in this order: invalid_row for short or extra fields, missing_identity, invalid_timestamp, missing_charge, invalid_charge, then duplicate_id. Keep the first valid occurrence of each ID.",
+        "Sort clean events by normalized timestamp, then beacon, then event ID. Rejected rows keep their logical CSV record number, with the header at 1.",
+        "Build one feature row per beacon and cutoff with pandas and NumPy. Match the beacon and use the interval [cutoff − 120 minutes, cutoff).",
+        "Report count as an integer, and arithmetic mean and population standard deviation (ddof=0) as text with two decimals. For no measurements, write count 0 and blank statistics.",
+        "Write clean.csv, rejected.csv, and features.csv with header rows and LF line endings. Publish the output directory only after all three writes finish. Leave an existing output directory intact.",
+        "Add a regression test with observations before, exactly at, and after a cutoff. The test must fail if features include the cutoff. Document the three terminal commands and explain the feature window."
+      ],
+      "project": {
+        "archive": "beacon-training-dataset-long",
+        "argv": [
+          "data/events.csv",
+          "data/cutoffs.csv",
+          "--out",
+          "dataset"
+        ],
+        "assets": {
+          "data/events.csv": "event_id,beacon,observed_at,charge\ne01,East,2026-05-01T10:00:00Z,0\ne02,East,2026-05-01T11:30:00+01:00,10\ne03,East,2026-05-01T11:00:00Z,900\ne04,West,2026-05-01T10:59:59Z,4\ne05,West,2026-05-01T10:20:00Z,\ne02,East,2026-05-01T10:45:00Z,7\ne06,East,2026-05-01T09:30:00Z,20\ne07,East,2026-05-01T10:10:00,-1\ne08,West,2026-05-01T10:10:00Z,offline\ne09,West,2026-05-01T10:10:00Z,1001\ne10,,2026-05-01T10:10:00Z,9\ne11,East,2026-05-01T10:15:00Z,5,extra\ne12,West,2026-05-01T11:05:00Z,8\ne13,East,2026-05-01T11:01:00Z,800\n",
+          "data/cutoffs.csv": "beacon,cutoff\nWest,2026-05-01T11:00:00Z\nEast,2026-05-01T12:00:00+01:00\nNorth,2026-05-01T11:00:00Z\nWest,2026-05-01T11:06:00Z\n",
+          "docs/features.md": "# Feature definitions\n\nThe dataset is synthetic. Beacon Ledger contributes observation events.\nPrediction cutoffs are separate requests to summarize known history. They carry\nno outcome labels. An event describes a measurement, and an output feature row\ndescribes one station at one prediction cutoff.\n\n| Feature | Calculation |\n| --- | --- |\n| count | Number of valid readings for the same beacon in the 120-minute window before cutoff |\n| mean_charge | Sum of those charges divided by count |\n| std_charge | Population standard deviation of those charges, with divisor equal to count |\n\nThe window includes its lower endpoint and excludes the cutoff itself.\nThe synthetic source assumes timestamps reflect when measurements become\navailable. In a production pipeline with delayed delivery, track availability\ntime as well and require it to precede the cutoff.\n\nWhen the window is empty, count is zero and mean and spread are blank. A\nmeasured zero contributes to count, mean, and spread. One reading has zero\npopulation spread. Means and spreads are formatted with two decimal places\nafter computing them.\n\nThe project does not define a training split. A follow-up can add outcomes\nfrom a later time span and evaluate on cutoffs after the training period.\n",
+          "requirements.txt": "numpy==2.0.2\npandas==2.2.3\npython-dateutil==2.9.0.post0\npytz==2024.1\nsix==1.16.0\ntzdata==2024.2\n",
+          "pipeline_contract.py": "import csv\nfrom io import StringIO\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nfrom clean_events import clean_events, read_cutoffs\nfrom pipeline import run_pipeline\n\nROOT = Path(__file__).resolve().parent\nEVENT_HEADER = \"event_id,beacon,observed_at,charge\\n\"\nCUTOFF_HEADER = \"beacon,cutoff\\n\"\nSAMPLE_EAST = (\"3\", \"10.00\", \"8.16\")\n\n\ndef rows(path):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        return list(csv.DictReader(source))\n\n\nclass PipelineContract(unittest.TestCase):\n    def test_end_to_end_sample_and_feature_values(self):\n        with TemporaryDirectory() as folder:\n            output = Path(folder) / \"dataset\"\n            self.assertEqual(run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output), (7, 7, 4))\n            accepted = rows(output / \"clean.csv\")\n            self.assertEqual([r[\"event_id\"] for r in accepted], [\"e06\", \"e01\", \"e02\", \"e04\", \"e03\", \"e13\", \"e12\"])\n            self.assertEqual(accepted[2][\"observed_at\"], \"2026-05-01T10:30:00Z\")\n            self.assertEqual(accepted[1][\"charge\"], \"0\")\n            self.assertEqual([(r[\"row\"], r[\"reason\"]) for r in rows(output / \"rejected.csv\")], [\n                (\"6\", \"missing_charge\"), (\"7\", \"duplicate_id\"), (\"9\", \"invalid_timestamp\"),\n                (\"10\", \"invalid_charge\"), (\"11\", \"invalid_charge\"), (\"12\", \"missing_identity\"),\n                (\"13\", \"invalid_row\"),\n            ])\n            features = rows(output / \"features.csv\")\n            self.assertEqual([tuple(r[key] for key in (\"count\",\"mean_charge\",\"std_charge\")) for r in features],\n                             [SAMPLE_EAST, (\"0\", \"\", \"\"), (\"1\", \"4.00\", \"0.00\"), (\"2\", \"6.00\", \"2.00\")])\n            self.assertEqual([(r[\"cutoff\"], r[\"beacon\"]) for r in features], [\n                (\"2026-05-01T11:00:00Z\", \"East\"), (\"2026-05-01T11:00:00Z\", \"North\"),\n                (\"2026-05-01T11:00:00Z\", \"West\"), (\"2026-05-01T11:06:00Z\", \"West\"),\n            ])\n            with self.assertRaises(FileExistsError):\n                run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output)\n            self.assertEqual(rows(output / \"features.csv\"), features)\n\n    def test_boundary_inputs_and_validation_order(self):\n        text = EVENT_HEADER + (\n            \"id,A,2026-05-01T00:00:00Z,\\n\"\n            \"id,A,2026-05-01T00:00:00Z,0000\\n\"\n            \"old,A,1999-12-31T23:00:00Z,4\\n\"\n            \"offset,A,2026-05-01T00:00:00+01:65,4\\n\"\n            \"short,A\\n\"\n            \"cap,A,2026-05-01T00:00:00Z,1000\\n\"\n            \"float,A,2026-05-01T00:00:00Z,0.0\\n\"\n        )\n        events, rejected = clean_events(StringIO(text))\n        self.assertEqual([(event[\"event_id\"], event[\"charge\"]) for event in events], [(\"cap\", 1000), (\"id\", 0)])\n        self.assertEqual([row[\"reason\"] for row in rejected], [\n            \"missing_charge\", \"invalid_timestamp\", \"invalid_timestamp\", \"invalid_row\", \"invalid_charge\",\n        ])\n\n    def test_equivalent_cutoffs_are_rejected_as_duplicates(self):\n        text = CUTOFF_HEADER + \"A,2026-05-01T11:00:00Z\\nA,2026-05-01T12:00:00+01:00\\n\"\n        with self.assertRaisesRegex(ValueError, \"duplicate cutoff at row 3\"):\n            read_cutoffs(StringIO(text))\n\n    def test_empty_input_and_invalid_header(self):\n        with TemporaryDirectory() as folder:\n            root = Path(folder)\n            events, cutoffs = root / \"events.csv\", root / \"cutoffs.csv\"\n            events.write_text(EVENT_HEADER, encoding=\"utf-8\")\n            cutoffs.write_text(CUTOFF_HEADER + \"A,2026-05-01T11:00:00Z\\n\", encoding=\"utf-8\")\n            self.assertEqual(run_pipeline(events, cutoffs, root / \"empty\"), (0, 0, 1))\n            feature, = rows(root / \"empty/features.csv\")\n            self.assertEqual((feature[\"count\"], feature[\"mean_charge\"], feature[\"std_charge\"]), (\"0\", \"\", \"\"))\n            cutoffs.write_text(\"incorrect,header\\n\", encoding=\"utf-8\")\n            with self.assertRaises(ValueError):\n                run_pipeline(events, cutoffs, root / \"invalid\")\n            self.assertFalse((root / \"invalid\").exists())\n\n    def test_failed_write_leaves_no_partial_dataset(self):\n        with TemporaryDirectory() as folder:\n            output = Path(folder) / \"dataset\"\n            with patch(\"pipeline.write_table\", side_effect=OSError(\"disk full\")):\n                with self.assertRaises(OSError):\n                    run_pipeline(ROOT / \"data/events.csv\", ROOT / \"data/cutoffs.csv\", output)\n            self.assertFalse(output.exists())\n"
+        },
+        "files": {
+          "clean_events.py": "import csv\nimport re\nfrom datetime import datetime, timezone\n\nEVENT_FIELDS = (\"event_id\", \"beacon\", \"observed_at\", \"charge\")\nCUTOFF_FIELDS = (\"beacon\", \"cutoff\")\nTIMESTAMP = re.compile(r\"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})\")\nCHARGE = re.compile(r\"[0-9]+\")\n\n\ndef utc_timestamp(value):\n    text = value.strip()\n    if not TIMESTAMP.fullmatch(text):\n        raise ValueError(\"expected an ISO timestamp with seconds and an offset\")\n    # Reject offsets with invalid minute fields before parsing and normalizing.\n    if not text.endswith(\"Z\") and int(text[-2:]) >= 60:\n        raise ValueError(\"invalid offset\")\n    converted = datetime.fromisoformat(text).astimezone(timezone.utc)\n    if not 2000 <= converted.year <= 2099:\n        raise ValueError(\"UTC year must be between 2000 and 2099\")\n    return converted.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef table(source, fields):\n    reader = csv.DictReader(source, strict=True)\n    if reader.fieldnames != list(fields):\n        raise ValueError(f\"expected header {','.join(fields)}\")\n    return reader\n\n\ndef clean_events(source):\n    # Validate rows, track the first valid ID, and sort accepted events.\n    raise NotImplementedError\n\n\ndef read_cutoffs(source):\n    cutoffs, seen = [], set()\n    for number, row in enumerate(table(source, CUTOFF_FIELDS), start=2):\n        if None in row or not (row.get(\"beacon\") or \"\").strip():\n            raise ValueError(f\"invalid cutoff at row {number}\")\n        beacon = row[\"beacon\"].strip()\n        try:\n            cutoff = utc_timestamp(row.get(\"cutoff\") or \"\")\n        except (ValueError, OverflowError) as error:\n            raise ValueError(f\"invalid cutoff at row {number}\") from error\n        key = (cutoff, beacon)\n        if key in seen:\n            raise ValueError(f\"duplicate cutoff at row {number}\")\n        seen.add(key)\n        cutoffs.append({\"beacon\": beacon, \"cutoff\": cutoff})\n    return sorted(cutoffs, key=lambda item: (item[\"cutoff\"], item[\"beacon\"]))\n",
+          "window_features.py": "import numpy as np\nimport pandas as pd\n\nfrom clean_events import EVENT_FIELDS\n\nWINDOW_MINUTES = 120\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\n\n\ndef build_features(events, cutoffs):\n    # Filter a numeric array for each beacon and its cutoff.\n    raise NotImplementedError\n",
+          "test_pipeline.py": "import unittest\n\nfrom window_features import build_features\n\n\nclass LeakageTests(unittest.TestCase):\n    # Assert that cutoff-time and future observations do not contribute.\n    pass\n",
+          "README.md": "# Beacon Training Dataset\n\nDocument setup, tests, the example run, outputs, and time boundaries.\n"
+        }
+      },
+      "explanation": {
+        "prompt": "A prediction is made at 11:00 UTC. Why is a measurement from 11:01 excluded even if it is in the export?",
+        "choices": [
+          "It has the wrong timezone.",
+          "The code always raises an error.",
+          "It belongs to a different CSV file by definition.",
+          "It was unavailable at prediction time."
+        ],
+        "answer": 3,
+        "feedback": "A good offline evaluation gives the model only information it could have used in real time."
+      },
+      "reflectionPrompt": "Explain the exact 120-minute window, how a measured zero differs from an empty interval, and which regression test catches leakage. Explain one assumption about when raw readings become available.",
+      "cases": [
+        {
+          "name": "Build the training inputs",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ]
+          },
+          "expected": {
+            "stdout": "Clean events: 7; rejected: 7; feature rows: 4\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "An empty event table can still produce a feature row",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/events.csv": "event_id,beacon,observed_at,charge\n",
+              "data/cutoffs.csv": "beacon,cutoff\nEast,2026-05-01T11:00:00Z\n"
+            }
+          },
+          "expected": {
+            "stdout": "Clean events: 0; rejected: 0; feature rows: 1\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Incompatible file header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/events.csv": "broken,header\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header event_id,beacon,observed_at,charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Same cutoff expressed two ways",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/events.csv",
+              "data/cutoffs.csv",
+              "--out",
+              "dataset"
+            ],
+            "fixtures": {
+              "data/cutoffs.csv": "beacon,cutoff\nEast,2026-05-01T11:00:00Z\nEast,2026-05-01T12:00:00+01:00\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "duplicate cutoff at row 3\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Dataset files satisfy the validation and time-window contract",
+          "project": {
+            "type": "unittest",
+            "module": "pipeline_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner leakage regression test passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_pipeline"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner test rejects a cutoff-inclusive implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_pipeline",
+            "defect": {
+              "window_features.py": "import numpy as np\nimport pandas as pd\n\nfrom clean_events import EVENT_FIELDS\n\nWINDOW_MINUTES = 120\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\n\n\ndef build_features(events, cutoffs):\n    frame = pd.DataFrame(events, columns=list(EVENT_FIELDS))\n    observed_at = pd.to_datetime(frame[\"observed_at\"], utc=True)\n    window = pd.Timedelta(minutes=WINDOW_MINUTES)\n    rows = []\n    for anchor in cutoffs:\n        cutoff = pd.Timestamp(anchor[\"cutoff\"])\n        selected = frame.loc[\n            (frame[\"beacon\"] == anchor[\"beacon\"])\n            & (observed_at >= cutoff - window)\n            & (observed_at <= cutoff),\n            \"charge\",\n        ].to_numpy(dtype=\"float64\")\n        rows.append({\n            **anchor,\n            \"count\": len(selected),\n            \"mean_charge\": f\"{np.mean(selected):.2f}\" if len(selected) else \"\",\n            \"std_charge\": f\"{np.std(selected, ddof=0):.2f}\" if len(selected) else \"\",\n        })\n    return rows\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Terminal setup and verification are documented",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_pipeline pipeline_contract",
+              "python pipeline.py data/events.csv data/cutoffs.csv --out dataset"
+            ]
+          },
+          "expected": "documented"
+        }
+      ]
+    }
   }
 ]

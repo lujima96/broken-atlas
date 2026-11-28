@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-Vite builds a static Site in `dist/`. The build copies the pinned Pyodide runtime from the installed package. Python loads on demand for a coding step or an explicitly run reading example, and runs in a dedicated worker. Script tasks use supplied input lines and grade exact console output. Function tasks continue to grade returned values.
+Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime and fetches the optional data wheels once, verifying their checksums against the Pyodide lock. Python runs in a dedicated worker. The site serves NumPy and pandas locally and loads them when a lesson needs them. Script tasks use supplied input lines and grade exact console output. Function tasks grade returned values.
 
 ## Learning flow
 
@@ -50,6 +50,12 @@ The Watchtower opens after the Ledger Vault mission. It teaches SQL joins, trans
 Its project ZIP includes a Dockerfile, pinned Python dependencies, a GitHub Actions workflow, and a smoke script for a running service. Follow the exported README to build and start a Gunicorn container on a Docker-capable machine you control, re-create the container with the same data volume, and record the health and persistence results. Browser checks exercise the application and its migration. The terminal exercise verifies the packaged service over HTTP.
 
 For a portfolio walkthrough, show a preserved legacy row, a readiness failure, and a recovered release. Explain how you tested the upgrade and how you would roll it back.
+
+## Beacon Training Dataset
+
+The Survey Archive follows The Watchtower. Use pandas to audit missing values and select observations by time. Normalize timezone offsets, keep the first valid event per ID, and use NumPy to report window means and population standard deviations. The project exports `clean.csv`, `rejected.csv`, and `features.csv` from bundled synthetic Beacon Ledger data.
+
+Each feature row uses measurements available before its prediction cutoff. The learner writes a regression test that must catch inclusion of a cutoff-time reading. The independent mission changes the lookback from 60 to 120 minutes and keeps the same cutoff. Follow the exported README to run the pipeline and tests in a Python 3.12 environment.
 
 ## Author a chapter
 

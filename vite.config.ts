@@ -7,7 +7,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          curriculum: ['./src/content/chapters.json', './src/content/ashen-reach.json'],
+          chapters: ['./src/content/chapters.json'],
+          quests: ['./src/content/ashen-reach.json'],
         },
       },
     },

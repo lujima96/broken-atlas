@@ -6518,5 +6518,798 @@
         ]
       ]
     }
+  },
+  {
+    "id": "survey-archive",
+    "version": 1,
+    "title": "The Survey Archive",
+    "stage": "Data Engineering",
+    "prerequisite": "watchtower",
+    "summary": "Turn synthetic Beacon Ledger exports into clean, auditable rows and features that respect prediction time.",
+    "effect": "The archive releases its first point-in-time feature dataset.",
+    "cycles": [
+      {
+        "quest": "normalize-ledger-times",
+        "exercises": [
+          "audit-missing-charge"
+        ],
+        "reading": {
+          "title": "Clean and validate event data",
+          "topic": "Parse observations, audit missing charges, normalize timestamps, and retain rejection reasons",
+          "sections": [
+            {
+              "title": "Decide what the source promises",
+              "text": "An observation identifies a beacon, an event ID, an observation time, and a measured charge. Assign each row a source record number before any filtering. Check the header once for the entire file. A badly shaped row, missing identity, or unparseable field is a row failure if the CSV reader could still retrieve the row. A malformed header or broken CSV quoting makes the source file incompatible.\n\nTrim the fields where surrounding whitespace has no meaning. Use a charge range that matches the measurement contract. In this exercise the accepted values are integer readings from 0 through 1000. A rejected-rows table should say which rule failed and retain enough information to find the original record."
+            },
+            {
+              "title": "Measure missingness with pandas",
+              "text": "A pandas DataFrame is a table with named columns. Selecting one column yields a Series. Call isna() on a Series to get one Boolean per row for missing values such as None or NaN. A CSV reader may supply empty strings, so add an explicit empty-string test in that case. A valid measured zero contributes one observation.\n\nUse parentheses around each condition joined with | or &. Group the table by beacon to compare missingness across stations. A Boolean flag sums to the number of True values. When you compare missing rates rather than raw counts, divide the missing count by that station’s total and handle empty groups explicitly.",
+              "example": {
+                "code": "import pandas as pd\n\nframe = pd.DataFrame({\"beacon\": [\"East\", \"East\", \"West\"], \"charge\": [0, None, \"\"]})\nframe[\"missing\"] = frame[\"charge\"].isna() | (frame[\"charge\"] == \"\")\nprint(frame.groupby(\"beacon\")[\"missing\"].agg([\"size\", \"sum\"]))\n"
+              }
+            },
+            {
+              "title": "Normalize time before sorting",
+              "text": "An ISO 8601 timestamp with an offset identifies an instant. A timestamp such as 11:30 with offset +01:00 is 10:30 UTC. Z means UTC. `datetime.fromisoformat` parses the text. If the result has no UTC offset, it is naive and cannot say which instant it represents. Convert timezone-aware values with astimezone(timezone.utc).\n\nA UTC conversion can cross a date boundary. Sort normalized, consistently formatted UTC values for a deterministic order. The project accepts UTC years 2000–2099, keeping the dataset within a defined date range for pandas.",
+              "example": {
+                "code": "from datetime import datetime, timezone\n\ntimestamp = datetime.fromisoformat(\"2026-05-01T00:30:00+01:00\")\nprint(timestamp.astimezone(timezone.utc).isoformat())\n"
+              }
+            },
+            {
+              "title": "Deduplicate after validation",
+              "text": "The event ID is the source identity. Two rows with the same timestamp are not duplicates when they have different IDs. This lab keeps the first valid row for each ID in source order. If a bad row mentions an ID first, the first valid row remains eligible. Track accepted IDs with a set so the duplicate decision is independent of the final timestamp sort.\n\nA conflicting duplicate still belongs in the rejected-rows report. A production team should revisit the policy if the source distinguishes corrections from retries."
+            },
+            {
+              "title": "Keep raw data and make output repeatable",
+              "text": "Keep the raw export separate from derived tables. Stable sort keys and a fixed feature definition let a teammate reproduce results and compare two runs. Validate the required inputs before writing anything. Build the output files in a temporary directory beside the intended output, then publish the complete directory after the writes succeed. Keep an existing output intact and choose a new path for a rerun.\n\nThe rejected table records invalid input decisions. An empty rejected table still has a header and gives downstream tools a stable format."
+            }
+          ],
+          "run": "from datetime import datetime, timezone\n\nleft = datetime.fromisoformat(\"2026-05-01T12:00:00+02:00\")\nright = datetime.fromisoformat(\"2026-05-01T10:00:00Z\")\nprint(left.astimezone(timezone.utc) == right)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Which field identifies a retried event?",
+                "choices": [
+                  "Charge",
+                  "A retried observation carries the same event identity.",
+                  "Event ID",
+                  "Beacon alone"
+                ],
+                "answer": 2,
+                "feedback": "CSV line length",
+                "reference": "normalize-ledger-times",
+                "topic": "Decide what the source promises"
+              },
+              {
+                "prompt": "What happens when the CSV header is incompatible?",
+                "choices": [
+                  "Assume the columns arrive in a different order.",
+                  "Reject the source file.",
+                  "Turn every row into zero.",
+                  "A file-level contract mismatch makes its rows ambiguous."
+                ],
+                "answer": 1,
+                "feedback": "Keep the first row as a reading.",
+                "reference": "normalize-ledger-times",
+                "topic": "Decide what the source promises"
+              },
+              {
+                "prompt": "Which check handles both None and empty string in the sample table?",
+                "choices": [
+                  "The truthiness of charge",
+                  "charge == 0",
+                  "isna() combined with equality to empty text",
+                  "Explicit predicates preserve valid zero."
+                ],
+                "answer": 2,
+                "feedback": "Only a comparison with None",
+                "reference": "normalize-ledger-times",
+                "topic": "Measure missingness with pandas"
+              },
+              {
+                "prompt": "East has 2 missing out of 10 and West has 3 missing out of 30. Which has the higher rate?",
+                "choices": [
+                  "East",
+                  "East has 20 percent missing, while West has 10 percent.",
+                  "West",
+                  "They are tied."
+                ],
+                "answer": 0,
+                "feedback": "Rate cannot be computed.",
+                "reference": "normalize-ledger-times",
+                "topic": "Measure missingness with pandas"
+              },
+              {
+                "prompt": "What UTC time is 12:30 at +02:00?",
+                "choices": [
+                  "12:30 UTC",
+                  "Subtract the positive offset to get UTC.",
+                  "10:30 UTC",
+                  "14:30 UTC"
+                ],
+                "answer": 2,
+                "feedback": "02:30 UTC",
+                "reference": "normalize-ledger-times",
+                "topic": "Normalize time before sorting"
+              },
+              {
+                "prompt": "Why reject a timestamp without an offset in this lab?",
+                "choices": [
+                  "It leaves the actual instant ambiguous.",
+                  "It must already be UTC.",
+                  "The source contract requires an explicit offset.",
+                  "Its hour must equal zero."
+                ],
+                "answer": 0,
+                "feedback": "It proves the event was repeated.",
+                "reference": "normalize-ledger-times",
+                "topic": "Normalize time before sorting"
+              },
+              {
+                "prompt": "An invalid row mentions ID X before a valid row with ID X. Which can be retained?",
+                "choices": [
+                  "Validation precedes tracking accepted IDs.",
+                  "The valid row.",
+                  "The invalid row.",
+                  "Both rows."
+                ],
+                "answer": 1,
+                "feedback": "Neither row.",
+                "reference": "normalize-ledger-times",
+                "topic": "Deduplicate after validation"
+              },
+              {
+                "prompt": "Two valid rows share a timestamp but have different event IDs. What should happen?",
+                "choices": [
+                  "Merge their charges.",
+                  "Drop the second reading.",
+                  "Retain both IDs.",
+                  "Identity is determined by event ID."
+                ],
+                "answer": 2,
+                "feedback": "Always reject both.",
+                "reference": "normalize-ledger-times",
+                "topic": "Deduplicate after validation"
+              },
+              {
+                "prompt": "Why keep the unmodified export?",
+                "choices": [
+                  "It lets teammates reproduce and audit transformations.",
+                  "CSV readers require two copies of all fields.",
+                  "The source is evidence for reproducing derived tables.",
+                  "It gives missing values a default charge."
+                ],
+                "answer": 0,
+                "feedback": "It makes summary fields deterministic by itself.",
+                "reference": "normalize-ledger-times",
+                "topic": "Keep raw data and make output repeatable"
+              },
+              {
+                "prompt": "What should a rejection report retain for a malformed record?",
+                "choices": [
+                  "Its source record number and rejection reason.",
+                  "Record-level context lets teammates inspect the raw input.",
+                  "A guessed charge.",
+                  "Just the total reading count."
+                ],
+                "answer": 0,
+                "feedback": "The final cutoff time.",
+                "reference": "normalize-ledger-times",
+                "topic": "Keep raw data and make output repeatable"
+              }
+            ],
+            [
+              {
+                "prompt": "A row has an extra cell with the expected header. Which scope can reject it?",
+                "choices": [
+                  "Reject that row.",
+                  "Always reject every earlier row.",
+                  "When the reader can identify the row, the shape error is specific to it.",
+                  "Delete the header from the raw file."
+                ],
+                "answer": 0,
+                "feedback": "Treat the extra cell as zero.",
+                "reference": "normalize-ledger-times",
+                "topic": "Decide what the source promises"
+              },
+              {
+                "prompt": "In this exercise, which charge is a valid observation?",
+                "choices": [
+                  "-1",
+                  "An empty field",
+                  "The allowed range includes zero and extends through 1000.",
+                  "0"
+                ],
+                "answer": 3,
+                "feedback": "1001",
+                "reference": "normalize-ledger-times",
+                "topic": "Decide what the source promises"
+              },
+              {
+                "prompt": "What do you get from frame[\"charge\"].isna()?",
+                "choices": [
+                  "The mean charge.",
+                  "A source file error.",
+                  "A Boolean Series with one value per row.",
+                  "Each flag describes missingness for an entry."
+                ],
+                "answer": 2,
+                "feedback": "A new timestamp.",
+                "reference": "normalize-ledger-times",
+                "topic": "Measure missingness with pandas"
+              },
+              {
+                "prompt": "If a missing flag is [True, False, True], what does its sum represent?",
+                "choices": [
+                  "Three missing records.",
+                  "One non-missing and one missing record.",
+                  "Two missing records.",
+                  "True counts as one and False as zero in the sum."
+                ],
+                "answer": 2,
+                "feedback": "The mean charge of the accepted rows.",
+                "reference": "normalize-ledger-times",
+                "topic": "Measure missingness with pandas"
+              },
+              {
+                "prompt": "Which value represents the same time as 10:00Z on the same day?",
+                "choices": [
+                  "11:00+01:00",
+                  "10:00+01:00",
+                  "09:00+01:00",
+                  "Subtracting the offset converts the local clock to UTC."
+                ],
+                "answer": 0,
+                "feedback": "12:00+01:00",
+                "reference": "normalize-ledger-times",
+                "topic": "Normalize time before sorting"
+              },
+              {
+                "prompt": "What can change when 00:30+01:00 is converted to UTC?",
+                "choices": [
+                  "The clock is moved back an hour across midnight.",
+                  "The calendar date becomes the previous day.",
+                  "Only the spelling of the offset.",
+                  "The original event ID."
+                ],
+                "answer": 1,
+                "feedback": "The day always stays fixed.",
+                "reference": "normalize-ledger-times",
+                "topic": "Normalize time before sorting"
+              },
+              {
+                "prompt": "What belongs in the seen set?",
+                "choices": [
+                  "All raw row numbers.",
+                  "Use accepted identities as the duplicate key.",
+                  "Only timestamp strings.",
+                  "IDs from rows already accepted."
+                ],
+                "answer": 3,
+                "feedback": "All empty beacons.",
+                "reference": "normalize-ledger-times",
+                "topic": "Deduplicate after validation"
+              },
+              {
+                "prompt": "Which order is used to choose among valid duplicate IDs?",
+                "choices": [
+                  "The contract keeps whichever valid measurement the source listed first.",
+                  "Original source order.",
+                  "Ascending charge order.",
+                  "Reverse UTC order."
+                ],
+                "answer": 1,
+                "feedback": "Alphabetical order of the error reason.",
+                "reference": "normalize-ledger-times",
+                "topic": "Deduplicate after validation"
+              },
+              {
+                "prompt": "Why publish all outputs from a staging directory?",
+                "choices": [
+                  "Publish only once all tables are complete.",
+                  "A failure during writes leaves the target unpublished.",
+                  "It increases the observation count.",
+                  "It converts offsets automatically."
+                ],
+                "answer": 1,
+                "feedback": "It changes CSV column types.",
+                "reference": "normalize-ledger-times",
+                "topic": "Keep raw data and make output repeatable"
+              },
+              {
+                "prompt": "What is a stable event sort key for this project?",
+                "choices": [
+                  "The Python object memory address.",
+                  "UTC time, beacon, and event ID.",
+                  "Stable keys give reproducible ordering.",
+                  "A random order at startup."
+                ],
+                "answer": 1,
+                "feedback": "The current host clock.",
+                "reference": "normalize-ledger-times",
+                "topic": "Keep raw data and make output repeatable"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "select-feature-window",
+        "exercises": [
+          "summarize-charge-array"
+        ],
+        "reading": {
+          "title": "Build features from historical windows",
+          "topic": "Select observations by time, calculate NumPy statistics, and catch temporal leakage",
+          "sections": [
+            {
+              "title": "Set the prediction time first",
+              "text": "A predictive feature is an input value known when a prediction is made. Each requested row has a beacon and a cutoff time. Historical observations can contribute only when they are from that beacon and available before the cutoff. The synthetic data assumes availability equals observation time. If events can arrive late, add availability time and check that too.\n\nInformation from the future can improve a test score while making the deployed model worse. This is data leakage. Pick the cutoff before computing a statistic. Keep any outcome labels for a later modeling step."
+            },
+            {
+              "title": "Select a half-open time window",
+              "text": "This lab uses [start, end) notation. The left bracket includes the start, and the right parenthesis excludes the end. An event exactly 60 minutes before the cutoff belongs in a 60-minute window. An event exactly at the cutoff does not. Events belonging to other beacons cannot contribute.\n\nUse pandas to_datetime(..., utc=True) for event times, Timestamp for the cutoff, and Timedelta for the width. Combine the beacon selection, inclusive lower comparison, and exclusive upper comparison into one mask. Use .loc[mask, \"charge\"] to select only the charges.",
+              "example": {
+                "code": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n"
+              }
+            },
+            {
+              "title": "Calculate a center and a spread",
+              "text": "An arithmetic mean adds the measurements and divides by their count. Population standard deviation takes the square root of the average squared distance from the mean. NumPy std(values, ddof=0) uses the number of selected observations as the divisor. Use this convention here because the feature describes the entire observed window. The later statistics chapter will distinguish other conventions.\n\nTwo windows can share a mean and vary differently. Compare [5, 5] and [0, 10]. The latter moves farther from its mean. Format with two decimals after computing, and keep the floating-point values until formatting.",
+              "example": {
+                "code": "import numpy as np\n\nfor charges in ([5, 5], [0, 10]):\n    values = np.asarray(charges, dtype=\"float64\")\n    print(np.mean(values), np.std(values, ddof=0))\n"
+              }
+            },
+            {
+              "title": "Give empty history its own meaning",
+              "text": "An empty window has count zero. Its mean and spread are undefined, so the lab writes blank statistics. A real measured zero gives count one, mean zero, and population standard deviation zero. A window with a single observation has no within-window spread.\n\nCount tells the downstream reader how much data contributed. Avoid filling every blank with zero during the calculation. A later model can make an explicit decision about missing histories."
+            },
+            {
+              "title": "Test the boundary where leakage enters",
+              "text": "A useful regression test has a measurement just before the cutoff, one at the cutoff, and one after it. Give each a different charge so a wrong inclusion changes both the count and the mean. Include a reading from another beacon in a separate test to exercise the key.\n\nAfter a pass, deliberately replace < with <=. If the regression test stays green, strengthen it. In the independent mission, a longer lower bound adds older history while the upper bound still protects prediction time."
+            }
+          ],
+          "run": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What identifies a feature row here?",
+                "choices": [
+                  "One reject reason.",
+                  "Features summarize a beacon as of a decision time.",
+                  "A charge and the latest outcome.",
+                  "One beacon and one prediction cutoff."
+                ],
+                "answer": 3,
+                "feedback": "One raw CSV cell.",
+                "reference": "select-feature-window",
+                "topic": "Set the prediction time first"
+              },
+              {
+                "prompt": "A 10:58 event only arrives at 11:05. A prediction ran at 11:00. Can the event contribute?",
+                "choices": [
+                  "Yes, its observed timestamp predates the cutoff.",
+                  "Real systems must also respect when data became available.",
+                  "Yes, if the charge is small.",
+                  "No, it arrived after the decision."
+                ],
+                "answer": 3,
+                "feedback": "Only when the CSV is sorted.",
+                "reference": "select-feature-window",
+                "topic": "Set the prediction time first"
+              },
+              {
+                "prompt": "Does a reading exactly at the lower endpoint belong in [start, cutoff)?",
+                "choices": [
+                  "Yes.",
+                  "The lower endpoint is inclusive.",
+                  "Only if charge is positive.",
+                  "No."
+                ],
+                "answer": 0,
+                "feedback": "Only for a 120-minute window.",
+                "reference": "select-feature-window",
+                "topic": "Select a half-open time window"
+              },
+              {
+                "prompt": "Which expression excludes the prediction cutoff itself?",
+                "choices": [
+                  "observed_at <= cutoff",
+                  "Use a strict upper bound.",
+                  "observed_at < cutoff",
+                  "observed_at > cutoff"
+                ],
+                "answer": 2,
+                "feedback": "observed_at == cutoff",
+                "reference": "select-feature-window",
+                "topic": "Select a half-open time window"
+              },
+              {
+                "prompt": "What is the population standard deviation of [0, 10]?",
+                "choices": [
+                  "0",
+                  "The mean is 5, both squared distances are 25, and the square root is 5.",
+                  "10",
+                  "5"
+                ],
+                "answer": 3,
+                "feedback": "25",
+                "reference": "select-feature-window",
+                "topic": "Calculate a center and a spread"
+              },
+              {
+                "prompt": "What does ddof=0 mean in NumPy std for this lab?",
+                "choices": [
+                  "This specifies the population convention.",
+                  "Divide the squared deviations by the count.",
+                  "Use a signed sum of differences.",
+                  "Divide by count minus one."
+                ],
+                "answer": 1,
+                "feedback": "Set the spread to zero.",
+                "reference": "select-feature-window",
+                "topic": "Calculate a center and a spread"
+              },
+              {
+                "prompt": "What should an empty window output?",
+                "choices": [
+                  "One count with blank statistics.",
+                  "Zero for all three fields.",
+                  "Zero count and blank mean and spread.",
+                  "The cutoff is retained and its lack of observations is explicit."
+                ],
+                "answer": 2,
+                "feedback": "No row for the beacon.",
+                "reference": "select-feature-window",
+                "topic": "Give empty history its own meaning"
+              },
+              {
+                "prompt": "One reading has charge 0. What count and mean are valid?",
+                "choices": [
+                  "Count 0 and blank mean.",
+                  "Count 1 and mean 0.00.",
+                  "Count 0 and mean 0.00.",
+                  "A measured zero is still one observation."
+                ],
+                "answer": 1,
+                "feedback": "Count 1 and blank mean.",
+                "reference": "select-feature-window",
+                "topic": "Give empty history its own meaning"
+              },
+              {
+                "prompt": "Which test most directly catches changing < cutoff to <= cutoff?",
+                "choices": [
+                  "Use only very old events.",
+                  "Place a distinct charge exactly at the cutoff.",
+                  "Test the CSV header twice.",
+                  "The two predicates differ at equality."
+                ],
+                "answer": 1,
+                "feedback": "Compare two identical means only.",
+                "reference": "select-feature-window",
+                "topic": "Test the boundary where leakage enters"
+              },
+              {
+                "prompt": "Why use different charges before and after the cutoff in a regression case?",
+                "choices": [
+                  "Distinct charges make leaked values easier to detect.",
+                  "The inputs must be sorted by charge.",
+                  "An incorrect inclusion also changes the mean.",
+                  "NumPy rejects repeated values."
+                ],
+                "answer": 2,
+                "feedback": "The interval requires different stations.",
+                "reference": "select-feature-window",
+                "topic": "Test the boundary where leakage enters"
+              }
+            ],
+            [
+              {
+                "prompt": "Which input would create temporal leakage for a prediction at 14:00?",
+                "choices": [
+                  "A measurement first known at 14:02.",
+                  "A past reading from the preceding hour.",
+                  "The model can only use information available at prediction time.",
+                  "The prior count of available readings."
+                ],
+                "answer": 0,
+                "feedback": "The beacon name.",
+                "reference": "select-feature-window",
+                "topic": "Set the prediction time first"
+              },
+              {
+                "prompt": "Why keep future outcomes separate from feature calculation?",
+                "choices": [
+                  "Labels are always zeros.",
+                  "Future outcomes can be labels without becoming model inputs.",
+                  "It makes two timestamps identical.",
+                  "A feature must be knowable at the decision."
+                ],
+                "answer": 3,
+                "feedback": "Pandas cannot load multiple tables.",
+                "reference": "select-feature-window",
+                "topic": "Set the prediction time first"
+              },
+              {
+                "prompt": "At 11:00 with a 60-minute window, which time is included?",
+                "choices": [
+                  "10:00:00",
+                  "Exactly the lower endpoint is included.",
+                  "09:59:59",
+                  "11:00:00"
+                ],
+                "answer": 0,
+                "feedback": "11:00:01",
+                "reference": "select-feature-window",
+                "topic": "Select a half-open time window"
+              },
+              {
+                "prompt": "What selects the correct station as well as time?",
+                "choices": [
+                  "Check only the end timestamp.",
+                  "Check the CSV record number.",
+                  "Combine the beacon match with both timestamp comparisons.",
+                  "All three requirements must hold for each selected reading."
+                ],
+                "answer": 2,
+                "feedback": "Choose the row with the largest charge.",
+                "reference": "select-feature-window",
+                "topic": "Select a half-open time window"
+              },
+              {
+                "prompt": "Which series has the same mean as [0, 10] and less spread?",
+                "choices": [
+                  "[5, 5]",
+                  "[5, 5] centers at 5 and has no deviation from its mean.",
+                  "[0, 0]",
+                  "[10, 10]"
+                ],
+                "answer": 0,
+                "feedback": "[0, 20]",
+                "reference": "select-feature-window",
+                "topic": "Calculate a center and a spread"
+              },
+              {
+                "prompt": "Why round only when formatting the final report?",
+                "choices": [
+                  "Early rounding can change subsequent calculations.",
+                  "It adds more observations.",
+                  "It prevents reading zero.",
+                  "Retain full working precision until creating a display value."
+                ],
+                "answer": 0,
+                "feedback": "It makes time offsets unnecessary.",
+                "reference": "select-feature-window",
+                "topic": "Calculate a center and a spread"
+              },
+              {
+                "prompt": "What population spread does [12] have?",
+                "choices": [
+                  "1.00",
+                  "12.00",
+                  "0.00",
+                  "The single measurement equals the window mean."
+                ],
+                "answer": 2,
+                "feedback": "Blank",
+                "reference": "select-feature-window",
+                "topic": "Give empty history its own meaning"
+              },
+              {
+                "prompt": "Which feature distinguishes a zero measurement from an empty interval?",
+                "choices": [
+                  "Count",
+                  "Count is one for the observed zero and zero for an empty interval.",
+                  "The output filename",
+                  "The ISO date format"
+                ],
+                "answer": 0,
+                "feedback": "The course title",
+                "reference": "select-feature-window",
+                "topic": "Give empty history its own meaning"
+              },
+              {
+                "prompt": "When increasing a window from 60 to 120 minutes, which boundary changes?",
+                "choices": [
+                  "The lower boundary moves earlier.",
+                  "The lower and upper boundaries move by the same amount.",
+                  "The prediction time stays fixed while the history expands.",
+                  "The cutoff moves later."
+                ],
+                "answer": 0,
+                "feedback": "Neither boundary changes.",
+                "reference": "select-feature-window",
+                "topic": "Test the boundary where leakage enters"
+              },
+              {
+                "prompt": "A feature changes after you add a 14:01 observation to a dataset with cutoff 14:00. What should you investigate?",
+                "choices": [
+                  "Whether the filter is admitting future observations.",
+                  "A later reading cannot affect a past feature.",
+                  "Whether the CSV title was renamed.",
+                  "Whether a wide window always produces an exception."
+                ],
+                "answer": 0,
+                "feedback": "Whether count should be omitted.",
+                "reference": "select-feature-window",
+                "topic": "Test the boundary where leakage enters"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "beacon-training-dataset",
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "prompt": "Which UTC time matches 00:30+02:00?",
+            "choices": [
+              "22:30 on the previous day.",
+              "Subtract two hours and cross midnight.",
+              "00:30 on the same day.",
+              "02:30 on the same day."
+            ],
+            "answer": 0,
+            "feedback": "22:30 on the next day.",
+            "reference": "normalize-ledger-times",
+            "topic": "Normalize time before sorting"
+          },
+          {
+            "prompt": "A station reports [0, None, 9]. How many measurements are missing?",
+            "choices": [
+              "Three.",
+              "None is missing and zero is observed.",
+              "One.",
+              "Two."
+            ],
+            "answer": 2,
+            "feedback": "Zero.",
+            "reference": "normalize-ledger-times",
+            "topic": "Measure missingness with pandas"
+          },
+          {
+            "prompt": "The first row for ID Q has a blank charge. A later valid Q has charge 0. What should survive?",
+            "choices": [
+              "Both rows.",
+              "The first blank.",
+              "The first valid reading keeps the identity.",
+              "The later zero."
+            ],
+            "answer": 3,
+            "feedback": "Neither row.",
+            "reference": "normalize-ledger-times",
+            "topic": "Deduplicate after validation"
+          },
+          {
+            "prompt": "A 30-minute window ends at 09:00. Which of 08:29:59, 08:30:00, 09:00:00 match?",
+            "choices": [
+              "Match from 08:30 inclusive to 09:00 exclusive.",
+              "All three.",
+              "08:30:00 only.",
+              "08:30:00 and 09:00:00."
+            ],
+            "answer": 2,
+            "feedback": "08:29:59 only.",
+            "reference": "select-feature-window",
+            "topic": "Select a half-open time window"
+          },
+          {
+            "prompt": "Which pair below has the larger population standard deviation?",
+            "choices": [
+              "Both pairs have equal spread.",
+              "[4, 6]",
+              "Both have mean 5, and 1 and 9 lie farther from it.",
+              "[1, 9]"
+            ],
+            "answer": 3,
+            "feedback": "Both have zero spread.",
+            "reference": "select-feature-window",
+            "topic": "Calculate a center and a spread"
+          },
+          {
+            "prompt": "How can you prove that a cutoff-time event is excluded?",
+            "choices": [
+              "The test must distinguish strict and inclusive upper bounds.",
+              "Add a distinctive reading exactly at cutoff and assert the preceding count and mean.",
+              "Remove all observations first.",
+              "Check only that the output exists."
+            ],
+            "answer": 1,
+            "feedback": "Keep moving the cutoff until the result passes.",
+            "reference": "select-feature-window",
+            "topic": "Test the boundary where leakage enters"
+          }
+        ],
+        [
+          {
+            "prompt": "A record has a seventh cell even though the source header has six. Where does the issue belong?",
+            "choices": [
+              "A new measurement column added silently.",
+              "The malformed record can be identified without changing the file contract.",
+              "The rejected rows with a shape reason.",
+              "The feature mean."
+            ],
+            "answer": 2,
+            "feedback": "The model labels.",
+            "reference": "normalize-ledger-times",
+            "topic": "Decide what the source promises"
+          },
+          {
+            "prompt": "Two runs use the same inputs and contract. What helps someone compare their output?",
+            "choices": [
+              "Replacing raw inputs with features.",
+              "Random row order each run.",
+              "Ordering and field names make stable comparisons possible.",
+              "A deterministic sort and stable headers."
+            ],
+            "answer": 3,
+            "feedback": "Discarding record identities.",
+            "reference": "normalize-ledger-times",
+            "topic": "Keep raw data and make output repeatable"
+          },
+          {
+            "prompt": "Why do 05:00-05:00 and 10:00Z collapse to one cutoff for the same beacon?",
+            "choices": [
+              "They describe the same instant.",
+              "The timezone offset is discarded without conversion.",
+              "A negative offset adds five hours when moving to UTC.",
+              "Every timestamp on a day has the same identity."
+            ],
+            "answer": 0,
+            "feedback": "Cutoffs ignore the hour.",
+            "reference": "normalize-ledger-times",
+            "topic": "Normalize time before sorting"
+          },
+          {
+            "prompt": "An older event was uploaded after a historical prediction. What extra field could prevent leakage in real data?",
+            "choices": [
+              "When the event became available.",
+              "Availability time records when the decision process could actually read the value.",
+              "A constant beacon name.",
+              "A field with the raw file length."
+            ],
+            "answer": 0,
+            "feedback": "The current wall clock of the grader.",
+            "reference": "select-feature-window",
+            "topic": "Set the prediction time first"
+          },
+          {
+            "prompt": "A beacon has two observations, both with charge zero, inside the window. What feature row is correct?",
+            "choices": [
+              "Count 2, mean 0.00, spread 0.00.",
+              "Count 1 and mean 0.00.",
+              "Count 0 with blank statistics.",
+              "Two measured zeros both count, and they equal their mean."
+            ],
+            "answer": 0,
+            "feedback": "Count 2 with blank mean and spread.",
+            "reference": "select-feature-window",
+            "topic": "Give empty history its own meaning"
+          },
+          {
+            "prompt": "A window is widened to two hours. What should happen to an event just after cutoff?",
+            "choices": [
+              "It is now included.",
+              "The upper endpoint is unchanged.",
+              "It remains excluded.",
+              "It becomes a duplicate automatically."
+            ],
+            "answer": 2,
+            "feedback": "It shifts to the new lower bound.",
+            "reference": "select-feature-window",
+            "topic": "Test the boundary where leakage enters"
+          }
+        ]
+      ]
+    }
   }
 ]

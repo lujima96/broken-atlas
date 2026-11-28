@@ -1,6 +1,6 @@
 {
   "name": "broken-atlas",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "prebuild": "node scripts/prepare-python.mjs",
     "build": "tsc --noEmit && vite build && node scripts/cache-shell.mjs",
     "check:content": "node scripts/check-content.mjs",
+    "pretest": "node scripts/prepare-python.mjs",
     "test": "npm run check:content && node --test tests/*.test.mjs"
   },
   "dependencies": {

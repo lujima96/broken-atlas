@@ -10,10 +10,8 @@ let pyodide
 let grade
 
 before(async () => {
-  pyodide = await loadPyodide()
-  const lock = JSON.parse(await file('../node_modules/pyodide/pyodide-lock.json'))
-  const packageUrl = new URL(`../vendor/pyodide/${lock.packages.sqlite3.file_name}`, import.meta.url)
-  await pyodide.loadPackage(fileURLToPath(packageUrl))
+  pyodide = await loadPyodide({ packageCacheDir: fileURLToPath(new URL('../public/runtime/python/', import.meta.url)) })
+  await pyodide.loadPackage('sqlite3')
   pyodide.runPython(await file('../public/runtime/grader.py'))
   grade = pyodide.globals.get('grade')
 })
@@ -30,6 +28,7 @@ async function projectSolution(quest, phase, task) {
 for (const quest of curriculum.filter(quest => quest.kind !== 'delve')) {
   for (const [phase, task] of (quest.kind === 'exercise' ? [['practice', quest.task]] : [['practice', quest.task], ['transfer', quest.transfer]])) {
     test(`${quest.title} / ${phase}`, async () => {
+      if (task.packages?.length) await pyodide.loadPackage(task.packages)
       const files = task.project ? await projectSolution(quest, phase, task) : undefined
       const solution = files ? files[task.filename] : await file(`../authoring/solutions/${quest.id}-${phase}.py`)
       const result = submit(task, solution, 'test', files)

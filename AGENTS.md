@@ -30,5 +30,5 @@ Run `npm test` and `npm run build` before shipping. Validate a new project both 
 
 - Foundations through The Instrument Workshop establish Python fluency, CLI workflows, modules, regression tests, typed records, CSV processing, and reproducible environments. The Surveyor’s Trail revisits the validation and running state of 04.b Skyport Courier in a fresh problem.
 - The backend portfolio path culminates in The Watchtower. It adds transactional schema upgrades, a Docker deployment with persistent state, health probes, request logs, a Git/CI workflow, and a smoke test over HTTP.
-- Later chapters should teach reproducible data preparation, honest model evaluation, hands-on training, and serving and monitoring models. Prefer an end-to-end project with documented tradeoffs and an independent follow-up over disconnected demos.
+- The Survey Archive produces reproducible point-in-time features from synthetic telemetry. Subsequent modeling work should define prediction outcomes separately, split by time, and verify that training and evaluation respect those boundaries. Later chapters add hands-on training, model serving, and monitoring.
 - Evaluate readiness through observable work. A learner can start from a specification, finish an artifact, show pass and failure evidence, explain design decisions, and adapt it when requirements change.
