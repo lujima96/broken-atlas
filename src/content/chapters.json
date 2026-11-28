@@ -8171,5 +8171,1187 @@
         ]
       ]
     }
+  },
+  {
+    "id": "gradient-observatory",
+    "version": 1,
+    "title": "The Gradient Observatory",
+    "stage": "Applied ML",
+    "prerequisite": "forecast-spire",
+    "summary": "Trace a score, derive a gradient, and train a multifeature logistic model from scratch.",
+    "effect": "The Observatory measures its learned risk scores against a fresh later period.",
+    "cycles": [
+      {
+        "quest": "fit-training-scaler",
+        "exercises": [
+          "dot-product-scores"
+        ],
+        "reading": {
+          "title": "Score a row and scale features",
+          "topic": "Trace a linear score by hand, then make a reusable training transform",
+          "sections": [
+            {
+              "title": "Feature rows and weight vectors",
+              "text": "Each cutoff has one row of numeric features. This model reads mean charge, charge spread, and a missing-history flag. Fix the column order before fitting and keep that order when making predictions. A weight is a learned number attached to one feature. Its sign tells you which way the score moves as that feature increases while the others stay fixed. A batch matrix X has one row per cutoff and one column per feature. A weight vector w has one entry per feature."
+            },
+            {
+              "title": "Dot products, shape, and bias",
+              "text": "Multiply positions that refer to the same feature and sum the products. Add one bias b to get a raw score z. It is the score of the all-zero input and is shared across rows. With x = [2, 3], w = [2, -1], and b = 0.5, the score is 2 × 2 + 3 × (-1) + 0.5 = 1.5. NumPy writes the same operation as x @ w + b. For n rows and d columns, (n, d) @ (d,) gives n scores.",
+              "example": {
+                "code": "import numpy as np\n\nrows = np.array([[2, 3], [-1, 4]])\nweights = np.array([2, -1])\nprint(rows.shape)\nprint(rows @ weights + 0.5)\n"
+              }
+            },
+            {
+              "title": "Make scales comparable",
+              "text": "One sensor may be measured from 0 to 100 and another from 0 to 5. A large raw value can dominate the initial effect of a weight and its gradient, so center and scale the numeric columns. Center is the observed training mean. Scale is the population standard deviation of observed training values. Transform a numeric value with (value − center) / scale. If the training values never vary, use scale 1 to avoid dividing by zero. The missing-history flag stays 0 or 1.",
+              "example": {
+                "code": "train_center, train_scale = 20, 10\nfor charge in [20, 40, 0]:\n    print(charge, (charge - train_center) / train_scale)\n"
+              }
+            },
+            {
+              "title": "Fill a gap without treating it as a measurement",
+              "text": "A blank charge is not charge 0. Fit using present numeric values only. Store raw missing values as np.nan, then replace them with the training center during transform. The scaled numeric value becomes zero while a separate flag records missing history. A column with no observed training values uses center 0 and scale 1. The flag has the same scale and center in every period."
+            },
+            {
+              "title": "Fit once and reuse the same ruler",
+              "text": "The fit is part of the model. If later values influence the average or spread, the model has already used information from the future. Compute parameters from training once. Apply those same parameters to training, validation, and the later test. As a check, perturb later feature values and confirm the learned training parameters stay fixed."
+            }
+          ],
+          "run": "train_center, train_scale = 20, 10\nfor charge in [20, 40, 0]:\n    print(charge, (charge - train_center) / train_scale)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "How many weights does a model using three input columns need?",
+                "choices": [
+                  "Four",
+                  "A weight pairs with exactly one feature position.",
+                  "Three",
+                  "One"
+                ],
+                "answer": 2,
+                "feedback": "One per row",
+                "reference": "fit-training-scaler",
+                "topic": "Feature rows and weight vectors"
+              },
+              {
+                "prompt": "How many rows correspond to six prediction cutoffs?",
+                "choices": [
+                  "Six",
+                  "Three",
+                  "Each cutoff contributes one example.",
+                  "Eighteen"
+                ],
+                "answer": 0,
+                "feedback": "One",
+                "reference": "fit-training-scaler",
+                "topic": "Feature rows and weight vectors"
+              },
+              {
+                "prompt": "What score comes from [2,3] with weights [2,-1] and bias 0.5?",
+                "choices": [
+                  "Four minus three plus one half is 1.5.",
+                  "1.5",
+                  "0.5",
+                  "3.5"
+                ],
+                "answer": 1,
+                "feedback": "-1.5",
+                "reference": "fit-training-scaler",
+                "topic": "Dot products, shape, and bias"
+              },
+              {
+                "prompt": "What shape results from X @ w with X shaped (8,3) and w shaped (3,)?",
+                "choices": [
+                  "(8,3)",
+                  "(3,)",
+                  "(8,)",
+                  "The dot product produces one score per row."
+                ],
+                "answer": 2,
+                "feedback": "One scalar for the entire matrix",
+                "reference": "fit-training-scaler",
+                "topic": "Dot products, shape, and bias"
+              },
+              {
+                "prompt": "A numeric value is 40, the center is 20, and scale is 10. What is its standardized value?",
+                "choices": [
+                  "2",
+                  "4",
+                  "Subtract the center and divide by the scale.",
+                  "20"
+                ],
+                "answer": 0,
+                "feedback": "0.5",
+                "reference": "fit-training-scaler",
+                "topic": "Make scales comparable"
+              },
+              {
+                "prompt": "What scale replaces a training standard deviation of zero?",
+                "choices": [
+                  "1",
+                  "Scale 1 avoids division by zero.",
+                  "The held-out standard deviation",
+                  "0"
+                ],
+                "answer": 0,
+                "feedback": "-1",
+                "reference": "fit-training-scaler",
+                "topic": "Make scales comparable"
+              },
+              {
+                "prompt": "A charge is missing and the training center is 20. What is the standardized charge?",
+                "choices": [
+                  "0",
+                  "-20",
+                  "Imputation uses the center, which becomes zero after scaling.",
+                  "20"
+                ],
+                "answer": 0,
+                "feedback": "Missing values must be dropped",
+                "reference": "fit-training-scaler",
+                "topic": "Fill a gap without treating it as a measurement"
+              },
+              {
+                "prompt": "What records that a standardized zero came from missing history?",
+                "choices": [
+                  "The sign of the charge weight.",
+                  "The bias alone.",
+                  "An observed value at the center can also become zero, so the separate flag matters.",
+                  "The missing-history flag."
+                ],
+                "answer": 3,
+                "feedback": "The shape of the whole batch.",
+                "reference": "fit-training-scaler",
+                "topic": "Fill a gap without treating it as a measurement"
+              },
+              {
+                "prompt": "Which data fits preprocessing parameters?",
+                "choices": [
+                  "Validation and test together.",
+                  "Each evaluation batch separately.",
+                  "Training only.",
+                  "Using later distributions to set parameters can leak future information."
+                ],
+                "answer": 2,
+                "feedback": "All rows before handing features to the model.",
+                "reference": "fit-training-scaler",
+                "topic": "Fit once and reuse the same ruler"
+              },
+              {
+                "prompt": "What should happen to the training scale when only April inputs change?",
+                "choices": [
+                  "It becomes the April scale.",
+                  "It grows if April values grow.",
+                  "It stays the same.",
+                  "The training transform was fitted before April evaluation."
+                ],
+                "answer": 2,
+                "feedback": "It must be recomputed from all data.",
+                "reference": "fit-training-scaler",
+                "topic": "Fit once and reuse the same ruler"
+              }
+            ],
+            [
+              {
+                "prompt": "How should feature order change at prediction time?",
+                "choices": [
+                  "Keep the learned order.",
+                  "Reverse it for new beacons.",
+                  "Sort by the current values.",
+                  "Reordering features changes which inputs multiply which weights."
+                ],
+                "answer": 0,
+                "feedback": "Move the largest magnitude first.",
+                "reference": "fit-training-scaler",
+                "topic": "Feature rows and weight vectors"
+              },
+              {
+                "prompt": "A feature weight is negative. Holding the others fixed, what does increasing that feature do to the linear score?",
+                "choices": [
+                  "The changed feature contributes its increase times a negative weight.",
+                  "Lowers it.",
+                  "Raises it.",
+                  "Always leaves it unchanged."
+                ],
+                "answer": 1,
+                "feedback": "Sets it to the bias.",
+                "reference": "fit-training-scaler",
+                "topic": "Feature rows and weight vectors"
+              },
+              {
+                "prompt": "What score does an all-zero row get?",
+                "choices": [
+                  "Zero regardless of bias.",
+                  "The dot product is zero, and one bias is added.",
+                  "The sum of the weights.",
+                  "The bias."
+                ],
+                "answer": 3,
+                "feedback": "The row number.",
+                "reference": "fit-training-scaler",
+                "topic": "Dot products, shape, and bias"
+              },
+              {
+                "prompt": "What is the dot product of [1,-2] and [4,3] before bias?",
+                "choices": [
+                  "The two products are 4 and −6.",
+                  "−2",
+                  "10",
+                  "2"
+                ],
+                "answer": 1,
+                "feedback": "−6",
+                "reference": "fit-training-scaler",
+                "topic": "Dot products, shape, and bias"
+              },
+              {
+                "prompt": "A field is 12, the training center is 16, and the scale is 2. What scaled value results?",
+                "choices": [
+                  "The numerator is −4 and the denominator is 2.",
+                  "−2",
+                  "2",
+                  "−4"
+                ],
+                "answer": 1,
+                "feedback": "8",
+                "reference": "fit-training-scaler",
+                "topic": "Make scales comparable"
+              },
+              {
+                "prompt": "Should the binary missing flag be standardized in this exercise?",
+                "choices": [
+                  "Yes, it uses mean charge as scale.",
+                  "No, it stays 0 or 1.",
+                  "The fixed binary column preserves a simple indicator convention.",
+                  "Yes, it always becomes 0."
+                ],
+                "answer": 1,
+                "feedback": "Only in April.",
+                "reference": "fit-training-scaler",
+                "topic": "Make scales comparable"
+              },
+              {
+                "prompt": "A numeric column has no observed training entries. Which fallback is defined?",
+                "choices": [
+                  "Center taken from April.",
+                  "Use fixed fallback parameters without consulting later data.",
+                  "Center 1 and scale 0.",
+                  "Center 0 and scale 1."
+                ],
+                "answer": 3,
+                "feedback": "Both set to infinity.",
+                "reference": "fit-training-scaler",
+                "topic": "Fill a gap without treating it as a measurement"
+              },
+              {
+                "prompt": "How does a measured charge of zero differ from a missing value before scaling?",
+                "choices": [
+                  "Both are marked missing.",
+                  "Explicit missingness preserves valid measurements.",
+                  "Zero receives a missing flag of 1.",
+                  "Zero is a number and a missing value is absent."
+                ],
+                "answer": 3,
+                "feedback": "They always produce the same scaled value.",
+                "reference": "fit-training-scaler",
+                "topic": "Fill a gap without treating it as a measurement"
+              },
+              {
+                "prompt": "How do you transform validation after fitting train?",
+                "choices": [
+                  "Reuse training centers and scales.",
+                  "A fixed preprocessing rule works consistently across periods.",
+                  "Fit from future labels.",
+                  "Fit centers and scales again on validation."
+                ],
+                "answer": 0,
+                "feedback": "Always use center zero and scale one.",
+                "reference": "fit-training-scaler",
+                "topic": "Fit once and reuse the same ruler"
+              },
+              {
+                "prompt": "What kind of regression test exposes a scaler that leaks future data?",
+                "choices": [
+                  "Change all training labels and expect the same accuracy.",
+                  "Only the data that should be independent is perturbed.",
+                  "Change test features only and assert earlier scaler values stay fixed.",
+                  "Run the same CSV twice without a change."
+                ],
+                "answer": 2,
+                "feedback": "Check that the chart has a title.",
+                "reference": "fit-training-scaler",
+                "topic": "Fit once and reuse the same ruler"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "one-gradient-step",
+        "exercises": [
+          "stable-log-loss"
+        ],
+        "reading": {
+          "title": "Learn from log loss and gradients",
+          "topic": "Turn scores into probabilities, calculate one update, and diagnose a step that overshoots",
+          "sections": [
+            {
+              "title": "Sigmoid turns a score into a probability estimate",
+              "text": "A raw score z can be any real number. Sigmoid p = 1 / (1 + exp(-z)) maps it between 0 and 1. Score 0 gives 0.5. Positive scores give higher estimated outage probability. A large score can overflow if code computes exp(-z) directly for a very negative z. NumPy can use exp(-logaddexp(0, -z)), which has the same value while avoiding this overflow. Treat the result as a model estimate. Its interpretation as a frequency needs calibration evidence.",
+              "example": {
+                "code": "import numpy as np\n\nz = np.array([-1000., -1., 0., 1., 1000.])\nprint(np.exp(-np.logaddexp(0, -z)))\n"
+              }
+            },
+            {
+              "title": "Log loss penalizes confident errors",
+              "text": "For a positive label y=1, row loss is -log(p). For y=0 it is -log(1-p). Assigning a low probability to what actually happened produces a larger penalty. Average row losses rather than thresholding the predictions during training. Work directly with scores for numerical stability. For y=1 use logaddexp(0, -z); for y=0 use logaddexp(0, z). The neutral score gives log(2), about 0.6931, for either label."
+            },
+            {
+              "title": "Follow the derivative through one row",
+              "text": "A derivative describes how much loss changes for a small change in a parameter. Sigmoid has slope p(1-p). Differentiating the two log-loss cases gives -1/p for y=1 and 1/(1-p) for y=0. Multiplying the slopes gives p-1 for y=1 and p for y=0. Both are p-y. A weight contributes its feature value to the score slope, so a row contributes x_j × (p-y) to the gradient for weight j. Bias has slope 1, so its contribution is p-y. This multiplication of slopes is the chain rule.",
+              "example": {
+                "code": "p, y, x = .5, 1, 2\ndw = x * (p - y)\nprint(\"residual\", p - y, \"weight gradient\", dw)\n"
+              }
+            },
+            {
+              "title": "Average gradients and update together",
+              "text": "Compute all residuals at the current weights. X.T @ residual / n gives one gradient per feature and residual.mean() gives the bias gradient. Subtract rate times each of these from the current parameters. With rows [1,2] and [-1,1], labels 1 and 0, and zero initial parameters, residuals are -0.5 and 0.5. The mean gradients are [-0.5,-0.25] and 0 for bias. Rate 0.4 yields new weights [0.2,0.1]. In NumPy, X.T swaps the row and column axes so each new score component accumulates contributions from a feature column.",
+              "example": {
+                "code": "probability, label, feature, rate = .5, 1, 2, .4\ndw = feature * (probability - label)\nprint(dw, 0 - rate * dw)\n"
+              }
+            },
+            {
+              "title": "A direction does not guarantee a good step size",
+              "text": "The learning rate controls distance traveled along the descent direction. A large change can pass a low-loss region and land at higher loss. A very small rate can improve steadily but slowly. Take a simple baseline loss before training, compare it with the next steps, and inspect the first step by hand when the curve rises. In the bias-only challenge, a rate of 15 makes the first loss worse even though a subsequent step recovers. A single final value would hide that behavior.\n\nTo check an analytic gradient, nudge one weight up and down by a small epsilon. Subtract the two losses and divide by 2 × epsilon. This centered difference estimates the local slope. Repeat for bias if needed."
+            }
+          ],
+          "run": "probability, label, feature, rate = .5, 1, 2, .4\ndw = feature * (probability - label)\nprint(dw, 0 - rate * dw)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What probability estimate does sigmoid give at score zero?",
+                "choices": [
+                  "0",
+                  "exp(0) is 1 so the denominator is 2.",
+                  "1",
+                  "0.5"
+                ],
+                "answer": 3,
+                "feedback": "0.25",
+                "reference": "one-gradient-step",
+                "topic": "Sigmoid turns a score into a probability estimate"
+              },
+              {
+                "prompt": "What happens to sigmoid as the score increases?",
+                "choices": [
+                  "A higher logit yields a higher risk estimate.",
+                  "It increases toward one.",
+                  "It always stays 0.5.",
+                  "It becomes negative."
+                ],
+                "answer": 1,
+                "feedback": "It decreases toward zero.",
+                "reference": "one-gradient-step",
+                "topic": "Sigmoid turns a score into a probability estimate"
+              },
+              {
+                "prompt": "Which label incurs large loss for a strongly positive logit?",
+                "choices": [
+                  "Both labels always.",
+                  "Label 1.",
+                  "Label 0.",
+                  "The probability of the observed class is low if the model strongly favors 1."
+                ],
+                "answer": 2,
+                "feedback": "Neither label.",
+                "reference": "one-gradient-step",
+                "topic": "Log loss penalizes confident errors"
+              },
+              {
+                "prompt": "Which stable row loss applies when y=1?",
+                "choices": [
+                  "logaddexp(0, z)",
+                  "logaddexp(0, -z)",
+                  "z / 2",
+                  "For y=1 take the negative score inside logaddexp."
+                ],
+                "answer": 1,
+                "feedback": "exp(-z) alone",
+                "reference": "one-gradient-step",
+                "topic": "Log loss penalizes confident errors"
+              },
+              {
+                "prompt": "At p=0.5 and y=1, what is the derivative with respect to the score?",
+                "choices": [
+                  "0.5",
+                  "−0.5",
+                  "0",
+                  "The score derivative is p minus y."
+                ],
+                "answer": 1,
+                "feedback": "−1",
+                "reference": "one-gradient-step",
+                "topic": "Follow the derivative through one row"
+              },
+              {
+                "prompt": "If x is 2 and the score derivative is −0.5, what is the row contribution to its weight gradient?",
+                "choices": [
+                  "The row weight derivative is the input times the score derivative.",
+                  "1",
+                  "−1",
+                  "−0.25"
+                ],
+                "answer": 2,
+                "feedback": "2.5",
+                "reference": "one-gradient-step",
+                "topic": "Follow the derivative through one row"
+              },
+              {
+                "prompt": "What gives the mean gradient for the bias?",
+                "choices": [
+                  "Mean of all residuals.",
+                  "Sum of all raw features.",
+                  "Bias contributes one unit to each score.",
+                  "First weight only."
+                ],
+                "answer": 0,
+                "feedback": "Number of false positives.",
+                "reference": "one-gradient-step",
+                "topic": "Average gradients and update together"
+              },
+              {
+                "prompt": "Given weight 0, gradient −1, and rate 0.4, what is the new weight?",
+                "choices": [
+                  "−0.4",
+                  "Subtracting a negative update increases the weight.",
+                  "0",
+                  "0.4"
+                ],
+                "answer": 3,
+                "feedback": "1.4",
+                "reference": "one-gradient-step",
+                "topic": "Average gradients and update together"
+              },
+              {
+                "prompt": "Why record loss before any updates?",
+                "choices": [
+                  "It provides a baseline for the effect of training.",
+                  "Record step zero so later losses are comparable.",
+                  "It replaces the validation set.",
+                  "It gives the final model threshold."
+                ],
+                "answer": 0,
+                "feedback": "It determines which feature is missing.",
+                "reference": "one-gradient-step",
+                "topic": "A direction does not guarantee a good step size"
+              },
+              {
+                "prompt": "The first updated loss is higher than the initial loss. What is one check?",
+                "choices": [
+                  "Delete the previous loss from the chart.",
+                  "Publish model probabilities as accuracy.",
+                  "Try a smaller rate and trace the gradient update.",
+                  "A large step can overshoot or an update may have the wrong sign."
+                ],
+                "answer": 2,
+                "feedback": "Use test labels to calculate the gradient.",
+                "reference": "one-gradient-step",
+                "topic": "A direction does not guarantee a good step size"
+              }
+            ],
+            [
+              {
+                "prompt": "Why prefer a stable sigmoid expression at a score of −1000?",
+                "choices": [
+                  "Direct computation may overflow an exponential.",
+                  "Algebraically equivalent formulas can behave differently at extreme magnitudes.",
+                  "Sigmoid is undefined for negative scores.",
+                  "All negative scores must be replaced with zero."
+                ],
+                "answer": 0,
+                "feedback": "Negative labels cannot be used.",
+                "reference": "one-gradient-step",
+                "topic": "Sigmoid turns a score into a probability estimate"
+              },
+              {
+                "prompt": "Which raw score has a probability estimate below one half?",
+                "choices": [
+                  "−2",
+                  "0",
+                  "1",
+                  "Negative logits map below 0.5."
+                ],
+                "answer": 0,
+                "feedback": "5",
+                "reference": "one-gradient-step",
+                "topic": "Sigmoid turns a score into a probability estimate"
+              },
+              {
+                "prompt": "Which stable row penalty applies for y=0?",
+                "choices": [
+                  "−log(z)",
+                  "logaddexp(0, -z)",
+                  "logaddexp(0, z)",
+                  "A positive logit is costly for label 0."
+                ],
+                "answer": 2,
+                "feedback": "z + y",
+                "reference": "one-gradient-step",
+                "topic": "Log loss penalizes confident errors"
+              },
+              {
+                "prompt": "What does log loss do when the probability of the actual class gets very close to zero?",
+                "choices": [
+                  "It increases.",
+                  "Confident mistakes receive large penalties.",
+                  "It becomes the learning rate.",
+                  "It becomes zero."
+                ],
+                "answer": 0,
+                "feedback": "It equals the prediction cutoff.",
+                "reference": "one-gradient-step",
+                "topic": "Log loss penalizes confident errors"
+              },
+              {
+                "prompt": "For p=0.9 and y=0, what is the score derivative?",
+                "choices": [
+                  "0.9",
+                  "0.1",
+                  "The residual is estimated probability minus the label.",
+                  "−0.9"
+                ],
+                "answer": 0,
+                "feedback": "0",
+                "reference": "one-gradient-step",
+                "topic": "Follow the derivative through one row"
+              },
+              {
+                "prompt": "If a feature value is zero, what gradient contribution comes from that feature on this row?",
+                "choices": [
+                  "0",
+                  "Multiplying the residual by zero gives no contribution to that weight.",
+                  "Always 1.",
+                  "The full residual."
+                ],
+                "answer": 0,
+                "feedback": "The bias.",
+                "reference": "one-gradient-step",
+                "topic": "Follow the derivative through one row"
+              },
+              {
+                "prompt": "Why use X.T on the left when calculating gradients?",
+                "choices": [
+                  "It gathers one sum for each feature column.",
+                  "The output must match the weight vector shape.",
+                  "It discards the bias.",
+                  "It converts probabilities into labels."
+                ],
+                "answer": 0,
+                "feedback": "It ensures all residuals are positive.",
+                "reference": "one-gradient-step",
+                "topic": "Average gradients and update together"
+              },
+              {
+                "prompt": "For a positive gradient, what happens to its weight under a small positive descent update?",
+                "choices": [
+                  "The weight stays fixed.",
+                  "Subtracting a positive gradient moves the weight down.",
+                  "The weight decreases.",
+                  "The weight always increases."
+                ],
+                "answer": 2,
+                "feedback": "The weight becomes a label.",
+                "reference": "one-gradient-step",
+                "topic": "Average gradients and update together"
+              },
+              {
+                "prompt": "Two different rates start at the same loss. One sharply spikes on the first step. What may explain the spike?",
+                "choices": [
+                  "The cost threshold changed the gradient.",
+                  "The same sample always yields exactly the same curve.",
+                  "The gradient is local and its direction alone does not set distance.",
+                  "The step is too large for the local descent direction."
+                ],
+                "answer": 3,
+                "feedback": "The chart sorted its labels.",
+                "reference": "one-gradient-step",
+                "topic": "A direction does not guarantee a good step size"
+              },
+              {
+                "prompt": "What can you check by comparing analytic gradients with nearby loss evaluations?",
+                "choices": [
+                  "A small numerical difference approximates the local slope.",
+                  "Whether the model is calibrated in production.",
+                  "Whether the derivative has the right direction and magnitude.",
+                  "Whether the data clock is in UTC."
+                ],
+                "answer": 2,
+                "feedback": "Whether the first score is a string.",
+                "reference": "one-gradient-step",
+                "topic": "A direction does not guarantee a good step size"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "train-a-tiny-risk-model",
+        "exercises": [
+          "choose-risk-operating-point"
+        ],
+        "reading": {
+          "title": "Train, choose an alert rule, and evaluate later",
+          "topic": "Read the loss curve and compare two fixed alert policies on a fresh test period",
+          "sections": [
+            {
+              "title": "Log every training step",
+              "text": "Start with zero weights and bias. For each full-batch step, compute scores, probabilities and gradients on the same training data. Update all parameters from those gradients, then recompute the loss. Keep the initial loss plus every post-update loss. A training curve diagnoses the optimizer. If the loss remains flat, check gradients, learning rate, and inputs. If it spikes, compare smaller rates on training and trace one update.",
+              "example": {
+                "code": "curve = [0.693, 0.730, 0.598]\nprint(curve[0], curve[-1])\nprint(curve[1] > curve[0])\n"
+              }
+            },
+            {
+              "title": "Choose a threshold on validation",
+              "text": "The learned model returns a risk estimate. An operational decision needs another step. Raise an alert when risk is greater than or equal to a threshold. On validation, test the given candidate grid and minimize FP + 2×FN. If two thresholds tie, choose the higher threshold so it cannot raise more alerts on the same risks. A higher cutoff is more conservative; it may trade fewer false alarms for more missed outages. Changing this policy does not refit the weights.",
+              "example": {
+                "code": "risks = [0.3, 0.4, 0.5]\nfor threshold in (0.4, 0.5):\n    print(threshold, [risk >= threshold for risk in risks])\n"
+              }
+            },
+            {
+              "title": "Give both rules a fresh later test",
+              "text": "Reuse the Forecast Spire’s training and validation periods. The previously evaluated March rows stay retired for this comparison. Add a new April period with complete 24-hour follow-up and keep the temporal gaps before development boundaries. Report both learned and old fixed rules on those same April rows. The old charge rule alerts at or below 45 with present history. Keep the learned threshold fixed after validation. Compare counts, precision, and recall using the confusion-matrix logic from the prior chapter."
+            },
+            {
+              "title": "Interpret training loss and missed outages separately",
+              "text": "Lower training loss improves the training objective. Later decisions may still miss outages or cause false alarms. Read both model rows in the report, state what changed in recall and false alarms, and inspect one policy tradeoff. The independent variant removes the spread input and repeats the prescribed comparison. That is an ablation, a controlled change to one component. Treat results on this synthetic fixture as a lesson about the procedure. Reserve a fresh future test if you use the outcome to make another model choice."
+            },
+            {
+              "title": "Mission prep · connect the fit and the report",
+              "text": "Start with separate functions for linear_scores, sigmoid, log_loss and gradients. Check the two-row hand calculation before looping. Fit centers and scales from training, keep the binary flag fixed, and reuse those values in each period. The supplied loader and chart writer handle the fixture and outputs. The decision helper uses a grid from 0.05 to 1.00 by 0.05 and compares cost with -threshold as the tie-breaker.\n\nReturn (report, losses) from evaluate. Report keys are features, row_counts, training_centers, training_scales, weights, bias, validation_threshold, missed_outage_cost, old_charge_threshold, later_charge_rule, and later_logistic. Row counts cover train, validation, test, gap, retired, and incomplete. The score helper supplies tp, fp, tn, fn, precision and recall. Keep the names and parameters in feature order.\n\nTo test fit isolation, run the evaluation twice. In the second copy replace only present April charges and spreads with extreme valid values. April scores may change, but centers, scales, weights, bias, and the validation threshold must stay fixed. The project writes loss.svg and loss.csv beside its JSON report."
+            }
+          ],
+          "run": "curve = [0.693, 0.730, 0.598]\nprint(curve[0], curve[-1])\nprint(curve[1] > curve[0])\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What should a curve contain for five gradient updates?",
+                "choices": [
+                  "One value for April test.",
+                  "Five values starting after the first update.",
+                  "Record step zero and the result after every update.",
+                  "Six values including the initial loss."
+                ],
+                "answer": 3,
+                "feedback": "Two values only if training worked.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Log every training step"
+              },
+              {
+                "prompt": "Which data supplies the repeated loss in this training curve?",
+                "choices": [
+                  "This curve diagnoses optimization on the data used to learn weights.",
+                  "Training rows.",
+                  "April test labels.",
+                  "The validation grid."
+                ],
+                "answer": 1,
+                "feedback": "Only retired March examples.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Log every training step"
+              },
+              {
+                "prompt": "If risk equals the selected threshold, what happens?",
+                "choices": [
+                  "Its score is missing.",
+                  "The alert comparison uses greater than or equal.",
+                  "It triggers an alert.",
+                  "It always stays silent."
+                ],
+                "answer": 2,
+                "feedback": "The model fits a new bias.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Choose a threshold on validation"
+              },
+              {
+                "prompt": "Two thresholds tie in validation cost. Which one wins?",
+                "choices": [
+                  "The one that appears first in test data.",
+                  "The lower threshold.",
+                  "For a tie the lab chooses the more conservative candidate.",
+                  "The higher threshold."
+                ],
+                "answer": 3,
+                "feedback": "The average of both thresholds.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Choose a threshold on validation"
+              },
+              {
+                "prompt": "Which time period is the fresh comparison in this project?",
+                "choices": [
+                  "April.",
+                  "The training rows.",
+                  "April was reserved for the new comparison.",
+                  "The prior March test."
+                ],
+                "answer": 0,
+                "feedback": "The validation rows only.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Give both rules a fresh later test"
+              },
+              {
+                "prompt": "How should you compare the earlier charge rule and new learned rule?",
+                "choices": [
+                  "Score both on the same eligible April rows.",
+                  "A shared evaluation set makes the metrics comparable.",
+                  "Use separate random groups.",
+                  "Score the old rule on March and the new rule on April."
+                ],
+                "answer": 0,
+                "feedback": "Retune the old rule on April labels first.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Give both rules a fresh later test"
+              },
+              {
+                "prompt": "Training loss fell while false alarms rose on later rows. What should you report?",
+                "choices": [
+                  "Both findings and the cost of the extra alerts.",
+                  "That every alert is better.",
+                  "Training loss only.",
+                  "Optimization and operating performance are different measurements."
+                ],
+                "answer": 0,
+                "feedback": "That false alarms must be numerical noise.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Interpret training loss and missed outages separately"
+              },
+              {
+                "prompt": "What changes in the independent ablation?",
+                "choices": [
+                  "The April period becomes training.",
+                  "The compared feature set changes while the split and comparison stay fixed.",
+                  "Charge spread is removed from the inputs.",
+                  "The charge rule learns new weights."
+                ],
+                "answer": 2,
+                "feedback": "The missing-history flag is removed too.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Interpret training loss and missed outages separately"
+              },
+              {
+                "prompt": "Only April feature values change. Which quantity should remain fixed?",
+                "choices": [
+                  "The training centers.",
+                  "The scaler was fitted on early values alone.",
+                  "The number of April false alarms.",
+                  "Every April alert."
+                ],
+                "answer": 0,
+                "feedback": "The estimated risk for each April row.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Mission prep · connect the fit and the report"
+              },
+              {
+                "prompt": "Which output gives all plotted loss values in machine-readable form?",
+                "choices": [
+                  "The CSV contains one loss for each step.",
+                  "report.json only",
+                  "loss.csv",
+                  "risk_data.py"
+                ],
+                "answer": 2,
+                "feedback": "The selected threshold",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Mission prep · connect the fit and the report"
+              }
+            ],
+            [
+              {
+                "prompt": "A model has zero gradient on the tiny training batch. What can happen to its losses?",
+                "choices": [
+                  "A zero update leaves score and loss unchanged.",
+                  "They can remain flat across updates.",
+                  "They become held-out errors.",
+                  "They must decrease by exactly the learning rate."
+                ],
+                "answer": 1,
+                "feedback": "They produce missing labels.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Log every training step"
+              },
+              {
+                "prompt": "What should you inspect first if training loss rises on the first update?",
+                "choices": [
+                  "The update sign, learning rate, and a hand check.",
+                  "Whether the report file has a caption.",
+                  "Whether April contains enough positives.",
+                  "A bad step size or sign appears before the held-out evaluation."
+                ],
+                "answer": 0,
+                "feedback": "Whether the JSON columns sort alphabetically.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Log every training step"
+              },
+              {
+                "prompt": "If probabilities are fixed, how does increasing a threshold generally affect alert count?",
+                "choices": [
+                  "It always increases the count.",
+                  "Every score meeting a higher cutoff also meets the lower cutoff.",
+                  "It changes the weights.",
+                  "It cannot increase the count."
+                ],
+                "answer": 3,
+                "feedback": "It forces recall to equal precision.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Choose a threshold on validation"
+              },
+              {
+                "prompt": "If false alarms are 4 and misses are 3, what is FP + 2×FN?",
+                "choices": [
+                  "10",
+                  "7",
+                  "Four plus two times three is ten.",
+                  "14"
+                ],
+                "answer": 0,
+                "feedback": "5",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Choose a threshold on validation"
+              },
+              {
+                "prompt": "Why do the earlier March test rows stay retired?",
+                "choices": [
+                  "They have invalid CSV headers.",
+                  "A previously viewed test period is no longer fresh for a later comparison.",
+                  "Their results were already seen during the earlier work.",
+                  "No labels exist in March."
+                ],
+                "answer": 2,
+                "feedback": "They are the only possible training data.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Give both rules a fresh later test"
+              },
+              {
+                "prompt": "Which feature value can trigger the old rule with threshold 45?",
+                "choices": [
+                  "None",
+                  "45",
+                  "46",
+                  "The old rule uses observed charge less than or equal to 45."
+                ],
+                "answer": 1,
+                "feedback": "A missing-history flag of 1",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Give both rules a fresh later test"
+              },
+              {
+                "prompt": "What does removing one input while holding the pipeline constant help investigate?",
+                "choices": [
+                  "Whether the synthetic fixture proves causation.",
+                  "An ablation changes one part of the comparison.",
+                  "Whether the extra input helped the resulting model.",
+                  "Whether test is interchangeable with validation."
+                ],
+                "answer": 2,
+                "feedback": "Whether the label horizon is always ignored.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Interpret training loss and missed outages separately"
+              },
+              {
+                "prompt": "The learned rule catches two more outages but also triggers two more false alarms. What did you learn?",
+                "choices": [
+                  "All metrics must improve.",
+                  "Compare operational harms using the actual error counts.",
+                  "The probability estimates should be discarded immediately.",
+                  "The tradeoff changed and depends on error costs."
+                ],
+                "answer": 3,
+                "feedback": "The lower training loss guarantees better recall next month.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Interpret training loss and missed outages separately"
+              },
+              {
+                "prompt": "What evidence should the fit-isolation regression check besides scaling?",
+                "choices": [
+                  "The old rule threshold automatically changes.",
+                  "The learned weights and validation threshold stay fixed.",
+                  "Fit and rule selection must depend only on the earlier periods.",
+                  "The held-out decision scores are identical."
+                ],
+                "answer": 1,
+                "feedback": "All April features become None.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Mission prep · connect the fit and the report"
+              },
+              {
+                "prompt": "What should the JSON report and loss chart tell you together?",
+                "choices": [
+                  "Only which file was largest.",
+                  "Which data values should be invented next.",
+                  "Combine training diagnostics with a separate evaluation report.",
+                  "How optimization moved and how both rules performed later."
+                ],
+                "answer": 3,
+                "feedback": "Whether every April alert is a correct prediction.",
+                "reference": "train-a-tiny-risk-model",
+                "topic": "Mission prep · connect the fit and the report"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "beacon-logistic-risk",
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "A row [1,3] has weights [4,-2] and bias 2. What is the score?",
+            "choices": [
+              "8",
+              "0",
+              "Four minus six plus two is zero.",
+              "2"
+            ],
+            "answer": 1,
+            "feedback": "−2",
+            "reference": "fit-training-scaler",
+            "topic": "Dot products, shape, and bias"
+          },
+          {
+            "prompt": "Two observations become scaled charge zero. How can the model distinguish missing history from a real measurement at the center?",
+            "choices": [
+              "Both numeric results can be zero while the flag differs.",
+              "Keep the binary missing-history indicator.",
+              "Replace every zero by a large value.",
+              "Use a future outage label as a feature."
+            ],
+            "answer": 1,
+            "feedback": "Remove the indicator.",
+            "reference": "fit-training-scaler",
+            "topic": "Fill a gap without treating it as a measurement"
+          },
+          {
+            "prompt": "What reveals the mistake if bringing in tomorrow’s values changes your training mean?",
+            "choices": [
+              "The learning rate is too low.",
+              "Changes confined to held-out features cannot change training statistics.",
+              "The preprocessing is using future data.",
+              "The bias is missing."
+            ],
+            "answer": 2,
+            "feedback": "The chart axis is wrong.",
+            "reference": "fit-training-scaler",
+            "topic": "Fit once and reuse the same ruler"
+          },
+          {
+            "prompt": "Which estimate should follow a logit of zero in a fresh example?",
+            "choices": [
+              "1",
+              "0.5",
+              "Sigmoid maps a neutral linear score to one half.",
+              "0"
+            ],
+            "answer": 1,
+            "feedback": "A negative risk",
+            "reference": "one-gradient-step",
+            "topic": "Sigmoid turns a score into a probability estimate"
+          },
+          {
+            "prompt": "For one row x=3, label 1, and initial z=0, what is the weight gradient?",
+            "choices": [
+              "The residual is −0.5 and it is multiplied by three.",
+              "1.5",
+              "−1.5",
+              "−0.5"
+            ],
+            "answer": 2,
+            "feedback": "0",
+            "reference": "one-gradient-step",
+            "topic": "Average gradients and update together"
+          },
+          {
+            "prompt": "Why can one update increase loss even with a correct gradient sign?",
+            "choices": [
+              "The size of the step can overshoot.",
+              "The threshold changes raw labels.",
+              "A gradient is local and the rate controls step size.",
+              "Correct gradients always increase the loss."
+            ],
+            "answer": 0,
+            "feedback": "Loss is calculated only on April.",
+            "reference": "one-gradient-step",
+            "topic": "A direction does not guarantee a good step size"
+          },
+          {
+            "prompt": "A curve has losses for steps 0 through 8. How many updates were made?",
+            "choices": [
+              "Seven",
+              "Nine",
+              "Step zero is the loss before the first update.",
+              "Eight"
+            ],
+            "answer": 3,
+            "feedback": "Zero",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Log every training step"
+          },
+          {
+            "prompt": "Validation rates a candidate FP=3 and FN=4 with a miss cost of 2. What is its cost?",
+            "choices": [
+              "10",
+              "14",
+              "Add three false alarms to eight weighted misses.",
+              "11"
+            ],
+            "answer": 3,
+            "feedback": "7",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Choose a threshold on validation"
+          },
+          {
+            "prompt": "What is a fair follow-up after looking at April and deciding to add a feature?",
+            "choices": [
+              "Once viewed results guide a choice, a new test is needed to evaluate that choice.",
+              "Optimize on April and keep describing April as fresh.",
+              "Move the older test into the old baseline only.",
+              "Choose it with development data and reserve a fresh future comparison."
+            ],
+            "answer": 3,
+            "feedback": "Drop healthy rows until recall increases.",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Give both rules a fresh later test"
+          }
+        ],
+        [
+          {
+            "prompt": "What shape does a batch with four rows and two features have before scoring?",
+            "choices": [
+              " (2,4) ",
+              " (4,2) ",
+              " (4,) ",
+              "Rows represent examples and columns represent features."
+            ],
+            "answer": 1,
+            "feedback": " (2,) ",
+            "reference": "fit-training-scaler",
+            "topic": "Dot products, shape, and bias"
+          },
+          {
+            "prompt": "With center 50 and scale 10, what standardized value suits charge 35?",
+            "choices": [
+              "Subtract fifty and divide the difference by ten.",
+              "−15",
+              "−1.5",
+              "1.5"
+            ],
+            "answer": 2,
+            "feedback": "3.5",
+            "reference": "fit-training-scaler",
+            "topic": "Make scales comparable"
+          },
+          {
+            "prompt": "What parameters should validation transformations reuse?",
+            "choices": [
+              "The transformation is one piece of the fixed trained pipeline.",
+              "Only values from the held-out month.",
+              "New centers computed on all columns from validation.",
+              "Centers and scales already fitted on training."
+            ],
+            "answer": 3,
+            "feedback": "The prediction threshold as a substitute.",
+            "reference": "fit-training-scaler",
+            "topic": "Fit once and reuse the same ruler"
+          },
+          {
+            "prompt": "At y=1, a large positive score tends to have what loss?",
+            "choices": [
+              "The model assigns a high probability to the true class.",
+              "Large loss.",
+              "Small loss.",
+              "Always log(2)."
+            ],
+            "answer": 2,
+            "feedback": "Loss exactly equal to the score.",
+            "reference": "one-gradient-step",
+            "topic": "Log loss penalizes confident errors"
+          },
+          {
+            "prompt": "If p=0.8, y=0, and x=2, what is this row’s weight gradient contribution?",
+            "choices": [
+              "The residual is 0.8 and times two gives 1.6.",
+              "0.4",
+              "−1.6",
+              "1.6"
+            ],
+            "answer": 3,
+            "feedback": "2.8",
+            "reference": "one-gradient-step",
+            "topic": "Follow the derivative through one row"
+          },
+          {
+            "prompt": "The mean bias gradient is 0.25, bias is 0.2 and rate is 0.4. What is the new bias?",
+            "choices": [
+              "Subtract 0.4 × 0.25 from the original bias.",
+              "0.3",
+              "0.1",
+              "0.2"
+            ],
+            "answer": 2,
+            "feedback": "0.45",
+            "reference": "one-gradient-step",
+            "topic": "Average gradients and update together"
+          },
+          {
+            "prompt": "A risk is exactly 0.60 and threshold 0.60. What is the decision?",
+            "choices": [
+              "The cutoff is inclusive.",
+              "Alert.",
+              "No alert.",
+              "Ignore the row."
+            ],
+            "answer": 1,
+            "feedback": "Update the weights.",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Choose a threshold on validation"
+          },
+          {
+            "prompt": "Which rows make a fair final comparison of both Beacon rules?",
+            "choices": [
+              "Training for one rule and April for the other.",
+              "A common, later, fully observed population isolates the difference in rules.",
+              "March rows used to select the new threshold.",
+              "The same April rows with complete follow-up."
+            ],
+            "answer": 3,
+            "feedback": "All rows regardless of missing labels.",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Give both rules a fresh later test"
+          },
+          {
+            "prompt": "Why keep the older charge rule in the evaluation report?",
+            "choices": [
+              "It can replace the recorded labels.",
+              "It shows whether the learned model changes real alert outcomes against a known comparison.",
+              "It determines the logistic gradient.",
+              "A simple fixed comparison puts new-model errors in context."
+            ],
+            "answer": 1,
+            "feedback": "Its threshold must be optimized on April first.",
+            "reference": "train-a-tiny-risk-model",
+            "topic": "Interpret training loss and missed outages separately"
+          }
+        ]
+      ]
+    }
   }
 ]

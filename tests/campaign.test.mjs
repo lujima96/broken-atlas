@@ -179,6 +179,12 @@ test('fresh progress requires both assessments in the added chapters', () => {
   assert.equal(step(value, 'mission:beacon-failure-forecast').state, 'locked')
   value = passChapterTest(value, 'forecast-spire')
   assert.equal(step(value, 'mission:beacon-failure-forecast').state, 'available')
+  assert.equal(step(value, 'reading:fit-training-scaler').state, 'locked')
+  value.records['beacon-failure-forecast@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:fit-training-scaler').state, 'available')
+  assert.equal(step(value, 'mission:beacon-logistic-risk').state, 'locked')
+  value = passChapterTest(value, 'gradient-observatory')
+  assert.equal(step(value, 'mission:beacon-logistic-risk').state, 'available')
 })
 
 test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {

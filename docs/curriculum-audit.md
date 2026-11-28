@@ -1,6 +1,6 @@
 # Curriculum readiness audit
 
-This review follows the Python-zero route through The Forecast Spire. For each
+This review follows the Python-zero route through The Gradient Observatory. For each
 chapter it compares the readings and practice contracts with the final mission
 and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
@@ -17,7 +17,8 @@ forward.
 | The Ledger Vault | Create a relational table, query it safely, validate JSON, and choose HTTP statuses. The mission writes a record, handles a bad request, and reopens the same database. | A tested API contract and a durable database to migrate and operate. |
 | The Watchtower | Join an empty roster station to readings, migrate a schema by version, log request outcomes, and diagnose readiness. The mission puts these checks around a deployable service. | An operational service concept and a concrete source for the telemetry pipeline. |
 | The Survey Archive | Audit missingness, normalize timestamps, deduplicate, filter a DataFrame, and summarize an array. The mission produces validated observations and features before the cutoff. | A feature schema with one beacon and cutoff per row, where zero charge and absent history have different meanings. |
-| The Forecast Spire | Define a future label, split with full follow-up, compare a baseline, fit a threshold, and measure precision and recall. The mission reports later results and explains errors. | The evaluation contract for a model that learns several features and outputs a probability. The next modeling lesson needs to introduce that math and fitting procedure. |
+| The Forecast Spire | Define a future label, split with full follow-up, compare a baseline, fit a threshold, and measure precision and recall. The mission reports later results and explains errors. | The evaluation contract for a model that learns several features and outputs a probability. |
+| The Gradient Observatory | Trace scores and feature shapes, fit a train-only scaler, compute stable loss, derive one gradient update, and inspect a training curve. The mission compares two fixed alert policies on a fresh test period. | A reusable fit, validation, and test workflow for a public-data project. Carry the regression that detects preprocessing leakage and the ability to explain how error costs affect a decision. |
 
 ## What changed after review
 

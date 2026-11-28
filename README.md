@@ -65,6 +65,12 @@ The exported project includes a reproducible 90-day synthetic fixture, a CLI tha
 
 The [curriculum readiness audit](docs/curriculum-audit.md) covers each chapter’s mission prerequisites and handoff to the next chapter.
 
+## Beacon Logistic Risk
+
+The Gradient Observatory follows The Forecast Spire. Trace a dot product by hand, fit a scaler on training data, derive the binary log-loss gradient, and train logistic regression with NumPy. Read the loss curve to diagnose a learning rate that overshoots. A validation step sets the alert threshold, and an April holdout compares the result with the frozen charge rule. The previously evaluated March rows are retired.
+
+The downloadable project includes a reproducible 120-day synthetic timeline and writes a loss chart, its CSV values, and a JSON comparison report. The independent variant removes charge spread and repeats the same train-only preprocessing and evaluation protocol. Follow the project README to run both variants in Python 3.12 with pinned NumPy.
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.

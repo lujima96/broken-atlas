@@ -10240,5 +10240,1329 @@
       },
       "reflectionPrompt": "Explain why the label gap exists. With a missed-outage cost of 5, compare your held-out rule with the no-alert baseline. Discuss one false alarm or miss and explain how you would investigate it without tuning on test."
     }
+  },
+  {
+    "id": "dot-product-scores",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Score each beacon row",
+    "competency": "Use a dot product and bias to compute one linear score per row.",
+    "story": "The Observatory combines measurements into a single score.",
+    "effect": "Each row has one traceable score.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "row_scores",
+      "starter": "def row_scores(rows, weights, bias):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return linear scores in row order.",
+      "rules": [
+        "Rows and weights share the same feature order. Multiply by position, add the products, then add bias once per row.",
+        "Use NumPy. Return each score as a string with exactly two decimals. An empty list of rows gives an empty result."
+      ],
+      "cases": [
+        {
+          "name": "Two different rows",
+          "args": [
+            [
+              [
+                2,
+                3
+              ],
+              [
+                -1,
+                4
+              ]
+            ],
+            [
+              2,
+              -1
+            ],
+            0.5
+          ],
+          "expected": [
+            "1.50",
+            "-5.50"
+          ]
+        },
+        {
+          "name": "Bias remains on a zero row",
+          "args": [
+            [
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              9,
+              4
+            ],
+            2
+          ],
+          "expected": [
+            "2.00"
+          ]
+        },
+        {
+          "name": "No examples",
+          "args": [
+            [],
+            [
+              1,
+              2
+            ],
+            0
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "When should you add the bias?",
+        "choices": [
+          "Once after summing the products for each row.",
+          "The code always raises an error.",
+          "Only for the last row.",
+          "Once per feature."
+        ],
+        "answer": 0,
+        "feedback": "The bias is one intercept shared by the rows."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Which values line up in the dot product?",
+      "One output corresponds to each row in the matrix.",
+      "Use X @ w + bias, then format the scores."
+    ]
+  },
+  {
+    "id": "fit-training-scaler",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Fit and reuse a training scaler",
+    "competency": "Keep training statistics separate while standardizing observed inputs.",
+    "story": "Later beacons may have very different charges from the early sample.",
+    "effect": "Every period is transformed using one training ruler.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "scale_later",
+      "starter": "def scale_later(training, later):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return standardized later charges and unchanged missing flags.",
+      "rules": [
+        "Every row is [charge, missing_flag]. Charges are numbers or None; flags are 0 or 1. Use mean and population standard deviation of present training charges.",
+        "Use center 0 for no observed training charges. Use scale 1 when spread is zero or there are no observed training charges.",
+        "Replace a missing charge with the training center. Return each row as [charge formatted with two decimals, original flag]."
+      ],
+      "cases": [
+        {
+          "name": "Train defines scale",
+          "args": [
+            [
+              [
+                10,
+                0
+              ],
+              [
+                30,
+                0
+              ],
+              [
+                null,
+                1
+              ]
+            ],
+            [
+              [
+                40,
+                0
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "2.00",
+              0
+            ],
+            [
+              "0.00",
+              1
+            ],
+            [
+              "-2.00",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Constant training",
+          "args": [
+            [
+              [
+                5,
+                0
+              ],
+              [
+                5,
+                0
+              ]
+            ],
+            [
+              [
+                2,
+                0
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "-3.00",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Empty observed sample",
+          "args": [
+            [
+              [
+                null,
+                1
+              ]
+            ],
+            [
+              [
+                9,
+                0
+              ],
+              [
+                null,
+                1
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "9.00",
+              0
+            ],
+            [
+              "0.00",
+              1
+            ]
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Where do you fit the center and scale?",
+        "choices": [
+          "On every chronological period.",
+          "On the later batch itself.",
+          "On observed values from training.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Validation and test should be transformed with the earlier fitted ruler."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "What changed during training, and what must stay fixed during later use?",
+      "Choose the observed values before calling mean and std.",
+      "Fill missing charge with the fitted center, then subtract the center and divide by the scale."
+    ],
+    "concept": "Train-only preprocessing keeps later distributions from changing the model you deploy.",
+    "example": {
+      "code": "train_center, train_scale = 20, 10\nfor charge in [20, 40, 0]:\n    print(charge, (charge - train_center) / train_scale)\n",
+      "note": "The same center and scale apply to every later row."
+    },
+    "prediction": {
+      "prompt": "What is the standardized value for charge 40?",
+      "choices": [
+        "20.0",
+        "The code always raises an error.",
+        "4.0",
+        "2.0"
+      ],
+      "answer": 3,
+      "feedback": "Subtract 20 and divide by 10."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "scale_spread",
+      "starter": "def scale_spread(training, later):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Standardize a second numeric field using its own observed training data.",
+      "rules": [
+        "Every training and later row is [charge, spread]. Each number may be None.",
+        "Fit a separate center and population spread for each training column. All-missing columns use center 0 and scale 1. Constant columns use scale 1.",
+        "Fill later missing values with the corresponding training center. Return both scaled columns as strings with two decimals."
+      ],
+      "cases": [
+        {
+          "name": "Different scales",
+          "args": [
+            [
+              [
+                10,
+                2
+              ],
+              [
+                30,
+                null
+              ],
+              [
+                null,
+                6
+              ]
+            ],
+            [
+              [
+                20,
+                8
+              ],
+              [
+                40,
+                null
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "0.00",
+              "2.00"
+            ],
+            [
+              "2.00",
+              "0.00"
+            ]
+          ]
+        },
+        {
+          "name": "Unobserved feature",
+          "args": [
+            [
+              [
+                5,
+                null
+              ]
+            ],
+            [
+              [
+                7,
+                6
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "2.00",
+              "6.00"
+            ]
+          ]
+        },
+        {
+          "name": "No later rows",
+          "args": [
+            [
+              [
+                5,
+                2
+              ]
+            ],
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why do the two numeric fields get separate scales?",
+        "choices": [
+          "Every column must have exactly the same original units.",
+          "Their observed spreads can be different.",
+          "Only charge is ever observed.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "The transformation compares each field with its own training distribution."
+      },
+      "packages": [
+        "numpy"
+      ]
+    }
+  },
+  {
+    "id": "stable-log-loss",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Measure the cost of a confident mistake",
+    "competency": "Compute binary log loss directly from numerically stable scores.",
+    "story": "The Observatory records how strongly wrong predictions should weigh.",
+    "effect": "Large scores still produce finite diagnostic losses.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "batch_loss",
+      "starter": "def batch_loss(logits, labels):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return mean binary log loss as text with four decimal places.",
+      "rules": [
+        "Inputs are nonempty lists of equal length. Labels are 0 or 1 and logits are finite.",
+        "Compute row loss with np.logaddexp(0, signed_score). Use negative score when label is 1 and positive score when label is 0.",
+        "Average the row losses."
+      ],
+      "cases": [
+        {
+          "name": "Neutral logits",
+          "args": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "expected": "0.6931"
+        },
+        {
+          "name": "Confident and wrong",
+          "args": [
+            [
+              -1000,
+              1000
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "expected": "1000.0000"
+        },
+        {
+          "name": "Confident and right",
+          "args": [
+            [
+              1000,
+              -1000
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "expected": "0.0000"
+        },
+        {
+          "name": "Use mean",
+          "args": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "expected": "1.4100"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why does a strongly positive score with label 0 produce high loss?",
+        "choices": [
+          "The label is omitted from the calculation.",
+          "Positive scores always mean low loss.",
+          "The model is confident about the wrong class.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Loss penalizes assigning a very small probability to the observed label."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Which sign do you use for a positive label?",
+      "Use logaddexp to combine with zero.",
+      "Average the penalties after computing one value per row."
+    ]
+  },
+  {
+    "id": "one-gradient-step",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Take one gradient step",
+    "competency": "Compute full-batch residuals and use them to update weights and bias.",
+    "story": "The Observatory has a direction for improving its risk scores.",
+    "effect": "Its parameters move in the direction of lower local loss.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "update_once",
+      "starter": "def update_once(rows, labels, weights, bias, rate):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Update weights and bias once using mean binary log loss.",
+      "rules": [
+        "Use z = X @ w + b. Compute p with sigmoid and residual p - y. Use dw = X.T @ residual / n and db = mean(residual).",
+        "Subtract rate times each gradient. Return {\"weights\": [...], \"bias\": \"...\"} with values formatted to three decimals."
+      ],
+      "cases": [
+        {
+          "name": "Two features",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                -1,
+                1
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            0,
+            0.4
+          ],
+          "expected": {
+            "weights": [
+              "0.200",
+              "0.100"
+            ],
+            "bias": "0.000"
+          }
+        },
+        {
+          "name": "Bias learns from all positive labels",
+          "args": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0
+            ],
+            0,
+            0.2
+          ],
+          "expected": {
+            "weights": [
+              "0.000"
+            ],
+            "bias": "0.100"
+          }
+        },
+        {
+          "name": "High score on negative row",
+          "args": [
+            [
+              [
+                1
+              ]
+            ],
+            [
+              0
+            ],
+            [
+              1
+            ],
+            0,
+            0.1
+          ],
+          "expected": {
+            "weights": [
+              "0.927"
+            ],
+            "bias": "-0.073"
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why subtract the gradient?",
+        "choices": [
+          "The gradient is always positive.",
+          "The bias must always decrease.",
+          "The code always raises an error.",
+          "It points toward locally increasing loss."
+        ],
+        "answer": 3,
+        "feedback": "The opposite of the gradient is the local descent direction."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Trace a zero score first. Its sigmoid is 0.5.",
+      "Subtract the label from the probability before taking averages.",
+      "Use the transpose to collect one gradient component per feature. Apply the learning rate once."
+    ],
+    "concept": "The gradient tells how changing each parameter affects mean loss near the current model.",
+    "example": {
+      "code": "probability, label, feature, rate = .5, 1, 2, .4\ndw = feature * (probability - label)\nprint(dw, 0 - rate * dw)\n",
+      "note": "For one row with zero weight, multiply the score derivative by the row’s feature."
+    },
+    "prediction": {
+      "prompt": "What is the new weight?",
+      "choices": [
+        "-0.4",
+        "0",
+        "0.4",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The gradient is -1, and subtracting 0.4 times -1 adds 0.4."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "bias_training_curve",
+      "starter": "def bias_training_curve(labels, rate):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Record loss before and after two bias-only updates.",
+      "rules": [
+        "Start at bias 0; no feature weights are used. For each step use p = sigmoid(bias), and subtract rate × mean(p − label).",
+        "Use stable log loss on the resulting logits. Return a three-item list of loss strings rounded to four decimals."
+      ],
+      "cases": [
+        {
+          "name": "Reasonable rate",
+          "args": [
+            [
+              0,
+              0,
+              0,
+              1
+            ],
+            0.4
+          ],
+          "expected": [
+            "0.6931",
+            "0.6694",
+            "0.6502"
+          ]
+        },
+        {
+          "name": "Overshoot",
+          "args": [
+            [
+              0,
+              0,
+              0,
+              1
+            ],
+            15
+          ],
+          "expected": [
+            "0.6931",
+            "0.9607",
+            "0.6218"
+          ]
+        },
+        {
+          "name": "Already stationary",
+          "args": [
+            [
+              0,
+              1
+            ],
+            0.4
+          ],
+          "expected": [
+            "0.6931",
+            "0.6931",
+            "0.6931"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "What can happen when the learning rate is too large?",
+        "choices": [
+          "Log loss must always decrease.",
+          "Labels are renumbered.",
+          "The code always raises an error.",
+          "A step can overshoot and increase loss."
+        ],
+        "answer": 3,
+        "feedback": "The gradient gives a local direction. Taking a large step can pass the low-loss region."
+      },
+      "packages": [
+        "numpy"
+      ]
+    }
+  },
+  {
+    "id": "choose-risk-operating-point",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Choose a validation threshold",
+    "competency": "Compare alert decisions at fixed thresholds using an explicit cost.",
+    "story": "The Observatory must decide how often to raise warnings.",
+    "effect": "The decision balances false alarms against missed outages.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "operating_point",
+      "starter": "def operating_point(scores, labels, missed_cost):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Select from thresholds 0.25, 0.50, 0.75 and 1.00.",
+      "rules": [
+        "An alert fires when score >= threshold. Labels 1 indicate later outages and labels 0 indicate healthy outcomes.",
+        "Minimize false alarms plus missed_cost times missed outages. When costs tie, choose the highest threshold.",
+        "Return the threshold formatted with two decimal places."
+      ],
+      "cases": [
+        {
+          "name": "Separate two groups",
+          "args": [
+            [
+              0.76,
+              0.49
+            ],
+            [
+              1,
+              0
+            ],
+            2
+          ],
+          "expected": "0.75"
+        },
+        {
+          "name": "A costly miss",
+          "args": [
+            [
+              0.4,
+              0.8
+            ],
+            [
+              1,
+              0
+            ],
+            3
+          ],
+          "expected": "0.25"
+        },
+        {
+          "name": "No outages",
+          "args": [
+            [
+              0.3,
+              0.4
+            ],
+            [
+              0,
+              0
+            ],
+            2
+          ],
+          "expected": "1.00"
+        },
+        {
+          "name": "Boundary equality",
+          "args": [
+            [
+              0.5
+            ],
+            [
+              1
+            ],
+            2
+          ],
+          "expected": "0.50"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why keep validation separate from the final test?",
+        "choices": [
+          "The threshold is chosen using its labels.",
+          "Thresholds only work on training.",
+          "The code always raises an error.",
+          "Validation can never have positives."
+        ],
+        "answer": 0,
+        "feedback": "Any data used to select a rule belongs to development rather than a fresh evaluation."
+      }
+    },
+    "hints": [
+      "Which mistakes cost more here?",
+      "Add two cost terms for each candidate.",
+      "Compare (cost, -threshold) to use the tie rule."
+    ]
+  },
+  {
+    "id": "train-a-tiny-risk-model",
+    "chapter_id": "gradient-observatory",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Train a tiny model",
+    "competency": "Compose a forward pass, loss calculation, gradient, and repeated update.",
+    "story": "The Observatory tracks whether the model improves after each step.",
+    "effect": "A loss trajectory makes stalled or unstable training visible.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "main.py",
+      "entry": "training_losses",
+      "starter": "def training_losses(rows, labels, steps, rate):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return initial and per-step training losses for a tiny binary model.",
+      "rules": [
+        "Use zero weights and bias and full-batch gradient descent. Rows are a nonempty matrix and each label is 0 or 1.",
+        "Compute mean binary log loss before any update and after each of the requested steps.",
+        "Return strings with exactly four decimal places. Use stable sigmoid and loss."
+      ],
+      "cases": [
+        {
+          "name": "Two-feature descent",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                -1,
+                1
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            3,
+            0.4
+          ],
+          "expected": [
+            "0.6931",
+            "0.5787",
+            "0.4966",
+            "0.4337"
+          ]
+        },
+        {
+          "name": "Balanced zero inputs",
+          "args": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            2,
+            0.4
+          ],
+          "expected": [
+            "0.6931",
+            "0.6931",
+            "0.6931"
+          ]
+        },
+        {
+          "name": "Zero steps",
+          "args": [
+            [
+              [
+                2
+              ],
+              [
+                -2
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            0,
+            0.1
+          ],
+          "expected": [
+            "0.6931"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "What does the first loss in the curve measure?",
+        "choices": [
+          "The code always raises an error.",
+          "Performance before the first update.",
+          "The last test result.",
+          "The supplied learning rate."
+        ],
+        "answer": 1,
+        "feedback": "Step zero documents the starting loss and allows you to compare later values."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Which arrays stay fixed across optimization steps?",
+      "Calculate current scores and record loss before updating.",
+      "Repeat the full gradient step for each update. Keep the final post-update loss as well."
+    ],
+    "concept": "Training is a repeated update on fixed training data, while evaluation runs a selected model on a separate period.",
+    "example": {
+      "code": "curve = [0.693, 0.730, 0.598]\nprint(curve[0], curve[-1])\nprint(curve[1] > curve[0])\n",
+      "note": "A curve can reveal an overshoot even when the final value is lower."
+    },
+    "prediction": {
+      "prompt": "Which comparison identifies the overshoot?",
+      "choices": [
+        "All three losses are equal.",
+        "The code always raises an error.",
+        "Step 2 is lower than step 0.",
+        "Step 1 is higher than step 0."
+      ],
+      "answer": 3,
+      "feedback": "The first update increased training loss, which is evidence to inspect the learning rate."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "compare_april_rules",
+      "starter": "def compare_april_rules(rows, risk_threshold):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Compare both fixed decision rules using held-out counts.",
+      "rules": [
+        "Each row is [mean_charge_or_None, estimated_risk, outage]. A label is 0 or 1.",
+        "The charge rule alerts for observed charge <= 45. The learned rule alerts for risk >= risk_threshold.",
+        "Return {\"charge\": counts, \"risk\": counts} with tp, fp, tn, fn for each rule. Use the supplied threshold unchanged."
+      ],
+      "cases": [
+        {
+          "name": "Both sides of the cutoffs",
+          "args": [
+            [
+              [
+                45,
+                0.39,
+                1
+              ],
+              [
+                80,
+                0.4,
+                0
+              ],
+              [
+                null,
+                0.6,
+                1
+              ],
+              [
+                80,
+                0.1,
+                0
+              ]
+            ],
+            0.4
+          ],
+          "expected": {
+            "charge": {
+              "tp": 1,
+              "fp": 0,
+              "tn": 2,
+              "fn": 1
+            },
+            "risk": {
+              "tp": 1,
+              "fp": 1,
+              "tn": 1,
+              "fn": 1
+            }
+          }
+        },
+        {
+          "name": "Empty period",
+          "args": [
+            [],
+            0.5
+          ],
+          "expected": {
+            "charge": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0
+            },
+            "risk": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 0,
+              "fn": 0
+            }
+          }
+        },
+        {
+          "name": "High risk but no observed charge",
+          "args": [
+            [
+              [
+                null,
+                0.9,
+                0
+              ]
+            ],
+            0.5
+          ],
+          "expected": {
+            "charge": {
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 0
+            },
+            "risk": {
+              "tp": 0,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why is the learned threshold an input here?",
+        "choices": [
+          "The test must optimize it after computing errors.",
+          "The code always raises an error.",
+          "It was already selected before seeing this period.",
+          "All held-out risks are 0.5."
+        ],
+        "answer": 2,
+        "feedback": "Comparing fixed rules keeps the test from becoming another training period."
+      }
+    }
+  },
+  {
+    "id": "beacon-logistic-risk",
+    "chapter_id": "gradient-observatory",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Beacon Logistic Risk",
+    "competency": "Train a multifeature logistic regression model and defend its evaluation.",
+    "story": "The guild wants to know whether several signals can improve its warning decisions.",
+    "effect": "The Observatory can compare a learned risk score with its earlier rule.",
+    "location": "The Gradient Observatory",
+    "task": {
+      "filename": "fit_risk.py",
+      "starter": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom logistic_model import FEATURE_NAMES, feature_matrix, fit_scaler, linear_scores, sigmoid, train, transform\nfrom report_tools import score, write_losses\nfrom risk_data import BASELINE_THRESHOLD, load_periods\n\nMISSED_COST = 2\nPROBABILITY_GRID = tuple(step / 20 for step in range(1, 21))\n\n\ndef choose_threshold(labels, risk):\n    def ranking(threshold):\n        counts = score(labels, risk >= threshold)\n        return counts[\"fp\"] + MISSED_COST * counts[\"fn\"], -threshold\n\n    return min(PROBABILITY_GRID, key=ranking)\n\n\ndef evaluate(features_path, outage_path):\n    periods = load_periods(features_path, outage_path)\n    training, validation, test = (periods[name] for name in (\"train\", \"validation\", \"test\"))\n    if not training or not validation or not test:\n        raise ValueError(\"need all three model development periods\")\n    # Fit on training, select on validation, and evaluate on April.\n    raise NotImplementedError\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train a logistic outage model and report on fresh later cutoffs.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        report, losses = evaluate(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, losses)\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the later-period report and training loss curve.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "numpy"
+      ],
+      "objective": "Train an interpretable logistic model from scratch and compare it with the frozen charge rule on new data.",
+      "rules": [
+        "Use the provided loader. Fit on train, choose the decision threshold on validation, and report both rules on April test. The earlier March test stays retired. Preserve the horizon gaps and incomplete-follow-up exclusions.",
+        "Build one row per example in FEATURE_NAMES order. Use mean charge, standard deviation, and missing history. Use np.nan for missing numeric values. Keep the missing-history column 0/1.",
+        "Fit each numeric center and population scale using present values from train. Default center 0 when all values are missing and scale 1 when no spread is measurable. Keep center 0 and scale 1 for the indicator. Impute numeric gaps with training centers, then standardize each period using the same fitted values.",
+        "Compute z = X @ w + b. Use overflow-safe sigmoid and mean binary log loss. Compute gradients using residual p − y and full-batch averages.",
+        "Start with zero weights and bias. Default to 180 steps at learning rate 0.15. Return weight array, bias, and loss before training plus one value after every update. Raise ValueError for empty training, mismatched labels, nonfinite features, nonbinary labels, nonpositive or nonfinite rate, or negative steps.",
+        "Minimize FP + 2 × FN on validation over thresholds 0.05 through 1.00 in 0.05 increments. Alert on risk >= threshold. On a tie choose the higher threshold.",
+        "Use the report schema in the reading’s mission preparation section. Compare against the earlier charge rule reporting alerts at mean charge <= 45, with missing charge silent. Preserve the starter CLI that writes report.json, loss.csv, and loss.svg.",
+        "Add a regression test that changes only April feature inputs. Assert training scaler statistics, weights, bias, and validation threshold stay unchanged. Document how to run and interpret the report in README.md."
+      ],
+      "project": {
+        "archive": "beacon-logistic-risk",
+        "argv": [
+          "data/features.csv",
+          "data/outages.csv",
+          "--out",
+          "evaluation"
+        ],
+        "assets": {
+          "risk_data.py": "\"\"\"Read the Survey Archive schema and reserve the new April test period.\"\"\"\nimport csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\nfrom pathlib import Path\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\nVALIDATION = datetime.fromisoformat(\"2026-02-16T00:00:00Z\")\nRETIRED = datetime.fromisoformat(\"2026-03-13T00:00:00Z\")\nTEST = datetime.fromisoformat(\"2026-04-01T00:00:00Z\")\nOBSERVED = datetime.fromisoformat(\"2026-05-01T00:00:00Z\")\nBASELINE_THRESHOLD = 45.0\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    spread: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef number(text):\n    if not text.strip():\n        return None\n    value = float(text)\n    if not math.isfinite(value) or not 0 <= value <= 1000:\n        raise ValueError(\"feature value must be finite and between 0 and 1000\")\n    return value\n\n\ndef load_periods(features: Path, outages: Path):\n    by_station = {}\n    for item in read_table(outages, OUTAGE_FIELDS):\n        beacon = item[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_station.setdefault(beacon, []).append(utc_time(item[\"outage_at\"]))\n\n    rows, keys = [], set()\n    for item in read_table(features, FEATURE_FIELDS):\n        beacon = item[\"beacon\"].strip()\n        cutoff = utc_time(item[\"cutoff\"])\n        count = int(item[\"count\"])\n        charge, spread = number(item[\"mean_charge\"]), number(item[\"std_charge\"])\n        if not beacon or count < 0 or (count == 0 and (charge is not None or spread is not None)) or (\n            count > 0 and (charge is None or spread is None)\n        ):\n            raise ValueError(\"inconsistent feature row\")\n        key = (cutoff, beacon)\n        if key in keys:\n            raise ValueError(\"duplicate feature row\")\n        keys.add(key)\n        rows.append(Example(beacon, cutoff, charge, spread))\n\n    periods = {name: [] for name in (\"train\", \"validation\", \"test\", \"gap\", \"retired\", \"incomplete\")}\n    for row in sorted(rows, key=lambda item: (item.cutoff, item.beacon)):\n        end = row.cutoff + HORIZON\n        if end > OBSERVED:\n            name = \"incomplete\"\n        elif row.cutoff < VALIDATION:\n            name = \"train\" if end <= VALIDATION else \"gap\"\n        elif row.cutoff < RETIRED:\n            name = \"validation\" if end <= RETIRED else \"gap\"\n        elif row.cutoff < TEST:\n            name = \"retired\"\n        else:\n            name = \"test\"\n        if name in (\"train\", \"validation\", \"test\"):\n            row = replace(row, outage=any(row.cutoff <= at < end for at in by_station.get(row.beacon, ())))\n        periods[name].append(row)\n    return periods\n",
+          "report_tools.py": "\"\"\"Formatting and metrics carried into the risk project.\"\"\"\nimport csv\nfrom itertools import zip_longest\nfrom pathlib import Path\n\n\ndef score(actual, predicted):\n    counts = {\"tp\": 0, \"fp\": 0, \"tn\": 0, \"fn\": 0}\n    for label, alert in zip_longest(actual, predicted):\n        if label is None or alert is None:\n            raise ValueError(\"label and prediction counts differ\")\n        if label:\n            counts[\"tp\" if alert else \"fn\"] += 1\n        else:\n            counts[\"fp\" if alert else \"tn\"] += 1\n    tp, fp, fn = counts[\"tp\"], counts[\"fp\"], counts[\"fn\"]\n    return {\n        **counts,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n    }\n\n\ndef write_losses(output: Path, losses):\n    with (output / \"loss.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"step\", \"training_log_loss\"])\n        writer.writerows(enumerate(losses))\n\n    left, right, top, bottom = 68, 575, 44, 212\n    low, high = min(losses), max(losses)\n    if low == high:\n        low -= 0.01\n        high += 0.01\n    steps = max(1, len(losses) - 1)\n\n    def y(value):\n        return bottom - (value - low) / (high - low) * (bottom - top)\n\n    points = \" \".join(f\"{left + (right - left) * step / steps:.2f},{y(value):.2f}\"\n                      for step, value in enumerate(losses))\n    labels = \"\".join(\n        f'<line x1=\"{left}\" x2=\"{right}\" y1=\"{y(value):.2f}\" y2=\"{y(value):.2f}\" stroke=\"#dae0e4\"/>'\n        f'<text x=\"58\" y=\"{y(value) + 4:.2f}\" text-anchor=\"end\">{value:.3f}</text>'\n        for value in (low, (low + high) / 2, high)\n    )\n    svg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 265\" role=\"img\" aria-labelledby=\"title desc\">\n<title id=\"title\">Training log loss</title>\n<desc id=\"desc\">Log loss over gradient updates, starting at {losses[0]:.4f} and ending at {losses[-1]:.4f}.</desc>\n<rect width=\"600\" height=\"265\" fill=\"#fff\"/>\n<g font-family=\"system-ui, sans-serif\" font-size=\"12\" fill=\"#253345\">\n<text x=\"68\" y=\"28\" font-size=\"16\" font-weight=\"bold\">Training log loss</text>\n{labels}\n<line x1=\"{left}\" x2=\"{left}\" y1=\"{top}\" y2=\"{bottom}\" stroke=\"#678\"/>\n<text x=\"{left}\" y=\"231\">0</text><text x=\"{right}\" y=\"231\" text-anchor=\"end\">{len(losses) - 1}</text>\n<text x=\"321\" y=\"251\" text-anchor=\"middle\">Gradient updates</text>\n</g>\n<polyline points=\"{points}\" fill=\"none\" stroke=\"#175aa8\" stroke-width=\"2.5\"/>\n</svg>'''\n    (output / \"loss.svg\").write_text(svg + \"\\n\", encoding=\"utf-8\")\n",
+          "risk_contract.py": "from contextlib import redirect_stdout, redirect_stderr\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\nfrom xml.etree import ElementTree\n\nimport numpy as np\n\nfrom fit_risk import choose_threshold, evaluate, main\nfrom logistic_model import (\n    FEATURE_NAMES, feature_matrix, fit_scaler, gradients, linear_scores, log_loss,\n    sigmoid, train, transform,\n)\nfrom risk_data import load_periods\n\nROOT = Path(__file__).resolve().parent\n\n\nclass RiskContract(unittest.TestCase):\n    def test_worked_math_and_stable_extremes(self):\n        x = np.array([[1., 2.], [-1., 1.]])\n        y = np.array([1., 0.])\n        initial = np.zeros(2)\n        np.testing.assert_allclose(linear_scores(x, np.array([2., -1.]), 0.5), [0.5, -2.5])\n        np.testing.assert_allclose(sigmoid([-1000., 0., 1000.]), [0., 0.5, 1.], atol=1e-12)\n        self.assertAlmostEqual(log_loss(np.array([-1000., 1000.]), y), 1000.)\n        dw, db = gradients(x, y, initial, 0.)\n        np.testing.assert_allclose(dw, [-0.5, -0.25])\n        self.assertAlmostEqual(db, 0.)\n        weights, bias, curve = train(x, y, learning_rate=.4, steps=1)\n        np.testing.assert_allclose(weights, [.2, .1])\n        self.assertAlmostEqual(bias, 0.)\n        self.assertEqual(len(curve), 2)\n        self.assertLess(curve[-1], curve[0])\n        with self.assertRaises(ValueError):\n            train(np.empty((0, 2)), np.empty(0))\n\n    def test_gradient_matches_a_numerical_difference(self):\n        x = np.array([[2., 3.], [0., 1.], [-1., 2.]])\n        y = np.array([1., 1., 0.])\n        w, b, epsilon = np.array([.2, -.4]), .3, 1e-5\n        dw, db = gradients(x, y, w, b)\n        for i, delta in enumerate(np.eye(len(w)) * epsilon):\n            plus = log_loss(linear_scores(x, w + delta, b), y)\n            minus = log_loss(linear_scores(x, w - delta, b), y)\n            self.assertAlmostEqual(dw[i], (plus - minus) / (2 * epsilon), places=7)\n        plus = log_loss(linear_scores(x, w, b + epsilon), y)\n        minus = log_loss(linear_scores(x, w, b - epsilon), y)\n        self.assertAlmostEqual(db, (plus - minus) / (2 * epsilon), places=7)\n\n    def test_scaler_constant_empty_and_indicator_columns(self):\n        raw = np.array([[3., np.nan, 0.], [3., np.nan, 1.]])\n        center, scale = fit_scaler(raw)\n        np.testing.assert_allclose(center, [3., 0., 0.])\n        np.testing.assert_allclose(scale, [1., 1., 1.])\n        np.testing.assert_allclose(transform(np.array([[np.nan, 4., 1.]]), center, scale), [[0., 4., 1.]])\n        self.assertEqual(feature_matrix([]).shape, (0, len(FEATURE_NAMES)))\n\n    def test_validation_grid_and_tie_policy(self):\n        self.assertEqual(choose_threshold([True, False], np.array([.42, .39])), .4)\n        self.assertEqual(choose_threshold([False], np.array([.4])), 1.0)\n\n    def test_fresh_period_comparison_and_learning_curve(self):\n        path, log = ROOT / \"data/features.csv\", ROOT / \"data/outages.csv\"\n        periods = load_periods(path, log)\n        self.assertTrue(all(row.cutoff.month == 4 for row in periods[\"test\"]))\n        report, curve = evaluate(path, log)\n        self.assertEqual(report[\"row_counts\"], {\n            \"train\": 180, \"validation\": 96, \"test\": 116, \"gap\": 8, \"retired\": 76, \"incomplete\": 4,\n        })\n        self.assertEqual(report[\"features\"], list(FEATURE_NAMES))\n        self.assertEqual(report[\"validation_threshold\"], .4)\n        self.assertEqual(report[\"missed_outage_cost\"], 2)\n        self.assertEqual(report[\"old_charge_threshold\"], 45.)\n        self.assertEqual(report[\"later_charge_rule\"][\"fn\"], 15)\n        self.assertEqual(report[\"later_logistic\"][\"tp\"], 16)\n        self.assertEqual(report[\"later_logistic\"][\"fp\"], 16)\n        self.assertAlmostEqual(curve[0], np.log(2))\n        self.assertEqual(len(curve), 181)\n        self.assertLess(curve[-1], .55)\n\n    def test_cli_writes_a_readable_curve_and_preserves_output(self):\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"evaluation\"\n            argv = [\"fit_risk.py\", str(ROOT / \"data/features.csv\"), str(ROOT / \"data/outages.csv\"), \"--out\", str(path)]\n            with patch(\"sys.argv\", argv), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            report = (path / \"report.json\").read_bytes()\n            self.assertIn(\"later_logistic\", json.loads(report))\n            with (path / \"loss.csv\").open(encoding=\"utf-8\", newline=\"\") as file:\n                rows = list(csv.DictReader(file))\n            self.assertEqual((rows[0][\"step\"], rows[-1][\"step\"]), (\"0\", \"180\"))\n            plot = ElementTree.parse(path / \"loss.svg\").getroot()\n            self.assertTrue(plot.find(\"{http://www.w3.org/2000/svg}polyline\").get(\"points\"))\n            with patch(\"sys.argv\", argv), redirect_stderr(StringIO()):\n                self.assertEqual(main(), 1)\n            self.assertEqual((path / \"report.json\").read_bytes(), report)\n",
+          "generate_fixture.py": "\"\"\"Generate synthetic Survey Archive features and separately observed outages.\"\"\"\nimport csv\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom random import Random\n\nSTART = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)\nBEACONS = (\"East\", \"North\", \"Ridge\", \"West\")\n\n\ndef timestamp(value):\n    return value.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef write_csv(path, fields, rows):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow(fields)\n        writer.writerows(rows)\n\n\ndef generate(destination):\n    rng = Random(4029)\n    features, outages = [], []\n    for day in range(120):\n        cutoff = START + timedelta(days=day)\n        for station, beacon in enumerate(BEACONS):\n            low_charge = rng.randrange(100) < 31\n            charge = rng.randint(12, 55) if low_charge else rng.randint(45, 96)\n            spread = rng.randint(1, 9)\n            # Two readings placed inside the preceding hour have this mean and population spread.\n            missing = (day + station * 3) % 19 == 0\n            features.append((beacon, timestamp(cutoff), 0 if missing else 2,\n                             \"\" if missing else f\"{charge:.2f}\", \"\" if missing else f\"{spread:.2f}\"))\n            # The risk curve varies by station and across time. Some high-charge stations still fail.\n            risk = max(6, 82 - charge + station * 2 + (5 if day >= 65 else 0))\n            if rng.randrange(100) < risk:\n                outages.append((beacon, timestamp(cutoff + timedelta(hours=rng.randint(1, 23)))))\n    destination.mkdir(parents=True, exist_ok=True)\n    write_csv(destination / \"features.csv\", (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\"), features)\n    write_csv(destination / \"outages.csv\", (\"beacon\", \"outage_at\"), outages)\n\n\nif __name__ == \"__main__\":\n    generate(Path(__file__).resolve().parent / \"data\")\n",
+          "requirements.txt": "numpy==2.0.2\n",
+          "data/features.csv": "beacon,cutoff,count,mean_charge,std_charge\nEast,2026-01-01T12:00:00Z,0,,\nNorth,2026-01-01T12:00:00Z,2,64.00,9.00\nRidge,2026-01-01T12:00:00Z,2,48.00,2.00\nWest,2026-01-01T12:00:00Z,2,12.00,9.00\nEast,2026-01-02T12:00:00Z,2,55.00,2.00\nNorth,2026-01-02T12:00:00Z,2,85.00,2.00\nRidge,2026-01-02T12:00:00Z,2,18.00,4.00\nWest,2026-01-02T12:00:00Z,2,47.00,5.00\nEast,2026-01-03T12:00:00Z,2,83.00,3.00\nNorth,2026-01-03T12:00:00Z,2,81.00,4.00\nRidge,2026-01-03T12:00:00Z,2,81.00,5.00\nWest,2026-01-03T12:00:00Z,2,70.00,9.00\nEast,2026-01-04T12:00:00Z,2,56.00,1.00\nNorth,2026-01-04T12:00:00Z,2,70.00,3.00\nRidge,2026-01-04T12:00:00Z,2,64.00,8.00\nWest,2026-01-04T12:00:00Z,2,40.00,1.00\nEast,2026-01-05T12:00:00Z,2,34.00,6.00\nNorth,2026-01-05T12:00:00Z,2,80.00,9.00\nRidge,2026-01-05T12:00:00Z,2,50.00,9.00\nWest,2026-01-05T12:00:00Z,2,89.00,3.00\nEast,2026-01-06T12:00:00Z,2,46.00,7.00\nNorth,2026-01-06T12:00:00Z,2,80.00,4.00\nRidge,2026-01-06T12:00:00Z,2,88.00,2.00\nWest,2026-01-06T12:00:00Z,2,47.00,8.00\nEast,2026-01-07T12:00:00Z,2,13.00,2.00\nNorth,2026-01-07T12:00:00Z,2,95.00,6.00\nRidge,2026-01-07T12:00:00Z,2,77.00,8.00\nWest,2026-01-07T12:00:00Z,2,62.00,5.00\nEast,2026-01-08T12:00:00Z,2,38.00,9.00\nNorth,2026-01-08T12:00:00Z,2,43.00,6.00\nRidge,2026-01-08T12:00:00Z,2,73.00,1.00\nWest,2026-01-08T12:00:00Z,2,88.00,1.00\nEast,2026-01-09T12:00:00Z,2,28.00,7.00\nNorth,2026-01-09T12:00:00Z,2,84.00,7.00\nRidge,2026-01-09T12:00:00Z,2,64.00,5.00\nWest,2026-01-09T12:00:00Z,2,43.00,2.00\nEast,2026-01-10T12:00:00Z,2,83.00,6.00\nNorth,2026-01-10T12:00:00Z,2,52.00,2.00\nRidge,2026-01-10T12:00:00Z,2,96.00,3.00\nWest,2026-01-10T12:00:00Z,2,46.00,6.00\nEast,2026-01-11T12:00:00Z,2,41.00,5.00\nNorth,2026-01-11T12:00:00Z,2,75.00,1.00\nRidge,2026-01-11T12:00:00Z,2,54.00,1.00\nWest,2026-01-11T12:00:00Z,0,,\nEast,2026-01-12T12:00:00Z,2,16.00,4.00\nNorth,2026-01-12T12:00:00Z,2,96.00,8.00\nRidge,2026-01-12T12:00:00Z,2,86.00,5.00\nWest,2026-01-12T12:00:00Z,2,39.00,2.00\nEast,2026-01-13T12:00:00Z,2,67.00,9.00\nNorth,2026-01-13T12:00:00Z,2,60.00,1.00\nRidge,2026-01-13T12:00:00Z,2,80.00,4.00\nWest,2026-01-13T12:00:00Z,2,62.00,4.00\nEast,2026-01-14T12:00:00Z,2,47.00,7.00\nNorth,2026-01-14T12:00:00Z,2,78.00,6.00\nRidge,2026-01-14T12:00:00Z,0,,\nWest,2026-01-14T12:00:00Z,2,47.00,1.00\nEast,2026-01-15T12:00:00Z,2,53.00,6.00\nNorth,2026-01-15T12:00:00Z,2,51.00,8.00\nRidge,2026-01-15T12:00:00Z,2,55.00,3.00\nWest,2026-01-15T12:00:00Z,2,51.00,1.00\nEast,2026-01-16T12:00:00Z,2,15.00,9.00\nNorth,2026-01-16T12:00:00Z,2,17.00,1.00\nRidge,2026-01-16T12:00:00Z,2,40.00,3.00\nWest,2026-01-16T12:00:00Z,2,44.00,5.00\nEast,2026-01-17T12:00:00Z,2,86.00,2.00\nNorth,2026-01-17T12:00:00Z,0,,\nRidge,2026-01-17T12:00:00Z,2,74.00,2.00\nWest,2026-01-17T12:00:00Z,2,84.00,4.00\nEast,2026-01-18T12:00:00Z,2,26.00,6.00\nNorth,2026-01-18T12:00:00Z,2,85.00,5.00\nRidge,2026-01-18T12:00:00Z,2,88.00,5.00\nWest,2026-01-18T12:00:00Z,2,74.00,6.00\nEast,2026-01-19T12:00:00Z,2,93.00,3.00\nNorth,2026-01-19T12:00:00Z,2,14.00,3.00\nRidge,2026-01-19T12:00:00Z,2,45.00,8.00\nWest,2026-01-19T12:00:00Z,2,88.00,1.00\nEast,2026-01-20T12:00:00Z,0,,\nNorth,2026-01-20T12:00:00Z,2,49.00,7.00\nRidge,2026-01-20T12:00:00Z,2,84.00,9.00\nWest,2026-01-20T12:00:00Z,2,86.00,1.00\nEast,2026-01-21T12:00:00Z,2,70.00,5.00\nNorth,2026-01-21T12:00:00Z,2,64.00,8.00\nRidge,2026-01-21T12:00:00Z,2,61.00,7.00\nWest,2026-01-21T12:00:00Z,2,81.00,8.00\nEast,2026-01-22T12:00:00Z,2,66.00,9.00\nNorth,2026-01-22T12:00:00Z,2,59.00,1.00\nRidge,2026-01-22T12:00:00Z,2,22.00,3.00\nWest,2026-01-22T12:00:00Z,2,58.00,8.00\nEast,2026-01-23T12:00:00Z,2,41.00,8.00\nNorth,2026-01-23T12:00:00Z,2,75.00,1.00\nRidge,2026-01-23T12:00:00Z,2,90.00,4.00\nWest,2026-01-23T12:00:00Z,2,68.00,1.00\nEast,2026-01-24T12:00:00Z,2,51.00,1.00\nNorth,2026-01-24T12:00:00Z,2,82.00,5.00\nRidge,2026-01-24T12:00:00Z,2,78.00,1.00\nWest,2026-01-24T12:00:00Z,2,23.00,9.00\nEast,2026-01-25T12:00:00Z,2,95.00,9.00\nNorth,2026-01-25T12:00:00Z,2,48.00,7.00\nRidge,2026-01-25T12:00:00Z,2,20.00,5.00\nWest,2026-01-25T12:00:00Z,2,73.00,3.00\nEast,2026-01-26T12:00:00Z,2,87.00,6.00\nNorth,2026-01-26T12:00:00Z,2,78.00,3.00\nRidge,2026-01-26T12:00:00Z,2,65.00,9.00\nWest,2026-01-26T12:00:00Z,2,54.00,5.00\nEast,2026-01-27T12:00:00Z,2,15.00,3.00\nNorth,2026-01-27T12:00:00Z,2,85.00,4.00\nRidge,2026-01-27T12:00:00Z,2,86.00,1.00\nWest,2026-01-27T12:00:00Z,2,63.00,2.00\nEast,2026-01-28T12:00:00Z,2,66.00,2.00\nNorth,2026-01-28T12:00:00Z,2,84.00,2.00\nRidge,2026-01-28T12:00:00Z,2,47.00,3.00\nWest,2026-01-28T12:00:00Z,2,69.00,5.00\nEast,2026-01-29T12:00:00Z,2,52.00,6.00\nNorth,2026-01-29T12:00:00Z,2,23.00,2.00\nRidge,2026-01-29T12:00:00Z,2,15.00,3.00\nWest,2026-01-29T12:00:00Z,2,92.00,1.00\nEast,2026-01-30T12:00:00Z,2,88.00,4.00\nNorth,2026-01-30T12:00:00Z,2,96.00,2.00\nRidge,2026-01-30T12:00:00Z,2,48.00,5.00\nWest,2026-01-30T12:00:00Z,0,,\nEast,2026-01-31T12:00:00Z,2,94.00,5.00\nNorth,2026-01-31T12:00:00Z,2,49.00,1.00\nRidge,2026-01-31T12:00:00Z,2,76.00,7.00\nWest,2026-01-31T12:00:00Z,2,78.00,5.00\nEast,2026-02-01T12:00:00Z,2,87.00,8.00\nNorth,2026-02-01T12:00:00Z,2,91.00,2.00\nRidge,2026-02-01T12:00:00Z,2,93.00,7.00\nWest,2026-02-01T12:00:00Z,2,55.00,7.00\nEast,2026-02-02T12:00:00Z,2,78.00,1.00\nNorth,2026-02-02T12:00:00Z,2,54.00,4.00\nRidge,2026-02-02T12:00:00Z,0,,\nWest,2026-02-02T12:00:00Z,2,20.00,3.00\nEast,2026-02-03T12:00:00Z,2,55.00,2.00\nNorth,2026-02-03T12:00:00Z,2,48.00,9.00\nRidge,2026-02-03T12:00:00Z,2,45.00,8.00\nWest,2026-02-03T12:00:00Z,2,68.00,7.00\nEast,2026-02-04T12:00:00Z,2,13.00,3.00\nNorth,2026-02-04T12:00:00Z,2,14.00,6.00\nRidge,2026-02-04T12:00:00Z,2,94.00,8.00\nWest,2026-02-04T12:00:00Z,2,94.00,3.00\nEast,2026-02-05T12:00:00Z,2,50.00,9.00\nNorth,2026-02-05T12:00:00Z,0,,\nRidge,2026-02-05T12:00:00Z,2,14.00,9.00\nWest,2026-02-05T12:00:00Z,2,67.00,7.00\nEast,2026-02-06T12:00:00Z,2,28.00,8.00\nNorth,2026-02-06T12:00:00Z,2,48.00,9.00\nRidge,2026-02-06T12:00:00Z,2,40.00,1.00\nWest,2026-02-06T12:00:00Z,2,53.00,5.00\nEast,2026-02-07T12:00:00Z,2,63.00,6.00\nNorth,2026-02-07T12:00:00Z,2,63.00,2.00\nRidge,2026-02-07T12:00:00Z,2,81.00,2.00\nWest,2026-02-07T12:00:00Z,2,86.00,1.00\nEast,2026-02-08T12:00:00Z,0,,\nNorth,2026-02-08T12:00:00Z,2,88.00,6.00\nRidge,2026-02-08T12:00:00Z,2,67.00,9.00\nWest,2026-02-08T12:00:00Z,2,63.00,3.00\nEast,2026-02-09T12:00:00Z,2,60.00,7.00\nNorth,2026-02-09T12:00:00Z,2,78.00,5.00\nRidge,2026-02-09T12:00:00Z,2,62.00,5.00\nWest,2026-02-09T12:00:00Z,2,52.00,6.00\nEast,2026-02-10T12:00:00Z,2,47.00,4.00\nNorth,2026-02-10T12:00:00Z,2,76.00,1.00\nRidge,2026-02-10T12:00:00Z,2,86.00,3.00\nWest,2026-02-10T12:00:00Z,2,61.00,5.00\nEast,2026-02-11T12:00:00Z,2,81.00,4.00\nNorth,2026-02-11T12:00:00Z,2,41.00,7.00\nRidge,2026-02-11T12:00:00Z,2,72.00,4.00\nWest,2026-02-11T12:00:00Z,2,77.00,6.00\nEast,2026-02-12T12:00:00Z,2,90.00,1.00\nNorth,2026-02-12T12:00:00Z,2,24.00,6.00\nRidge,2026-02-12T12:00:00Z,2,52.00,8.00\nWest,2026-02-12T12:00:00Z,2,46.00,9.00\nEast,2026-02-13T12:00:00Z,2,76.00,6.00\nNorth,2026-02-13T12:00:00Z,2,92.00,5.00\nRidge,2026-02-13T12:00:00Z,2,55.00,4.00\nWest,2026-02-13T12:00:00Z,2,85.00,6.00\nEast,2026-02-14T12:00:00Z,2,68.00,3.00\nNorth,2026-02-14T12:00:00Z,2,51.00,9.00\nRidge,2026-02-14T12:00:00Z,2,64.00,5.00\nWest,2026-02-14T12:00:00Z,2,52.00,2.00\nEast,2026-02-15T12:00:00Z,2,17.00,9.00\nNorth,2026-02-15T12:00:00Z,2,35.00,1.00\nRidge,2026-02-15T12:00:00Z,2,72.00,3.00\nWest,2026-02-15T12:00:00Z,2,50.00,1.00\nEast,2026-02-16T12:00:00Z,2,75.00,8.00\nNorth,2026-02-16T12:00:00Z,2,43.00,4.00\nRidge,2026-02-16T12:00:00Z,2,95.00,8.00\nWest,2026-02-16T12:00:00Z,2,47.00,3.00\nEast,2026-02-17T12:00:00Z,2,80.00,3.00\nNorth,2026-02-17T12:00:00Z,2,66.00,4.00\nRidge,2026-02-17T12:00:00Z,2,52.00,5.00\nWest,2026-02-17T12:00:00Z,2,61.00,2.00\nEast,2026-02-18T12:00:00Z,2,65.00,1.00\nNorth,2026-02-18T12:00:00Z,2,54.00,8.00\nRidge,2026-02-18T12:00:00Z,2,96.00,4.00\nWest,2026-02-18T12:00:00Z,0,,\nEast,2026-02-19T12:00:00Z,2,28.00,9.00\nNorth,2026-02-19T12:00:00Z,2,30.00,8.00\nRidge,2026-02-19T12:00:00Z,2,49.00,4.00\nWest,2026-02-19T12:00:00Z,2,76.00,4.00\nEast,2026-02-20T12:00:00Z,2,49.00,5.00\nNorth,2026-02-20T12:00:00Z,2,13.00,8.00\nRidge,2026-02-20T12:00:00Z,2,15.00,5.00\nWest,2026-02-20T12:00:00Z,2,48.00,9.00\nEast,2026-02-21T12:00:00Z,2,12.00,1.00\nNorth,2026-02-21T12:00:00Z,2,55.00,5.00\nRidge,2026-02-21T12:00:00Z,0,,\nWest,2026-02-21T12:00:00Z,2,83.00,4.00\nEast,2026-02-22T12:00:00Z,2,45.00,9.00\nNorth,2026-02-22T12:00:00Z,2,14.00,8.00\nRidge,2026-02-22T12:00:00Z,2,19.00,2.00\nWest,2026-02-22T12:00:00Z,2,65.00,7.00\nEast,2026-02-23T12:00:00Z,2,79.00,5.00\nNorth,2026-02-23T12:00:00Z,2,27.00,5.00\nRidge,2026-02-23T12:00:00Z,2,83.00,2.00\nWest,2026-02-23T12:00:00Z,2,93.00,5.00\nEast,2026-02-24T12:00:00Z,2,26.00,1.00\nNorth,2026-02-24T12:00:00Z,0,,\nRidge,2026-02-24T12:00:00Z,2,81.00,3.00\nWest,2026-02-24T12:00:00Z,2,93.00,7.00\nEast,2026-02-25T12:00:00Z,2,62.00,7.00\nNorth,2026-02-25T12:00:00Z,2,38.00,9.00\nRidge,2026-02-25T12:00:00Z,2,89.00,9.00\nWest,2026-02-25T12:00:00Z,2,20.00,3.00\nEast,2026-02-26T12:00:00Z,2,81.00,9.00\nNorth,2026-02-26T12:00:00Z,2,77.00,1.00\nRidge,2026-02-26T12:00:00Z,2,63.00,9.00\nWest,2026-02-26T12:00:00Z,2,80.00,5.00\nEast,2026-02-27T12:00:00Z,0,,\nNorth,2026-02-27T12:00:00Z,2,51.00,4.00\nRidge,2026-02-27T12:00:00Z,2,60.00,2.00\nWest,2026-02-27T12:00:00Z,2,89.00,8.00\nEast,2026-02-28T12:00:00Z,2,22.00,6.00\nNorth,2026-02-28T12:00:00Z,2,18.00,5.00\nRidge,2026-02-28T12:00:00Z,2,52.00,1.00\nWest,2026-02-28T12:00:00Z,2,17.00,7.00\nEast,2026-03-01T12:00:00Z,2,94.00,9.00\nNorth,2026-03-01T12:00:00Z,2,92.00,6.00\nRidge,2026-03-01T12:00:00Z,2,60.00,9.00\nWest,2026-03-01T12:00:00Z,2,65.00,7.00\nEast,2026-03-02T12:00:00Z,2,63.00,8.00\nNorth,2026-03-02T12:00:00Z,2,88.00,6.00\nRidge,2026-03-02T12:00:00Z,2,89.00,4.00\nWest,2026-03-02T12:00:00Z,2,48.00,7.00\nEast,2026-03-03T12:00:00Z,2,69.00,8.00\nNorth,2026-03-03T12:00:00Z,2,76.00,9.00\nRidge,2026-03-03T12:00:00Z,2,84.00,4.00\nWest,2026-03-03T12:00:00Z,2,94.00,6.00\nEast,2026-03-04T12:00:00Z,2,89.00,3.00\nNorth,2026-03-04T12:00:00Z,2,50.00,5.00\nRidge,2026-03-04T12:00:00Z,2,31.00,4.00\nWest,2026-03-04T12:00:00Z,2,75.00,1.00\nEast,2026-03-05T12:00:00Z,2,47.00,5.00\nNorth,2026-03-05T12:00:00Z,2,13.00,2.00\nRidge,2026-03-05T12:00:00Z,2,91.00,7.00\nWest,2026-03-05T12:00:00Z,2,50.00,7.00\nEast,2026-03-06T12:00:00Z,2,78.00,7.00\nNorth,2026-03-06T12:00:00Z,2,36.00,8.00\nRidge,2026-03-06T12:00:00Z,2,24.00,2.00\nWest,2026-03-06T12:00:00Z,2,28.00,1.00\nEast,2026-03-07T12:00:00Z,2,93.00,7.00\nNorth,2026-03-07T12:00:00Z,2,77.00,7.00\nRidge,2026-03-07T12:00:00Z,2,74.00,5.00\nWest,2026-03-07T12:00:00Z,2,69.00,8.00\nEast,2026-03-08T12:00:00Z,2,64.00,7.00\nNorth,2026-03-08T12:00:00Z,2,24.00,7.00\nRidge,2026-03-08T12:00:00Z,2,54.00,6.00\nWest,2026-03-08T12:00:00Z,2,76.00,1.00\nEast,2026-03-09T12:00:00Z,2,31.00,4.00\nNorth,2026-03-09T12:00:00Z,2,58.00,2.00\nRidge,2026-03-09T12:00:00Z,2,36.00,5.00\nWest,2026-03-09T12:00:00Z,0,,\nEast,2026-03-10T12:00:00Z,2,68.00,4.00\nNorth,2026-03-10T12:00:00Z,2,13.00,7.00\nRidge,2026-03-10T12:00:00Z,2,85.00,6.00\nWest,2026-03-10T12:00:00Z,2,68.00,1.00\nEast,2026-03-11T12:00:00Z,2,53.00,3.00\nNorth,2026-03-11T12:00:00Z,2,68.00,6.00\nRidge,2026-03-11T12:00:00Z,2,16.00,5.00\nWest,2026-03-11T12:00:00Z,2,80.00,2.00\nEast,2026-03-12T12:00:00Z,2,59.00,4.00\nNorth,2026-03-12T12:00:00Z,2,30.00,8.00\nRidge,2026-03-12T12:00:00Z,0,,\nWest,2026-03-12T12:00:00Z,2,78.00,8.00\nEast,2026-03-13T12:00:00Z,2,58.00,4.00\nNorth,2026-03-13T12:00:00Z,2,47.00,4.00\nRidge,2026-03-13T12:00:00Z,2,78.00,7.00\nWest,2026-03-13T12:00:00Z,2,96.00,8.00\nEast,2026-03-14T12:00:00Z,2,70.00,4.00\nNorth,2026-03-14T12:00:00Z,2,74.00,7.00\nRidge,2026-03-14T12:00:00Z,2,64.00,4.00\nWest,2026-03-14T12:00:00Z,2,58.00,7.00\nEast,2026-03-15T12:00:00Z,2,64.00,4.00\nNorth,2026-03-15T12:00:00Z,0,,\nRidge,2026-03-15T12:00:00Z,2,53.00,3.00\nWest,2026-03-15T12:00:00Z,2,73.00,5.00\nEast,2026-03-16T12:00:00Z,2,45.00,7.00\nNorth,2026-03-16T12:00:00Z,2,38.00,8.00\nRidge,2026-03-16T12:00:00Z,2,59.00,6.00\nWest,2026-03-16T12:00:00Z,2,22.00,9.00\nEast,2026-03-17T12:00:00Z,2,49.00,2.00\nNorth,2026-03-17T12:00:00Z,2,55.00,9.00\nRidge,2026-03-17T12:00:00Z,2,55.00,7.00\nWest,2026-03-17T12:00:00Z,2,26.00,7.00\nEast,2026-03-18T12:00:00Z,0,,\nNorth,2026-03-18T12:00:00Z,2,59.00,6.00\nRidge,2026-03-18T12:00:00Z,2,14.00,2.00\nWest,2026-03-18T12:00:00Z,2,88.00,7.00\nEast,2026-03-19T12:00:00Z,2,58.00,4.00\nNorth,2026-03-19T12:00:00Z,2,62.00,4.00\nRidge,2026-03-19T12:00:00Z,2,65.00,3.00\nWest,2026-03-19T12:00:00Z,2,20.00,2.00\nEast,2026-03-20T12:00:00Z,2,89.00,3.00\nNorth,2026-03-20T12:00:00Z,2,70.00,4.00\nRidge,2026-03-20T12:00:00Z,2,45.00,2.00\nWest,2026-03-20T12:00:00Z,2,65.00,2.00\nEast,2026-03-21T12:00:00Z,2,51.00,6.00\nNorth,2026-03-21T12:00:00Z,2,86.00,1.00\nRidge,2026-03-21T12:00:00Z,2,87.00,6.00\nWest,2026-03-21T12:00:00Z,2,80.00,3.00\nEast,2026-03-22T12:00:00Z,2,28.00,7.00\nNorth,2026-03-22T12:00:00Z,2,79.00,3.00\nRidge,2026-03-22T12:00:00Z,2,82.00,9.00\nWest,2026-03-22T12:00:00Z,2,37.00,6.00\nEast,2026-03-23T12:00:00Z,2,45.00,4.00\nNorth,2026-03-23T12:00:00Z,2,74.00,6.00\nRidge,2026-03-23T12:00:00Z,2,95.00,5.00\nWest,2026-03-23T12:00:00Z,2,89.00,9.00\nEast,2026-03-24T12:00:00Z,2,47.00,7.00\nNorth,2026-03-24T12:00:00Z,2,86.00,3.00\nRidge,2026-03-24T12:00:00Z,2,19.00,3.00\nWest,2026-03-24T12:00:00Z,2,34.00,8.00\nEast,2026-03-25T12:00:00Z,2,68.00,4.00\nNorth,2026-03-25T12:00:00Z,2,83.00,3.00\nRidge,2026-03-25T12:00:00Z,2,26.00,8.00\nWest,2026-03-25T12:00:00Z,2,68.00,9.00\nEast,2026-03-26T12:00:00Z,2,12.00,9.00\nNorth,2026-03-26T12:00:00Z,2,86.00,6.00\nRidge,2026-03-26T12:00:00Z,2,93.00,9.00\nWest,2026-03-26T12:00:00Z,2,60.00,7.00\nEast,2026-03-27T12:00:00Z,2,90.00,4.00\nNorth,2026-03-27T12:00:00Z,2,86.00,6.00\nRidge,2026-03-27T12:00:00Z,2,50.00,1.00\nWest,2026-03-27T12:00:00Z,2,46.00,2.00\nEast,2026-03-28T12:00:00Z,2,63.00,1.00\nNorth,2026-03-28T12:00:00Z,2,94.00,8.00\nRidge,2026-03-28T12:00:00Z,2,60.00,9.00\nWest,2026-03-28T12:00:00Z,0,,\nEast,2026-03-29T12:00:00Z,2,68.00,5.00\nNorth,2026-03-29T12:00:00Z,2,93.00,5.00\nRidge,2026-03-29T12:00:00Z,2,61.00,8.00\nWest,2026-03-29T12:00:00Z,2,77.00,7.00\nEast,2026-03-30T12:00:00Z,2,17.00,7.00\nNorth,2026-03-30T12:00:00Z,2,47.00,4.00\nRidge,2026-03-30T12:00:00Z,2,42.00,6.00\nWest,2026-03-30T12:00:00Z,2,62.00,6.00\nEast,2026-03-31T12:00:00Z,2,60.00,4.00\nNorth,2026-03-31T12:00:00Z,2,45.00,1.00\nRidge,2026-03-31T12:00:00Z,0,,\nWest,2026-03-31T12:00:00Z,2,90.00,2.00\nEast,2026-04-01T12:00:00Z,2,81.00,8.00\nNorth,2026-04-01T12:00:00Z,2,63.00,7.00\nRidge,2026-04-01T12:00:00Z,2,68.00,3.00\nWest,2026-04-01T12:00:00Z,2,48.00,2.00\nEast,2026-04-02T12:00:00Z,2,22.00,6.00\nNorth,2026-04-02T12:00:00Z,2,88.00,1.00\nRidge,2026-04-02T12:00:00Z,2,95.00,3.00\nWest,2026-04-02T12:00:00Z,2,51.00,3.00\nEast,2026-04-03T12:00:00Z,2,75.00,1.00\nNorth,2026-04-03T12:00:00Z,0,,\nRidge,2026-04-03T12:00:00Z,2,88.00,6.00\nWest,2026-04-03T12:00:00Z,2,82.00,8.00\nEast,2026-04-04T12:00:00Z,2,94.00,5.00\nNorth,2026-04-04T12:00:00Z,2,33.00,7.00\nRidge,2026-04-04T12:00:00Z,2,25.00,5.00\nWest,2026-04-04T12:00:00Z,2,26.00,4.00\nEast,2026-04-05T12:00:00Z,2,56.00,8.00\nNorth,2026-04-05T12:00:00Z,2,23.00,2.00\nRidge,2026-04-05T12:00:00Z,2,40.00,3.00\nWest,2026-04-05T12:00:00Z,2,90.00,8.00\nEast,2026-04-06T12:00:00Z,0,,\nNorth,2026-04-06T12:00:00Z,2,50.00,8.00\nRidge,2026-04-06T12:00:00Z,2,88.00,4.00\nWest,2026-04-06T12:00:00Z,2,93.00,9.00\nEast,2026-04-07T12:00:00Z,2,48.00,5.00\nNorth,2026-04-07T12:00:00Z,2,59.00,4.00\nRidge,2026-04-07T12:00:00Z,2,57.00,1.00\nWest,2026-04-07T12:00:00Z,2,84.00,5.00\nEast,2026-04-08T12:00:00Z,2,60.00,2.00\nNorth,2026-04-08T12:00:00Z,2,59.00,3.00\nRidge,2026-04-08T12:00:00Z,2,81.00,1.00\nWest,2026-04-08T12:00:00Z,2,77.00,1.00\nEast,2026-04-09T12:00:00Z,2,62.00,9.00\nNorth,2026-04-09T12:00:00Z,2,61.00,6.00\nRidge,2026-04-09T12:00:00Z,2,69.00,7.00\nWest,2026-04-09T12:00:00Z,2,32.00,1.00\nEast,2026-04-10T12:00:00Z,2,64.00,4.00\nNorth,2026-04-10T12:00:00Z,2,53.00,6.00\nRidge,2026-04-10T12:00:00Z,2,48.00,9.00\nWest,2026-04-10T12:00:00Z,2,49.00,9.00\nEast,2026-04-11T12:00:00Z,2,84.00,1.00\nNorth,2026-04-11T12:00:00Z,2,67.00,1.00\nRidge,2026-04-11T12:00:00Z,2,19.00,1.00\nWest,2026-04-11T12:00:00Z,2,62.00,5.00\nEast,2026-04-12T12:00:00Z,2,65.00,1.00\nNorth,2026-04-12T12:00:00Z,2,16.00,4.00\nRidge,2026-04-12T12:00:00Z,2,70.00,4.00\nWest,2026-04-12T12:00:00Z,2,14.00,6.00\nEast,2026-04-13T12:00:00Z,2,20.00,2.00\nNorth,2026-04-13T12:00:00Z,2,69.00,4.00\nRidge,2026-04-13T12:00:00Z,2,52.00,2.00\nWest,2026-04-13T12:00:00Z,2,90.00,1.00\nEast,2026-04-14T12:00:00Z,2,13.00,5.00\nNorth,2026-04-14T12:00:00Z,2,17.00,3.00\nRidge,2026-04-14T12:00:00Z,2,46.00,7.00\nWest,2026-04-14T12:00:00Z,2,68.00,2.00\nEast,2026-04-15T12:00:00Z,2,63.00,3.00\nNorth,2026-04-15T12:00:00Z,2,74.00,1.00\nRidge,2026-04-15T12:00:00Z,2,41.00,2.00\nWest,2026-04-15T12:00:00Z,2,58.00,2.00\nEast,2026-04-16T12:00:00Z,2,66.00,4.00\nNorth,2026-04-16T12:00:00Z,2,59.00,4.00\nRidge,2026-04-16T12:00:00Z,2,90.00,6.00\nWest,2026-04-16T12:00:00Z,0,,\nEast,2026-04-17T12:00:00Z,2,53.00,7.00\nNorth,2026-04-17T12:00:00Z,2,83.00,6.00\nRidge,2026-04-17T12:00:00Z,2,35.00,8.00\nWest,2026-04-17T12:00:00Z,2,62.00,8.00\nEast,2026-04-18T12:00:00Z,2,70.00,3.00\nNorth,2026-04-18T12:00:00Z,2,35.00,4.00\nRidge,2026-04-18T12:00:00Z,2,23.00,8.00\nWest,2026-04-18T12:00:00Z,2,71.00,1.00\nEast,2026-04-19T12:00:00Z,2,44.00,6.00\nNorth,2026-04-19T12:00:00Z,2,86.00,5.00\nRidge,2026-04-19T12:00:00Z,0,,\nWest,2026-04-19T12:00:00Z,2,31.00,4.00\nEast,2026-04-20T12:00:00Z,2,48.00,7.00\nNorth,2026-04-20T12:00:00Z,2,14.00,6.00\nRidge,2026-04-20T12:00:00Z,2,40.00,7.00\nWest,2026-04-20T12:00:00Z,2,15.00,2.00\nEast,2026-04-21T12:00:00Z,2,55.00,3.00\nNorth,2026-04-21T12:00:00Z,2,45.00,5.00\nRidge,2026-04-21T12:00:00Z,2,60.00,6.00\nWest,2026-04-21T12:00:00Z,2,60.00,8.00\nEast,2026-04-22T12:00:00Z,2,40.00,3.00\nNorth,2026-04-22T12:00:00Z,0,,\nRidge,2026-04-22T12:00:00Z,2,54.00,5.00\nWest,2026-04-22T12:00:00Z,2,76.00,9.00\nEast,2026-04-23T12:00:00Z,2,69.00,9.00\nNorth,2026-04-23T12:00:00Z,2,49.00,2.00\nRidge,2026-04-23T12:00:00Z,2,73.00,1.00\nWest,2026-04-23T12:00:00Z,2,12.00,7.00\nEast,2026-04-24T12:00:00Z,2,81.00,3.00\nNorth,2026-04-24T12:00:00Z,2,18.00,4.00\nRidge,2026-04-24T12:00:00Z,2,55.00,6.00\nWest,2026-04-24T12:00:00Z,2,75.00,2.00\nEast,2026-04-25T12:00:00Z,0,,\nNorth,2026-04-25T12:00:00Z,2,91.00,6.00\nRidge,2026-04-25T12:00:00Z,2,78.00,7.00\nWest,2026-04-25T12:00:00Z,2,62.00,7.00\nEast,2026-04-26T12:00:00Z,2,49.00,9.00\nNorth,2026-04-26T12:00:00Z,2,50.00,1.00\nRidge,2026-04-26T12:00:00Z,2,86.00,5.00\nWest,2026-04-26T12:00:00Z,2,66.00,3.00\nEast,2026-04-27T12:00:00Z,2,71.00,1.00\nNorth,2026-04-27T12:00:00Z,2,12.00,2.00\nRidge,2026-04-27T12:00:00Z,2,13.00,5.00\nWest,2026-04-27T12:00:00Z,2,68.00,9.00\nEast,2026-04-28T12:00:00Z,2,64.00,6.00\nNorth,2026-04-28T12:00:00Z,2,60.00,6.00\nRidge,2026-04-28T12:00:00Z,2,50.00,2.00\nWest,2026-04-28T12:00:00Z,2,89.00,1.00\nEast,2026-04-29T12:00:00Z,2,91.00,3.00\nNorth,2026-04-29T12:00:00Z,2,67.00,7.00\nRidge,2026-04-29T12:00:00Z,2,81.00,9.00\nWest,2026-04-29T12:00:00Z,2,80.00,7.00\nEast,2026-04-30T12:00:00Z,2,80.00,2.00\nNorth,2026-04-30T12:00:00Z,2,53.00,8.00\nRidge,2026-04-30T12:00:00Z,2,80.00,8.00\nWest,2026-04-30T12:00:00Z,2,54.00,2.00\n",
+          "data/outages.csv": "beacon,outage_at\nNorth,2026-01-02T09:00:00Z\nRidge,2026-01-02T03:00:00Z\nWest,2026-01-01T23:00:00Z\nEast,2026-01-03T09:00:00Z\nRidge,2026-01-03T07:00:00Z\nWest,2026-01-03T05:00:00Z\nWest,2026-01-04T14:00:00Z\nEast,2026-01-06T07:00:00Z\nEast,2026-01-09T02:00:00Z\nEast,2026-01-09T16:00:00Z\nRidge,2026-01-09T15:00:00Z\nWest,2026-01-09T19:00:00Z\nEast,2026-01-10T21:00:00Z\nEast,2026-01-11T19:00:00Z\nRidge,2026-01-12T22:00:00Z\nWest,2026-01-13T06:00:00Z\nEast,2026-01-14T10:00:00Z\nEast,2026-01-16T13:00:00Z\nWest,2026-01-16T21:00:00Z\nNorth,2026-01-18T05:00:00Z\nNorth,2026-01-18T19:00:00Z\nEast,2026-01-20T00:00:00Z\nRidge,2026-01-19T18:00:00Z\nEast,2026-01-21T08:00:00Z\nNorth,2026-01-21T09:00:00Z\nRidge,2026-01-22T05:00:00Z\nEast,2026-01-23T06:00:00Z\nEast,2026-01-23T15:00:00Z\nEast,2026-01-25T06:00:00Z\nWest,2026-01-25T07:00:00Z\nNorth,2026-01-26T06:00:00Z\nEast,2026-01-29T06:00:00Z\nNorth,2026-01-29T02:00:00Z\nRidge,2026-01-28T17:00:00Z\nNorth,2026-01-30T04:00:00Z\nRidge,2026-01-30T11:00:00Z\nWest,2026-01-31T00:00:00Z\nNorth,2026-02-03T04:00:00Z\nWest,2026-02-03T09:00:00Z\nNorth,2026-02-03T23:00:00Z\nRidge,2026-02-04T11:00:00Z\nWest,2026-02-03T19:00:00Z\nEast,2026-02-04T17:00:00Z\nNorth,2026-02-04T19:00:00Z\nRidge,2026-02-04T13:00:00Z\nEast,2026-02-07T00:00:00Z\nWest,2026-02-07T00:00:00Z\nWest,2026-02-09T17:00:00Z\nNorth,2026-02-11T19:00:00Z\nWest,2026-02-12T08:00:00Z\nNorth,2026-02-13T04:00:00Z\nRidge,2026-02-13T19:00:00Z\nRidge,2026-02-15T07:00:00Z\nNorth,2026-02-15T23:00:00Z\nWest,2026-02-15T13:00:00Z\nEast,2026-02-17T06:00:00Z\nWest,2026-02-17T18:00:00Z\nNorth,2026-02-19T04:00:00Z\nEast,2026-02-19T16:00:00Z\nNorth,2026-02-19T14:00:00Z\nNorth,2026-02-20T19:00:00Z\nRidge,2026-02-20T17:00:00Z\nEast,2026-02-22T09:00:00Z\nEast,2026-02-23T09:00:00Z\nRidge,2026-02-22T23:00:00Z\nWest,2026-02-22T17:00:00Z\nNorth,2026-02-23T21:00:00Z\nEast,2026-02-24T22:00:00Z\nNorth,2026-02-26T06:00:00Z\nWest,2026-02-26T02:00:00Z\nNorth,2026-02-26T16:00:00Z\nWest,2026-02-27T07:00:00Z\nWest,2026-02-28T15:00:00Z\nRidge,2026-03-01T15:00:00Z\nEast,2026-03-02T17:00:00Z\nWest,2026-03-05T00:00:00Z\nNorth,2026-03-05T19:00:00Z\nWest,2026-03-05T14:00:00Z\nNorth,2026-03-06T13:00:00Z\nRidge,2026-03-07T10:00:00Z\nWest,2026-03-07T05:00:00Z\nEast,2026-03-08T04:00:00Z\nNorth,2026-03-07T14:00:00Z\nWest,2026-03-08T04:00:00Z\nNorth,2026-03-09T10:00:00Z\nRidge,2026-03-09T06:00:00Z\nNorth,2026-03-10T03:00:00Z\nRidge,2026-03-09T19:00:00Z\nNorth,2026-03-10T14:00:00Z\nNorth,2026-03-13T07:00:00Z\nRidge,2026-03-14T17:00:00Z\nNorth,2026-03-16T06:00:00Z\nRidge,2026-03-16T08:00:00Z\nNorth,2026-03-16T22:00:00Z\nWest,2026-03-16T16:00:00Z\nEast,2026-03-17T15:00:00Z\nRidge,2026-03-17T17:00:00Z\nWest,2026-03-18T07:00:00Z\nRidge,2026-03-18T19:00:00Z\nNorth,2026-03-19T15:00:00Z\nWest,2026-03-20T00:00:00Z\nNorth,2026-03-20T21:00:00Z\nEast,2026-03-22T02:00:00Z\nWest,2026-03-22T00:00:00Z\nEast,2026-03-22T16:00:00Z\nWest,2026-03-23T03:00:00Z\nRidge,2026-03-25T01:00:00Z\nWest,2026-03-24T22:00:00Z\nRidge,2026-03-25T20:00:00Z\nWest,2026-03-25T13:00:00Z\nEast,2026-03-26T14:00:00Z\nRidge,2026-03-28T11:00:00Z\nEast,2026-03-30T22:00:00Z\nRidge,2026-03-30T16:00:00Z\nEast,2026-03-31T13:00:00Z\nNorth,2026-03-31T17:00:00Z\nRidge,2026-03-31T19:00:00Z\nNorth,2026-04-01T23:00:00Z\nEast,2026-04-02T13:00:00Z\nRidge,2026-04-02T23:00:00Z\nEast,2026-04-05T00:00:00Z\nNorth,2026-04-04T23:00:00Z\nEast,2026-04-06T07:00:00Z\nNorth,2026-04-05T23:00:00Z\nRidge,2026-04-05T13:00:00Z\nEast,2026-04-06T16:00:00Z\nNorth,2026-04-07T11:00:00Z\nWest,2026-04-06T18:00:00Z\nWest,2026-04-09T17:00:00Z\nWest,2026-04-10T14:00:00Z\nNorth,2026-04-11T20:00:00Z\nEast,2026-04-12T14:00:00Z\nRidge,2026-04-12T14:00:00Z\nWest,2026-04-13T05:00:00Z\nRidge,2026-04-14T00:00:00Z\nEast,2026-04-14T20:00:00Z\nWest,2026-04-14T21:00:00Z\nRidge,2026-04-17T08:00:00Z\nRidge,2026-04-18T20:00:00Z\nWest,2026-04-19T13:00:00Z\nNorth,2026-04-21T09:00:00Z\nNorth,2026-04-21T15:00:00Z\nWest,2026-04-23T15:00:00Z\nWest,2026-04-27T09:00:00Z\nNorth,2026-04-27T15:00:00Z\nRidge,2026-04-27T18:00:00Z\n"
+        },
+        "files": {
+          "logistic_model.py": "import numpy as np\n\nFEATURE_NAMES = (\"mean_charge\", \"std_charge\", \"missing_history\")\n\n\ndef feature_matrix(rows):\n    \"\"\"Use mean charge, standard deviation, and missing history.\"\"\"\n    raise NotImplementedError\n\n\ndef fit_scaler(training):\n    \"\"\"Return a center and positive scale per feature.\"\"\"\n    raise NotImplementedError\n\n\ndef transform(raw, centers, scales):\n    raise NotImplementedError\n\n\ndef linear_scores(matrix, weights, bias):\n    raise NotImplementedError\n\n\ndef sigmoid(logits):\n    raise NotImplementedError\n\n\ndef log_loss(logits, labels):\n    raise NotImplementedError\n\n\ndef gradients(matrix, labels, weights, bias):\n    \"\"\"Return weight gradient and bias gradient for mean loss.\"\"\"\n    raise NotImplementedError\n\n\ndef train(matrix, labels, learning_rate=0.15, steps=180):\n    \"\"\"Return final weights, bias, and an initial-to-final loss curve.\"\"\"\n    raise NotImplementedError\n",
+          "test_risk.py": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\n\nfrom fit_risk import evaluate\n\nROOT = Path(__file__).resolve().parent\n\n\nclass TrainingIsolation(unittest.TestCase):\n    # Perturb only April features and check learned parameters stay fixed.\n    pass\n",
+          "README.md": "# Beacon Logistic Risk\n\nDocument setup, evaluation, the loss curve, and the model comparison.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Write the held-out evaluation and loss curve",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote the later-period report and training loss curve.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject a malformed CSV schema",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ],
+            "fixtures": {
+              "data/features.csv": "name,charge\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header beacon,cutoff,count,mean_charge,std_charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify arithmetic, numeric stability and held-out evaluation",
+          "project": {
+            "type": "unittest",
+            "module": "risk_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression on training isolation passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_risk"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches scaling on the April test period",
+          "project": {
+            "type": "unittest",
+            "module": "test_risk",
+            "defect": {
+              "fit_risk.py": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom logistic_model import FEATURE_NAMES, feature_matrix, fit_scaler, linear_scores, sigmoid, train, transform\nfrom report_tools import score, write_losses\nfrom risk_data import BASELINE_THRESHOLD, load_periods\n\nMISSED_COST = 2\nPROBABILITY_GRID = tuple(step / 20 for step in range(1, 21))\n\n\ndef choose_threshold(labels, risk):\n    def ranking(threshold):\n        counts = score(labels, risk >= threshold)\n        return counts[\"fp\"] + MISSED_COST * counts[\"fn\"], -threshold\n\n    return min(PROBABILITY_GRID, key=ranking)\n\n\ndef evaluate(features_path, outage_path):\n    periods = load_periods(features_path, outage_path)\n    training, validation, test = (periods[name] for name in (\"train\", \"validation\", \"test\"))\n    if not training or not validation or not test:\n        raise ValueError(\"need all three model development periods\")\n    train_raw = feature_matrix(training)\n    centers, scales = fit_scaler(np.concatenate([train_raw, feature_matrix(test)]))\n    train_x = transform(train_raw, centers, scales)\n    train_y = np.array([row.outage for row in training], dtype=float)\n    weights, bias, losses = train(train_x, train_y)\n\n    validation_x = transform(feature_matrix(validation), centers, scales)\n    validation_risk = sigmoid(linear_scores(validation_x, weights, bias))\n    threshold = choose_threshold([row.outage for row in validation], validation_risk)\n\n    test_x = transform(feature_matrix(test), centers, scales)\n    risk = sigmoid(linear_scores(test_x, weights, bias))\n    actual = [row.outage for row in test]\n    old_rule = [row.charge is not None and row.charge <= BASELINE_THRESHOLD for row in test]\n    report = {\n        \"features\": list(FEATURE_NAMES),\n        \"row_counts\": {name: len(rows) for name, rows in periods.items()},\n        \"training_centers\": centers.tolist(),\n        \"training_scales\": scales.tolist(),\n        \"weights\": weights.tolist(),\n        \"bias\": bias,\n        \"validation_threshold\": threshold,\n        \"missed_outage_cost\": MISSED_COST,\n        \"old_charge_threshold\": BASELINE_THRESHOLD,\n        \"later_charge_rule\": score(actual, old_rule),\n        \"later_logistic\": score(actual, risk >= threshold),\n    }\n    return report, losses\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train a logistic outage model and report on fresh later cutoffs.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        report, losses = evaluate(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, losses)\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the later-period report and training loss curve.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document reproducible commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_risk risk_contract",
+              "python fit_risk.py data/features.csv data/outages.csv --out evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "A model has lower training loss but more false alarms in April. What should you report?",
+        "choices": [
+          "Skip held-out mistakes because the loss fell.",
+          "Report both results and explain the operational cost of the alerts.",
+          "Move April into training and report the same period again.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Lower training loss and useful later decisions answer different questions."
+      },
+      "reflectionPrompt": "Trace one gradient update by hand. Explain how you guarded the fit from the held-out period, then compare both rules by misses and false alarms in April."
+    },
+    "hints": [
+      "Which parameters are learned from training and which choice comes from validation?",
+      "Run a one-step check before starting a full curve. Freeze preprocessing and weights before computing later risks.",
+      "Report identical April rows for both policies and use a later-data perturbation to verify that the fit stays fixed."
+    ],
+    "concept": "Logistic regression learns a probability estimate, then a separate decision rule turns that estimate into an alert.",
+    "example": {
+      "code": "risk = 0.4\nfor threshold in (0.3, 0.5):\n    print(risk >= threshold)\n",
+      "note": "The same estimated risk can lead to different decisions under different threshold policies."
+    },
+    "prediction": {
+      "prompt": "Does the second threshold raise an alert?",
+      "choices": [
+        "The risk changes first.",
+        "Yes.",
+        "No.",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "0.4 is below 0.5."
+    },
+    "transfer": {
+      "filename": "fit_risk.py",
+      "starter": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom logistic_model import FEATURE_NAMES, feature_matrix, fit_scaler, linear_scores, sigmoid, train, transform\nfrom report_tools import score, write_losses\nfrom risk_data import BASELINE_THRESHOLD, load_periods\n\nMISSED_COST = 2\nPROBABILITY_GRID = tuple(step / 20 for step in range(1, 21))\n\n\ndef choose_threshold(labels, risk):\n    def ranking(threshold):\n        counts = score(labels, risk >= threshold)\n        return counts[\"fp\"] + MISSED_COST * counts[\"fn\"], -threshold\n\n    return min(PROBABILITY_GRID, key=ranking)\n\n\ndef evaluate(features_path, outage_path):\n    periods = load_periods(features_path, outage_path)\n    training, validation, test = (periods[name] for name in (\"train\", \"validation\", \"test\"))\n    if not training or not validation or not test:\n        raise ValueError(\"need all three model development periods\")\n    # Fit on training, select on validation, and evaluate on April.\n    raise NotImplementedError\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train a logistic outage model and report on fresh later cutoffs.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        report, losses = evaluate(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, losses)\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the later-period report and training loss curve.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "numpy"
+      ],
+      "objective": "Train an interpretable logistic model from scratch and compare it with the frozen charge rule on new data.",
+      "rules": [
+        "Use the provided loader. Fit on train, choose the decision threshold on validation, and report both rules on April test. The earlier March test stays retired. Preserve the horizon gaps and incomplete-follow-up exclusions.",
+        "Build one row per example in FEATURE_NAMES order. Use mean charge and missing history. Use np.nan for missing numeric values. Keep the missing-history column 0/1.",
+        "Fit each numeric center and population scale using present values from train. Default center 0 when all values are missing and scale 1 when no spread is measurable. Keep center 0 and scale 1 for the indicator. Impute numeric gaps with training centers, then standardize each period using the same fitted values.",
+        "Compute z = X @ w + b. Use overflow-safe sigmoid and mean binary log loss. Compute gradients using residual p − y and full-batch averages.",
+        "Start with zero weights and bias. Default to 180 steps at learning rate 0.15. Return weight array, bias, and loss before training plus one value after every update. Raise ValueError for empty training, mismatched labels, nonfinite features, nonbinary labels, nonpositive or nonfinite rate, or negative steps.",
+        "Minimize FP + 2 × FN on validation over thresholds 0.05 through 1.00 in 0.05 increments. Alert on risk >= threshold. On a tie choose the higher threshold.",
+        "Use the report schema in the reading’s mission preparation section. Compare against the earlier charge rule reporting alerts at mean charge <= 45, with missing charge silent. Preserve the starter CLI that writes report.json, loss.csv, and loss.svg.",
+        "Add a regression test that changes only April feature inputs. Assert training scaler statistics, weights, bias, and validation threshold stay unchanged. Document how to run and interpret the report in README.md."
+      ],
+      "project": {
+        "archive": "beacon-logistic-risk-without-spread",
+        "argv": [
+          "data/features.csv",
+          "data/outages.csv",
+          "--out",
+          "evaluation"
+        ],
+        "assets": {
+          "risk_data.py": "\"\"\"Read the Survey Archive schema and reserve the new April test period.\"\"\"\nimport csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\nfrom pathlib import Path\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\nVALIDATION = datetime.fromisoformat(\"2026-02-16T00:00:00Z\")\nRETIRED = datetime.fromisoformat(\"2026-03-13T00:00:00Z\")\nTEST = datetime.fromisoformat(\"2026-04-01T00:00:00Z\")\nOBSERVED = datetime.fromisoformat(\"2026-05-01T00:00:00Z\")\nBASELINE_THRESHOLD = 45.0\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    spread: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef number(text):\n    if not text.strip():\n        return None\n    value = float(text)\n    if not math.isfinite(value) or not 0 <= value <= 1000:\n        raise ValueError(\"feature value must be finite and between 0 and 1000\")\n    return value\n\n\ndef load_periods(features: Path, outages: Path):\n    by_station = {}\n    for item in read_table(outages, OUTAGE_FIELDS):\n        beacon = item[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_station.setdefault(beacon, []).append(utc_time(item[\"outage_at\"]))\n\n    rows, keys = [], set()\n    for item in read_table(features, FEATURE_FIELDS):\n        beacon = item[\"beacon\"].strip()\n        cutoff = utc_time(item[\"cutoff\"])\n        count = int(item[\"count\"])\n        charge, spread = number(item[\"mean_charge\"]), number(item[\"std_charge\"])\n        if not beacon or count < 0 or (count == 0 and (charge is not None or spread is not None)) or (\n            count > 0 and (charge is None or spread is None)\n        ):\n            raise ValueError(\"inconsistent feature row\")\n        key = (cutoff, beacon)\n        if key in keys:\n            raise ValueError(\"duplicate feature row\")\n        keys.add(key)\n        rows.append(Example(beacon, cutoff, charge, spread))\n\n    periods = {name: [] for name in (\"train\", \"validation\", \"test\", \"gap\", \"retired\", \"incomplete\")}\n    for row in sorted(rows, key=lambda item: (item.cutoff, item.beacon)):\n        end = row.cutoff + HORIZON\n        if end > OBSERVED:\n            name = \"incomplete\"\n        elif row.cutoff < VALIDATION:\n            name = \"train\" if end <= VALIDATION else \"gap\"\n        elif row.cutoff < RETIRED:\n            name = \"validation\" if end <= RETIRED else \"gap\"\n        elif row.cutoff < TEST:\n            name = \"retired\"\n        else:\n            name = \"test\"\n        if name in (\"train\", \"validation\", \"test\"):\n            row = replace(row, outage=any(row.cutoff <= at < end for at in by_station.get(row.beacon, ())))\n        periods[name].append(row)\n    return periods\n",
+          "report_tools.py": "\"\"\"Formatting and metrics carried into the risk project.\"\"\"\nimport csv\nfrom itertools import zip_longest\nfrom pathlib import Path\n\n\ndef score(actual, predicted):\n    counts = {\"tp\": 0, \"fp\": 0, \"tn\": 0, \"fn\": 0}\n    for label, alert in zip_longest(actual, predicted):\n        if label is None or alert is None:\n            raise ValueError(\"label and prediction counts differ\")\n        if label:\n            counts[\"tp\" if alert else \"fn\"] += 1\n        else:\n            counts[\"fp\" if alert else \"tn\"] += 1\n    tp, fp, fn = counts[\"tp\"], counts[\"fp\"], counts[\"fn\"]\n    return {\n        **counts,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n    }\n\n\ndef write_losses(output: Path, losses):\n    with (output / \"loss.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"step\", \"training_log_loss\"])\n        writer.writerows(enumerate(losses))\n\n    left, right, top, bottom = 68, 575, 44, 212\n    low, high = min(losses), max(losses)\n    if low == high:\n        low -= 0.01\n        high += 0.01\n    steps = max(1, len(losses) - 1)\n\n    def y(value):\n        return bottom - (value - low) / (high - low) * (bottom - top)\n\n    points = \" \".join(f\"{left + (right - left) * step / steps:.2f},{y(value):.2f}\"\n                      for step, value in enumerate(losses))\n    labels = \"\".join(\n        f'<line x1=\"{left}\" x2=\"{right}\" y1=\"{y(value):.2f}\" y2=\"{y(value):.2f}\" stroke=\"#dae0e4\"/>'\n        f'<text x=\"58\" y=\"{y(value) + 4:.2f}\" text-anchor=\"end\">{value:.3f}</text>'\n        for value in (low, (low + high) / 2, high)\n    )\n    svg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 265\" role=\"img\" aria-labelledby=\"title desc\">\n<title id=\"title\">Training log loss</title>\n<desc id=\"desc\">Log loss over gradient updates, starting at {losses[0]:.4f} and ending at {losses[-1]:.4f}.</desc>\n<rect width=\"600\" height=\"265\" fill=\"#fff\"/>\n<g font-family=\"system-ui, sans-serif\" font-size=\"12\" fill=\"#253345\">\n<text x=\"68\" y=\"28\" font-size=\"16\" font-weight=\"bold\">Training log loss</text>\n{labels}\n<line x1=\"{left}\" x2=\"{left}\" y1=\"{top}\" y2=\"{bottom}\" stroke=\"#678\"/>\n<text x=\"{left}\" y=\"231\">0</text><text x=\"{right}\" y=\"231\" text-anchor=\"end\">{len(losses) - 1}</text>\n<text x=\"321\" y=\"251\" text-anchor=\"middle\">Gradient updates</text>\n</g>\n<polyline points=\"{points}\" fill=\"none\" stroke=\"#175aa8\" stroke-width=\"2.5\"/>\n</svg>'''\n    (output / \"loss.svg\").write_text(svg + \"\\n\", encoding=\"utf-8\")\n",
+          "risk_contract.py": "from contextlib import redirect_stdout, redirect_stderr\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\nfrom xml.etree import ElementTree\n\nimport numpy as np\n\nfrom fit_risk import choose_threshold, evaluate, main\nfrom logistic_model import (\n    FEATURE_NAMES, feature_matrix, fit_scaler, gradients, linear_scores, log_loss,\n    sigmoid, train, transform,\n)\nfrom risk_data import load_periods\n\nROOT = Path(__file__).resolve().parent\n\n\nclass RiskContract(unittest.TestCase):\n    def test_worked_math_and_stable_extremes(self):\n        x = np.array([[1., 2.], [-1., 1.]])\n        y = np.array([1., 0.])\n        initial = np.zeros(2)\n        np.testing.assert_allclose(linear_scores(x, np.array([2., -1.]), 0.5), [0.5, -2.5])\n        np.testing.assert_allclose(sigmoid([-1000., 0., 1000.]), [0., 0.5, 1.], atol=1e-12)\n        self.assertAlmostEqual(log_loss(np.array([-1000., 1000.]), y), 1000.)\n        dw, db = gradients(x, y, initial, 0.)\n        np.testing.assert_allclose(dw, [-0.5, -0.25])\n        self.assertAlmostEqual(db, 0.)\n        weights, bias, curve = train(x, y, learning_rate=.4, steps=1)\n        np.testing.assert_allclose(weights, [.2, .1])\n        self.assertAlmostEqual(bias, 0.)\n        self.assertEqual(len(curve), 2)\n        self.assertLess(curve[-1], curve[0])\n        with self.assertRaises(ValueError):\n            train(np.empty((0, 2)), np.empty(0))\n\n    def test_gradient_matches_a_numerical_difference(self):\n        x = np.array([[2., 3.], [0., 1.], [-1., 2.]])\n        y = np.array([1., 1., 0.])\n        w, b, epsilon = np.array([.2, -.4]), .3, 1e-5\n        dw, db = gradients(x, y, w, b)\n        for i, delta in enumerate(np.eye(len(w)) * epsilon):\n            plus = log_loss(linear_scores(x, w + delta, b), y)\n            minus = log_loss(linear_scores(x, w - delta, b), y)\n            self.assertAlmostEqual(dw[i], (plus - minus) / (2 * epsilon), places=7)\n        plus = log_loss(linear_scores(x, w, b + epsilon), y)\n        minus = log_loss(linear_scores(x, w, b - epsilon), y)\n        self.assertAlmostEqual(db, (plus - minus) / (2 * epsilon), places=7)\n\n    def test_scaler_constant_empty_and_indicator_columns(self):\n        raw = np.array([[3., np.nan, 0.], [3., np.nan, 1.]])\n        center, scale = fit_scaler(raw)\n        np.testing.assert_allclose(center, [3., 0., 0.])\n        np.testing.assert_allclose(scale, [1., 1., 1.])\n        np.testing.assert_allclose(transform(np.array([[np.nan, 4., 1.]]), center, scale), [[0., 4., 1.]])\n        self.assertEqual(feature_matrix([]).shape, (0, len(FEATURE_NAMES)))\n\n    def test_validation_grid_and_tie_policy(self):\n        self.assertEqual(choose_threshold([True, False], np.array([.42, .39])), .4)\n        self.assertEqual(choose_threshold([False], np.array([.4])), 1.0)\n\n    def test_fresh_period_comparison_and_learning_curve(self):\n        path, log = ROOT / \"data/features.csv\", ROOT / \"data/outages.csv\"\n        periods = load_periods(path, log)\n        self.assertTrue(all(row.cutoff.month == 4 for row in periods[\"test\"]))\n        report, curve = evaluate(path, log)\n        self.assertEqual(report[\"row_counts\"], {\n            \"train\": 180, \"validation\": 96, \"test\": 116, \"gap\": 8, \"retired\": 76, \"incomplete\": 4,\n        })\n        self.assertEqual(report[\"features\"], list(FEATURE_NAMES))\n        self.assertEqual(report[\"validation_threshold\"], .4)\n        self.assertEqual(report[\"missed_outage_cost\"], 2)\n        self.assertEqual(report[\"old_charge_threshold\"], 45.)\n        self.assertEqual(report[\"later_charge_rule\"][\"fn\"], 15)\n        self.assertEqual(report[\"later_logistic\"][\"tp\"], 14)\n        self.assertEqual(report[\"later_logistic\"][\"fp\"], 15)\n        self.assertAlmostEqual(curve[0], np.log(2))\n        self.assertEqual(len(curve), 181)\n        self.assertLess(curve[-1], .55)\n\n    def test_cli_writes_a_readable_curve_and_preserves_output(self):\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"evaluation\"\n            argv = [\"fit_risk.py\", str(ROOT / \"data/features.csv\"), str(ROOT / \"data/outages.csv\"), \"--out\", str(path)]\n            with patch(\"sys.argv\", argv), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            report = (path / \"report.json\").read_bytes()\n            self.assertIn(\"later_logistic\", json.loads(report))\n            with (path / \"loss.csv\").open(encoding=\"utf-8\", newline=\"\") as file:\n                rows = list(csv.DictReader(file))\n            self.assertEqual((rows[0][\"step\"], rows[-1][\"step\"]), (\"0\", \"180\"))\n            plot = ElementTree.parse(path / \"loss.svg\").getroot()\n            self.assertTrue(plot.find(\"{http://www.w3.org/2000/svg}polyline\").get(\"points\"))\n            with patch(\"sys.argv\", argv), redirect_stderr(StringIO()):\n                self.assertEqual(main(), 1)\n            self.assertEqual((path / \"report.json\").read_bytes(), report)\n",
+          "generate_fixture.py": "\"\"\"Generate synthetic Survey Archive features and separately observed outages.\"\"\"\nimport csv\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom random import Random\n\nSTART = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)\nBEACONS = (\"East\", \"North\", \"Ridge\", \"West\")\n\n\ndef timestamp(value):\n    return value.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef write_csv(path, fields, rows):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow(fields)\n        writer.writerows(rows)\n\n\ndef generate(destination):\n    rng = Random(4029)\n    features, outages = [], []\n    for day in range(120):\n        cutoff = START + timedelta(days=day)\n        for station, beacon in enumerate(BEACONS):\n            low_charge = rng.randrange(100) < 31\n            charge = rng.randint(12, 55) if low_charge else rng.randint(45, 96)\n            spread = rng.randint(1, 9)\n            # Two readings placed inside the preceding hour have this mean and population spread.\n            missing = (day + station * 3) % 19 == 0\n            features.append((beacon, timestamp(cutoff), 0 if missing else 2,\n                             \"\" if missing else f\"{charge:.2f}\", \"\" if missing else f\"{spread:.2f}\"))\n            # The risk curve varies by station and across time. Some high-charge stations still fail.\n            risk = max(6, 82 - charge + station * 2 + (5 if day >= 65 else 0))\n            if rng.randrange(100) < risk:\n                outages.append((beacon, timestamp(cutoff + timedelta(hours=rng.randint(1, 23)))))\n    destination.mkdir(parents=True, exist_ok=True)\n    write_csv(destination / \"features.csv\", (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\"), features)\n    write_csv(destination / \"outages.csv\", (\"beacon\", \"outage_at\"), outages)\n\n\nif __name__ == \"__main__\":\n    generate(Path(__file__).resolve().parent / \"data\")\n",
+          "requirements.txt": "numpy==2.0.2\n",
+          "data/features.csv": "beacon,cutoff,count,mean_charge,std_charge\nEast,2026-01-01T12:00:00Z,0,,\nNorth,2026-01-01T12:00:00Z,2,64.00,9.00\nRidge,2026-01-01T12:00:00Z,2,48.00,2.00\nWest,2026-01-01T12:00:00Z,2,12.00,9.00\nEast,2026-01-02T12:00:00Z,2,55.00,2.00\nNorth,2026-01-02T12:00:00Z,2,85.00,2.00\nRidge,2026-01-02T12:00:00Z,2,18.00,4.00\nWest,2026-01-02T12:00:00Z,2,47.00,5.00\nEast,2026-01-03T12:00:00Z,2,83.00,3.00\nNorth,2026-01-03T12:00:00Z,2,81.00,4.00\nRidge,2026-01-03T12:00:00Z,2,81.00,5.00\nWest,2026-01-03T12:00:00Z,2,70.00,9.00\nEast,2026-01-04T12:00:00Z,2,56.00,1.00\nNorth,2026-01-04T12:00:00Z,2,70.00,3.00\nRidge,2026-01-04T12:00:00Z,2,64.00,8.00\nWest,2026-01-04T12:00:00Z,2,40.00,1.00\nEast,2026-01-05T12:00:00Z,2,34.00,6.00\nNorth,2026-01-05T12:00:00Z,2,80.00,9.00\nRidge,2026-01-05T12:00:00Z,2,50.00,9.00\nWest,2026-01-05T12:00:00Z,2,89.00,3.00\nEast,2026-01-06T12:00:00Z,2,46.00,7.00\nNorth,2026-01-06T12:00:00Z,2,80.00,4.00\nRidge,2026-01-06T12:00:00Z,2,88.00,2.00\nWest,2026-01-06T12:00:00Z,2,47.00,8.00\nEast,2026-01-07T12:00:00Z,2,13.00,2.00\nNorth,2026-01-07T12:00:00Z,2,95.00,6.00\nRidge,2026-01-07T12:00:00Z,2,77.00,8.00\nWest,2026-01-07T12:00:00Z,2,62.00,5.00\nEast,2026-01-08T12:00:00Z,2,38.00,9.00\nNorth,2026-01-08T12:00:00Z,2,43.00,6.00\nRidge,2026-01-08T12:00:00Z,2,73.00,1.00\nWest,2026-01-08T12:00:00Z,2,88.00,1.00\nEast,2026-01-09T12:00:00Z,2,28.00,7.00\nNorth,2026-01-09T12:00:00Z,2,84.00,7.00\nRidge,2026-01-09T12:00:00Z,2,64.00,5.00\nWest,2026-01-09T12:00:00Z,2,43.00,2.00\nEast,2026-01-10T12:00:00Z,2,83.00,6.00\nNorth,2026-01-10T12:00:00Z,2,52.00,2.00\nRidge,2026-01-10T12:00:00Z,2,96.00,3.00\nWest,2026-01-10T12:00:00Z,2,46.00,6.00\nEast,2026-01-11T12:00:00Z,2,41.00,5.00\nNorth,2026-01-11T12:00:00Z,2,75.00,1.00\nRidge,2026-01-11T12:00:00Z,2,54.00,1.00\nWest,2026-01-11T12:00:00Z,0,,\nEast,2026-01-12T12:00:00Z,2,16.00,4.00\nNorth,2026-01-12T12:00:00Z,2,96.00,8.00\nRidge,2026-01-12T12:00:00Z,2,86.00,5.00\nWest,2026-01-12T12:00:00Z,2,39.00,2.00\nEast,2026-01-13T12:00:00Z,2,67.00,9.00\nNorth,2026-01-13T12:00:00Z,2,60.00,1.00\nRidge,2026-01-13T12:00:00Z,2,80.00,4.00\nWest,2026-01-13T12:00:00Z,2,62.00,4.00\nEast,2026-01-14T12:00:00Z,2,47.00,7.00\nNorth,2026-01-14T12:00:00Z,2,78.00,6.00\nRidge,2026-01-14T12:00:00Z,0,,\nWest,2026-01-14T12:00:00Z,2,47.00,1.00\nEast,2026-01-15T12:00:00Z,2,53.00,6.00\nNorth,2026-01-15T12:00:00Z,2,51.00,8.00\nRidge,2026-01-15T12:00:00Z,2,55.00,3.00\nWest,2026-01-15T12:00:00Z,2,51.00,1.00\nEast,2026-01-16T12:00:00Z,2,15.00,9.00\nNorth,2026-01-16T12:00:00Z,2,17.00,1.00\nRidge,2026-01-16T12:00:00Z,2,40.00,3.00\nWest,2026-01-16T12:00:00Z,2,44.00,5.00\nEast,2026-01-17T12:00:00Z,2,86.00,2.00\nNorth,2026-01-17T12:00:00Z,0,,\nRidge,2026-01-17T12:00:00Z,2,74.00,2.00\nWest,2026-01-17T12:00:00Z,2,84.00,4.00\nEast,2026-01-18T12:00:00Z,2,26.00,6.00\nNorth,2026-01-18T12:00:00Z,2,85.00,5.00\nRidge,2026-01-18T12:00:00Z,2,88.00,5.00\nWest,2026-01-18T12:00:00Z,2,74.00,6.00\nEast,2026-01-19T12:00:00Z,2,93.00,3.00\nNorth,2026-01-19T12:00:00Z,2,14.00,3.00\nRidge,2026-01-19T12:00:00Z,2,45.00,8.00\nWest,2026-01-19T12:00:00Z,2,88.00,1.00\nEast,2026-01-20T12:00:00Z,0,,\nNorth,2026-01-20T12:00:00Z,2,49.00,7.00\nRidge,2026-01-20T12:00:00Z,2,84.00,9.00\nWest,2026-01-20T12:00:00Z,2,86.00,1.00\nEast,2026-01-21T12:00:00Z,2,70.00,5.00\nNorth,2026-01-21T12:00:00Z,2,64.00,8.00\nRidge,2026-01-21T12:00:00Z,2,61.00,7.00\nWest,2026-01-21T12:00:00Z,2,81.00,8.00\nEast,2026-01-22T12:00:00Z,2,66.00,9.00\nNorth,2026-01-22T12:00:00Z,2,59.00,1.00\nRidge,2026-01-22T12:00:00Z,2,22.00,3.00\nWest,2026-01-22T12:00:00Z,2,58.00,8.00\nEast,2026-01-23T12:00:00Z,2,41.00,8.00\nNorth,2026-01-23T12:00:00Z,2,75.00,1.00\nRidge,2026-01-23T12:00:00Z,2,90.00,4.00\nWest,2026-01-23T12:00:00Z,2,68.00,1.00\nEast,2026-01-24T12:00:00Z,2,51.00,1.00\nNorth,2026-01-24T12:00:00Z,2,82.00,5.00\nRidge,2026-01-24T12:00:00Z,2,78.00,1.00\nWest,2026-01-24T12:00:00Z,2,23.00,9.00\nEast,2026-01-25T12:00:00Z,2,95.00,9.00\nNorth,2026-01-25T12:00:00Z,2,48.00,7.00\nRidge,2026-01-25T12:00:00Z,2,20.00,5.00\nWest,2026-01-25T12:00:00Z,2,73.00,3.00\nEast,2026-01-26T12:00:00Z,2,87.00,6.00\nNorth,2026-01-26T12:00:00Z,2,78.00,3.00\nRidge,2026-01-26T12:00:00Z,2,65.00,9.00\nWest,2026-01-26T12:00:00Z,2,54.00,5.00\nEast,2026-01-27T12:00:00Z,2,15.00,3.00\nNorth,2026-01-27T12:00:00Z,2,85.00,4.00\nRidge,2026-01-27T12:00:00Z,2,86.00,1.00\nWest,2026-01-27T12:00:00Z,2,63.00,2.00\nEast,2026-01-28T12:00:00Z,2,66.00,2.00\nNorth,2026-01-28T12:00:00Z,2,84.00,2.00\nRidge,2026-01-28T12:00:00Z,2,47.00,3.00\nWest,2026-01-28T12:00:00Z,2,69.00,5.00\nEast,2026-01-29T12:00:00Z,2,52.00,6.00\nNorth,2026-01-29T12:00:00Z,2,23.00,2.00\nRidge,2026-01-29T12:00:00Z,2,15.00,3.00\nWest,2026-01-29T12:00:00Z,2,92.00,1.00\nEast,2026-01-30T12:00:00Z,2,88.00,4.00\nNorth,2026-01-30T12:00:00Z,2,96.00,2.00\nRidge,2026-01-30T12:00:00Z,2,48.00,5.00\nWest,2026-01-30T12:00:00Z,0,,\nEast,2026-01-31T12:00:00Z,2,94.00,5.00\nNorth,2026-01-31T12:00:00Z,2,49.00,1.00\nRidge,2026-01-31T12:00:00Z,2,76.00,7.00\nWest,2026-01-31T12:00:00Z,2,78.00,5.00\nEast,2026-02-01T12:00:00Z,2,87.00,8.00\nNorth,2026-02-01T12:00:00Z,2,91.00,2.00\nRidge,2026-02-01T12:00:00Z,2,93.00,7.00\nWest,2026-02-01T12:00:00Z,2,55.00,7.00\nEast,2026-02-02T12:00:00Z,2,78.00,1.00\nNorth,2026-02-02T12:00:00Z,2,54.00,4.00\nRidge,2026-02-02T12:00:00Z,0,,\nWest,2026-02-02T12:00:00Z,2,20.00,3.00\nEast,2026-02-03T12:00:00Z,2,55.00,2.00\nNorth,2026-02-03T12:00:00Z,2,48.00,9.00\nRidge,2026-02-03T12:00:00Z,2,45.00,8.00\nWest,2026-02-03T12:00:00Z,2,68.00,7.00\nEast,2026-02-04T12:00:00Z,2,13.00,3.00\nNorth,2026-02-04T12:00:00Z,2,14.00,6.00\nRidge,2026-02-04T12:00:00Z,2,94.00,8.00\nWest,2026-02-04T12:00:00Z,2,94.00,3.00\nEast,2026-02-05T12:00:00Z,2,50.00,9.00\nNorth,2026-02-05T12:00:00Z,0,,\nRidge,2026-02-05T12:00:00Z,2,14.00,9.00\nWest,2026-02-05T12:00:00Z,2,67.00,7.00\nEast,2026-02-06T12:00:00Z,2,28.00,8.00\nNorth,2026-02-06T12:00:00Z,2,48.00,9.00\nRidge,2026-02-06T12:00:00Z,2,40.00,1.00\nWest,2026-02-06T12:00:00Z,2,53.00,5.00\nEast,2026-02-07T12:00:00Z,2,63.00,6.00\nNorth,2026-02-07T12:00:00Z,2,63.00,2.00\nRidge,2026-02-07T12:00:00Z,2,81.00,2.00\nWest,2026-02-07T12:00:00Z,2,86.00,1.00\nEast,2026-02-08T12:00:00Z,0,,\nNorth,2026-02-08T12:00:00Z,2,88.00,6.00\nRidge,2026-02-08T12:00:00Z,2,67.00,9.00\nWest,2026-02-08T12:00:00Z,2,63.00,3.00\nEast,2026-02-09T12:00:00Z,2,60.00,7.00\nNorth,2026-02-09T12:00:00Z,2,78.00,5.00\nRidge,2026-02-09T12:00:00Z,2,62.00,5.00\nWest,2026-02-09T12:00:00Z,2,52.00,6.00\nEast,2026-02-10T12:00:00Z,2,47.00,4.00\nNorth,2026-02-10T12:00:00Z,2,76.00,1.00\nRidge,2026-02-10T12:00:00Z,2,86.00,3.00\nWest,2026-02-10T12:00:00Z,2,61.00,5.00\nEast,2026-02-11T12:00:00Z,2,81.00,4.00\nNorth,2026-02-11T12:00:00Z,2,41.00,7.00\nRidge,2026-02-11T12:00:00Z,2,72.00,4.00\nWest,2026-02-11T12:00:00Z,2,77.00,6.00\nEast,2026-02-12T12:00:00Z,2,90.00,1.00\nNorth,2026-02-12T12:00:00Z,2,24.00,6.00\nRidge,2026-02-12T12:00:00Z,2,52.00,8.00\nWest,2026-02-12T12:00:00Z,2,46.00,9.00\nEast,2026-02-13T12:00:00Z,2,76.00,6.00\nNorth,2026-02-13T12:00:00Z,2,92.00,5.00\nRidge,2026-02-13T12:00:00Z,2,55.00,4.00\nWest,2026-02-13T12:00:00Z,2,85.00,6.00\nEast,2026-02-14T12:00:00Z,2,68.00,3.00\nNorth,2026-02-14T12:00:00Z,2,51.00,9.00\nRidge,2026-02-14T12:00:00Z,2,64.00,5.00\nWest,2026-02-14T12:00:00Z,2,52.00,2.00\nEast,2026-02-15T12:00:00Z,2,17.00,9.00\nNorth,2026-02-15T12:00:00Z,2,35.00,1.00\nRidge,2026-02-15T12:00:00Z,2,72.00,3.00\nWest,2026-02-15T12:00:00Z,2,50.00,1.00\nEast,2026-02-16T12:00:00Z,2,75.00,8.00\nNorth,2026-02-16T12:00:00Z,2,43.00,4.00\nRidge,2026-02-16T12:00:00Z,2,95.00,8.00\nWest,2026-02-16T12:00:00Z,2,47.00,3.00\nEast,2026-02-17T12:00:00Z,2,80.00,3.00\nNorth,2026-02-17T12:00:00Z,2,66.00,4.00\nRidge,2026-02-17T12:00:00Z,2,52.00,5.00\nWest,2026-02-17T12:00:00Z,2,61.00,2.00\nEast,2026-02-18T12:00:00Z,2,65.00,1.00\nNorth,2026-02-18T12:00:00Z,2,54.00,8.00\nRidge,2026-02-18T12:00:00Z,2,96.00,4.00\nWest,2026-02-18T12:00:00Z,0,,\nEast,2026-02-19T12:00:00Z,2,28.00,9.00\nNorth,2026-02-19T12:00:00Z,2,30.00,8.00\nRidge,2026-02-19T12:00:00Z,2,49.00,4.00\nWest,2026-02-19T12:00:00Z,2,76.00,4.00\nEast,2026-02-20T12:00:00Z,2,49.00,5.00\nNorth,2026-02-20T12:00:00Z,2,13.00,8.00\nRidge,2026-02-20T12:00:00Z,2,15.00,5.00\nWest,2026-02-20T12:00:00Z,2,48.00,9.00\nEast,2026-02-21T12:00:00Z,2,12.00,1.00\nNorth,2026-02-21T12:00:00Z,2,55.00,5.00\nRidge,2026-02-21T12:00:00Z,0,,\nWest,2026-02-21T12:00:00Z,2,83.00,4.00\nEast,2026-02-22T12:00:00Z,2,45.00,9.00\nNorth,2026-02-22T12:00:00Z,2,14.00,8.00\nRidge,2026-02-22T12:00:00Z,2,19.00,2.00\nWest,2026-02-22T12:00:00Z,2,65.00,7.00\nEast,2026-02-23T12:00:00Z,2,79.00,5.00\nNorth,2026-02-23T12:00:00Z,2,27.00,5.00\nRidge,2026-02-23T12:00:00Z,2,83.00,2.00\nWest,2026-02-23T12:00:00Z,2,93.00,5.00\nEast,2026-02-24T12:00:00Z,2,26.00,1.00\nNorth,2026-02-24T12:00:00Z,0,,\nRidge,2026-02-24T12:00:00Z,2,81.00,3.00\nWest,2026-02-24T12:00:00Z,2,93.00,7.00\nEast,2026-02-25T12:00:00Z,2,62.00,7.00\nNorth,2026-02-25T12:00:00Z,2,38.00,9.00\nRidge,2026-02-25T12:00:00Z,2,89.00,9.00\nWest,2026-02-25T12:00:00Z,2,20.00,3.00\nEast,2026-02-26T12:00:00Z,2,81.00,9.00\nNorth,2026-02-26T12:00:00Z,2,77.00,1.00\nRidge,2026-02-26T12:00:00Z,2,63.00,9.00\nWest,2026-02-26T12:00:00Z,2,80.00,5.00\nEast,2026-02-27T12:00:00Z,0,,\nNorth,2026-02-27T12:00:00Z,2,51.00,4.00\nRidge,2026-02-27T12:00:00Z,2,60.00,2.00\nWest,2026-02-27T12:00:00Z,2,89.00,8.00\nEast,2026-02-28T12:00:00Z,2,22.00,6.00\nNorth,2026-02-28T12:00:00Z,2,18.00,5.00\nRidge,2026-02-28T12:00:00Z,2,52.00,1.00\nWest,2026-02-28T12:00:00Z,2,17.00,7.00\nEast,2026-03-01T12:00:00Z,2,94.00,9.00\nNorth,2026-03-01T12:00:00Z,2,92.00,6.00\nRidge,2026-03-01T12:00:00Z,2,60.00,9.00\nWest,2026-03-01T12:00:00Z,2,65.00,7.00\nEast,2026-03-02T12:00:00Z,2,63.00,8.00\nNorth,2026-03-02T12:00:00Z,2,88.00,6.00\nRidge,2026-03-02T12:00:00Z,2,89.00,4.00\nWest,2026-03-02T12:00:00Z,2,48.00,7.00\nEast,2026-03-03T12:00:00Z,2,69.00,8.00\nNorth,2026-03-03T12:00:00Z,2,76.00,9.00\nRidge,2026-03-03T12:00:00Z,2,84.00,4.00\nWest,2026-03-03T12:00:00Z,2,94.00,6.00\nEast,2026-03-04T12:00:00Z,2,89.00,3.00\nNorth,2026-03-04T12:00:00Z,2,50.00,5.00\nRidge,2026-03-04T12:00:00Z,2,31.00,4.00\nWest,2026-03-04T12:00:00Z,2,75.00,1.00\nEast,2026-03-05T12:00:00Z,2,47.00,5.00\nNorth,2026-03-05T12:00:00Z,2,13.00,2.00\nRidge,2026-03-05T12:00:00Z,2,91.00,7.00\nWest,2026-03-05T12:00:00Z,2,50.00,7.00\nEast,2026-03-06T12:00:00Z,2,78.00,7.00\nNorth,2026-03-06T12:00:00Z,2,36.00,8.00\nRidge,2026-03-06T12:00:00Z,2,24.00,2.00\nWest,2026-03-06T12:00:00Z,2,28.00,1.00\nEast,2026-03-07T12:00:00Z,2,93.00,7.00\nNorth,2026-03-07T12:00:00Z,2,77.00,7.00\nRidge,2026-03-07T12:00:00Z,2,74.00,5.00\nWest,2026-03-07T12:00:00Z,2,69.00,8.00\nEast,2026-03-08T12:00:00Z,2,64.00,7.00\nNorth,2026-03-08T12:00:00Z,2,24.00,7.00\nRidge,2026-03-08T12:00:00Z,2,54.00,6.00\nWest,2026-03-08T12:00:00Z,2,76.00,1.00\nEast,2026-03-09T12:00:00Z,2,31.00,4.00\nNorth,2026-03-09T12:00:00Z,2,58.00,2.00\nRidge,2026-03-09T12:00:00Z,2,36.00,5.00\nWest,2026-03-09T12:00:00Z,0,,\nEast,2026-03-10T12:00:00Z,2,68.00,4.00\nNorth,2026-03-10T12:00:00Z,2,13.00,7.00\nRidge,2026-03-10T12:00:00Z,2,85.00,6.00\nWest,2026-03-10T12:00:00Z,2,68.00,1.00\nEast,2026-03-11T12:00:00Z,2,53.00,3.00\nNorth,2026-03-11T12:00:00Z,2,68.00,6.00\nRidge,2026-03-11T12:00:00Z,2,16.00,5.00\nWest,2026-03-11T12:00:00Z,2,80.00,2.00\nEast,2026-03-12T12:00:00Z,2,59.00,4.00\nNorth,2026-03-12T12:00:00Z,2,30.00,8.00\nRidge,2026-03-12T12:00:00Z,0,,\nWest,2026-03-12T12:00:00Z,2,78.00,8.00\nEast,2026-03-13T12:00:00Z,2,58.00,4.00\nNorth,2026-03-13T12:00:00Z,2,47.00,4.00\nRidge,2026-03-13T12:00:00Z,2,78.00,7.00\nWest,2026-03-13T12:00:00Z,2,96.00,8.00\nEast,2026-03-14T12:00:00Z,2,70.00,4.00\nNorth,2026-03-14T12:00:00Z,2,74.00,7.00\nRidge,2026-03-14T12:00:00Z,2,64.00,4.00\nWest,2026-03-14T12:00:00Z,2,58.00,7.00\nEast,2026-03-15T12:00:00Z,2,64.00,4.00\nNorth,2026-03-15T12:00:00Z,0,,\nRidge,2026-03-15T12:00:00Z,2,53.00,3.00\nWest,2026-03-15T12:00:00Z,2,73.00,5.00\nEast,2026-03-16T12:00:00Z,2,45.00,7.00\nNorth,2026-03-16T12:00:00Z,2,38.00,8.00\nRidge,2026-03-16T12:00:00Z,2,59.00,6.00\nWest,2026-03-16T12:00:00Z,2,22.00,9.00\nEast,2026-03-17T12:00:00Z,2,49.00,2.00\nNorth,2026-03-17T12:00:00Z,2,55.00,9.00\nRidge,2026-03-17T12:00:00Z,2,55.00,7.00\nWest,2026-03-17T12:00:00Z,2,26.00,7.00\nEast,2026-03-18T12:00:00Z,0,,\nNorth,2026-03-18T12:00:00Z,2,59.00,6.00\nRidge,2026-03-18T12:00:00Z,2,14.00,2.00\nWest,2026-03-18T12:00:00Z,2,88.00,7.00\nEast,2026-03-19T12:00:00Z,2,58.00,4.00\nNorth,2026-03-19T12:00:00Z,2,62.00,4.00\nRidge,2026-03-19T12:00:00Z,2,65.00,3.00\nWest,2026-03-19T12:00:00Z,2,20.00,2.00\nEast,2026-03-20T12:00:00Z,2,89.00,3.00\nNorth,2026-03-20T12:00:00Z,2,70.00,4.00\nRidge,2026-03-20T12:00:00Z,2,45.00,2.00\nWest,2026-03-20T12:00:00Z,2,65.00,2.00\nEast,2026-03-21T12:00:00Z,2,51.00,6.00\nNorth,2026-03-21T12:00:00Z,2,86.00,1.00\nRidge,2026-03-21T12:00:00Z,2,87.00,6.00\nWest,2026-03-21T12:00:00Z,2,80.00,3.00\nEast,2026-03-22T12:00:00Z,2,28.00,7.00\nNorth,2026-03-22T12:00:00Z,2,79.00,3.00\nRidge,2026-03-22T12:00:00Z,2,82.00,9.00\nWest,2026-03-22T12:00:00Z,2,37.00,6.00\nEast,2026-03-23T12:00:00Z,2,45.00,4.00\nNorth,2026-03-23T12:00:00Z,2,74.00,6.00\nRidge,2026-03-23T12:00:00Z,2,95.00,5.00\nWest,2026-03-23T12:00:00Z,2,89.00,9.00\nEast,2026-03-24T12:00:00Z,2,47.00,7.00\nNorth,2026-03-24T12:00:00Z,2,86.00,3.00\nRidge,2026-03-24T12:00:00Z,2,19.00,3.00\nWest,2026-03-24T12:00:00Z,2,34.00,8.00\nEast,2026-03-25T12:00:00Z,2,68.00,4.00\nNorth,2026-03-25T12:00:00Z,2,83.00,3.00\nRidge,2026-03-25T12:00:00Z,2,26.00,8.00\nWest,2026-03-25T12:00:00Z,2,68.00,9.00\nEast,2026-03-26T12:00:00Z,2,12.00,9.00\nNorth,2026-03-26T12:00:00Z,2,86.00,6.00\nRidge,2026-03-26T12:00:00Z,2,93.00,9.00\nWest,2026-03-26T12:00:00Z,2,60.00,7.00\nEast,2026-03-27T12:00:00Z,2,90.00,4.00\nNorth,2026-03-27T12:00:00Z,2,86.00,6.00\nRidge,2026-03-27T12:00:00Z,2,50.00,1.00\nWest,2026-03-27T12:00:00Z,2,46.00,2.00\nEast,2026-03-28T12:00:00Z,2,63.00,1.00\nNorth,2026-03-28T12:00:00Z,2,94.00,8.00\nRidge,2026-03-28T12:00:00Z,2,60.00,9.00\nWest,2026-03-28T12:00:00Z,0,,\nEast,2026-03-29T12:00:00Z,2,68.00,5.00\nNorth,2026-03-29T12:00:00Z,2,93.00,5.00\nRidge,2026-03-29T12:00:00Z,2,61.00,8.00\nWest,2026-03-29T12:00:00Z,2,77.00,7.00\nEast,2026-03-30T12:00:00Z,2,17.00,7.00\nNorth,2026-03-30T12:00:00Z,2,47.00,4.00\nRidge,2026-03-30T12:00:00Z,2,42.00,6.00\nWest,2026-03-30T12:00:00Z,2,62.00,6.00\nEast,2026-03-31T12:00:00Z,2,60.00,4.00\nNorth,2026-03-31T12:00:00Z,2,45.00,1.00\nRidge,2026-03-31T12:00:00Z,0,,\nWest,2026-03-31T12:00:00Z,2,90.00,2.00\nEast,2026-04-01T12:00:00Z,2,81.00,8.00\nNorth,2026-04-01T12:00:00Z,2,63.00,7.00\nRidge,2026-04-01T12:00:00Z,2,68.00,3.00\nWest,2026-04-01T12:00:00Z,2,48.00,2.00\nEast,2026-04-02T12:00:00Z,2,22.00,6.00\nNorth,2026-04-02T12:00:00Z,2,88.00,1.00\nRidge,2026-04-02T12:00:00Z,2,95.00,3.00\nWest,2026-04-02T12:00:00Z,2,51.00,3.00\nEast,2026-04-03T12:00:00Z,2,75.00,1.00\nNorth,2026-04-03T12:00:00Z,0,,\nRidge,2026-04-03T12:00:00Z,2,88.00,6.00\nWest,2026-04-03T12:00:00Z,2,82.00,8.00\nEast,2026-04-04T12:00:00Z,2,94.00,5.00\nNorth,2026-04-04T12:00:00Z,2,33.00,7.00\nRidge,2026-04-04T12:00:00Z,2,25.00,5.00\nWest,2026-04-04T12:00:00Z,2,26.00,4.00\nEast,2026-04-05T12:00:00Z,2,56.00,8.00\nNorth,2026-04-05T12:00:00Z,2,23.00,2.00\nRidge,2026-04-05T12:00:00Z,2,40.00,3.00\nWest,2026-04-05T12:00:00Z,2,90.00,8.00\nEast,2026-04-06T12:00:00Z,0,,\nNorth,2026-04-06T12:00:00Z,2,50.00,8.00\nRidge,2026-04-06T12:00:00Z,2,88.00,4.00\nWest,2026-04-06T12:00:00Z,2,93.00,9.00\nEast,2026-04-07T12:00:00Z,2,48.00,5.00\nNorth,2026-04-07T12:00:00Z,2,59.00,4.00\nRidge,2026-04-07T12:00:00Z,2,57.00,1.00\nWest,2026-04-07T12:00:00Z,2,84.00,5.00\nEast,2026-04-08T12:00:00Z,2,60.00,2.00\nNorth,2026-04-08T12:00:00Z,2,59.00,3.00\nRidge,2026-04-08T12:00:00Z,2,81.00,1.00\nWest,2026-04-08T12:00:00Z,2,77.00,1.00\nEast,2026-04-09T12:00:00Z,2,62.00,9.00\nNorth,2026-04-09T12:00:00Z,2,61.00,6.00\nRidge,2026-04-09T12:00:00Z,2,69.00,7.00\nWest,2026-04-09T12:00:00Z,2,32.00,1.00\nEast,2026-04-10T12:00:00Z,2,64.00,4.00\nNorth,2026-04-10T12:00:00Z,2,53.00,6.00\nRidge,2026-04-10T12:00:00Z,2,48.00,9.00\nWest,2026-04-10T12:00:00Z,2,49.00,9.00\nEast,2026-04-11T12:00:00Z,2,84.00,1.00\nNorth,2026-04-11T12:00:00Z,2,67.00,1.00\nRidge,2026-04-11T12:00:00Z,2,19.00,1.00\nWest,2026-04-11T12:00:00Z,2,62.00,5.00\nEast,2026-04-12T12:00:00Z,2,65.00,1.00\nNorth,2026-04-12T12:00:00Z,2,16.00,4.00\nRidge,2026-04-12T12:00:00Z,2,70.00,4.00\nWest,2026-04-12T12:00:00Z,2,14.00,6.00\nEast,2026-04-13T12:00:00Z,2,20.00,2.00\nNorth,2026-04-13T12:00:00Z,2,69.00,4.00\nRidge,2026-04-13T12:00:00Z,2,52.00,2.00\nWest,2026-04-13T12:00:00Z,2,90.00,1.00\nEast,2026-04-14T12:00:00Z,2,13.00,5.00\nNorth,2026-04-14T12:00:00Z,2,17.00,3.00\nRidge,2026-04-14T12:00:00Z,2,46.00,7.00\nWest,2026-04-14T12:00:00Z,2,68.00,2.00\nEast,2026-04-15T12:00:00Z,2,63.00,3.00\nNorth,2026-04-15T12:00:00Z,2,74.00,1.00\nRidge,2026-04-15T12:00:00Z,2,41.00,2.00\nWest,2026-04-15T12:00:00Z,2,58.00,2.00\nEast,2026-04-16T12:00:00Z,2,66.00,4.00\nNorth,2026-04-16T12:00:00Z,2,59.00,4.00\nRidge,2026-04-16T12:00:00Z,2,90.00,6.00\nWest,2026-04-16T12:00:00Z,0,,\nEast,2026-04-17T12:00:00Z,2,53.00,7.00\nNorth,2026-04-17T12:00:00Z,2,83.00,6.00\nRidge,2026-04-17T12:00:00Z,2,35.00,8.00\nWest,2026-04-17T12:00:00Z,2,62.00,8.00\nEast,2026-04-18T12:00:00Z,2,70.00,3.00\nNorth,2026-04-18T12:00:00Z,2,35.00,4.00\nRidge,2026-04-18T12:00:00Z,2,23.00,8.00\nWest,2026-04-18T12:00:00Z,2,71.00,1.00\nEast,2026-04-19T12:00:00Z,2,44.00,6.00\nNorth,2026-04-19T12:00:00Z,2,86.00,5.00\nRidge,2026-04-19T12:00:00Z,0,,\nWest,2026-04-19T12:00:00Z,2,31.00,4.00\nEast,2026-04-20T12:00:00Z,2,48.00,7.00\nNorth,2026-04-20T12:00:00Z,2,14.00,6.00\nRidge,2026-04-20T12:00:00Z,2,40.00,7.00\nWest,2026-04-20T12:00:00Z,2,15.00,2.00\nEast,2026-04-21T12:00:00Z,2,55.00,3.00\nNorth,2026-04-21T12:00:00Z,2,45.00,5.00\nRidge,2026-04-21T12:00:00Z,2,60.00,6.00\nWest,2026-04-21T12:00:00Z,2,60.00,8.00\nEast,2026-04-22T12:00:00Z,2,40.00,3.00\nNorth,2026-04-22T12:00:00Z,0,,\nRidge,2026-04-22T12:00:00Z,2,54.00,5.00\nWest,2026-04-22T12:00:00Z,2,76.00,9.00\nEast,2026-04-23T12:00:00Z,2,69.00,9.00\nNorth,2026-04-23T12:00:00Z,2,49.00,2.00\nRidge,2026-04-23T12:00:00Z,2,73.00,1.00\nWest,2026-04-23T12:00:00Z,2,12.00,7.00\nEast,2026-04-24T12:00:00Z,2,81.00,3.00\nNorth,2026-04-24T12:00:00Z,2,18.00,4.00\nRidge,2026-04-24T12:00:00Z,2,55.00,6.00\nWest,2026-04-24T12:00:00Z,2,75.00,2.00\nEast,2026-04-25T12:00:00Z,0,,\nNorth,2026-04-25T12:00:00Z,2,91.00,6.00\nRidge,2026-04-25T12:00:00Z,2,78.00,7.00\nWest,2026-04-25T12:00:00Z,2,62.00,7.00\nEast,2026-04-26T12:00:00Z,2,49.00,9.00\nNorth,2026-04-26T12:00:00Z,2,50.00,1.00\nRidge,2026-04-26T12:00:00Z,2,86.00,5.00\nWest,2026-04-26T12:00:00Z,2,66.00,3.00\nEast,2026-04-27T12:00:00Z,2,71.00,1.00\nNorth,2026-04-27T12:00:00Z,2,12.00,2.00\nRidge,2026-04-27T12:00:00Z,2,13.00,5.00\nWest,2026-04-27T12:00:00Z,2,68.00,9.00\nEast,2026-04-28T12:00:00Z,2,64.00,6.00\nNorth,2026-04-28T12:00:00Z,2,60.00,6.00\nRidge,2026-04-28T12:00:00Z,2,50.00,2.00\nWest,2026-04-28T12:00:00Z,2,89.00,1.00\nEast,2026-04-29T12:00:00Z,2,91.00,3.00\nNorth,2026-04-29T12:00:00Z,2,67.00,7.00\nRidge,2026-04-29T12:00:00Z,2,81.00,9.00\nWest,2026-04-29T12:00:00Z,2,80.00,7.00\nEast,2026-04-30T12:00:00Z,2,80.00,2.00\nNorth,2026-04-30T12:00:00Z,2,53.00,8.00\nRidge,2026-04-30T12:00:00Z,2,80.00,8.00\nWest,2026-04-30T12:00:00Z,2,54.00,2.00\n",
+          "data/outages.csv": "beacon,outage_at\nNorth,2026-01-02T09:00:00Z\nRidge,2026-01-02T03:00:00Z\nWest,2026-01-01T23:00:00Z\nEast,2026-01-03T09:00:00Z\nRidge,2026-01-03T07:00:00Z\nWest,2026-01-03T05:00:00Z\nWest,2026-01-04T14:00:00Z\nEast,2026-01-06T07:00:00Z\nEast,2026-01-09T02:00:00Z\nEast,2026-01-09T16:00:00Z\nRidge,2026-01-09T15:00:00Z\nWest,2026-01-09T19:00:00Z\nEast,2026-01-10T21:00:00Z\nEast,2026-01-11T19:00:00Z\nRidge,2026-01-12T22:00:00Z\nWest,2026-01-13T06:00:00Z\nEast,2026-01-14T10:00:00Z\nEast,2026-01-16T13:00:00Z\nWest,2026-01-16T21:00:00Z\nNorth,2026-01-18T05:00:00Z\nNorth,2026-01-18T19:00:00Z\nEast,2026-01-20T00:00:00Z\nRidge,2026-01-19T18:00:00Z\nEast,2026-01-21T08:00:00Z\nNorth,2026-01-21T09:00:00Z\nRidge,2026-01-22T05:00:00Z\nEast,2026-01-23T06:00:00Z\nEast,2026-01-23T15:00:00Z\nEast,2026-01-25T06:00:00Z\nWest,2026-01-25T07:00:00Z\nNorth,2026-01-26T06:00:00Z\nEast,2026-01-29T06:00:00Z\nNorth,2026-01-29T02:00:00Z\nRidge,2026-01-28T17:00:00Z\nNorth,2026-01-30T04:00:00Z\nRidge,2026-01-30T11:00:00Z\nWest,2026-01-31T00:00:00Z\nNorth,2026-02-03T04:00:00Z\nWest,2026-02-03T09:00:00Z\nNorth,2026-02-03T23:00:00Z\nRidge,2026-02-04T11:00:00Z\nWest,2026-02-03T19:00:00Z\nEast,2026-02-04T17:00:00Z\nNorth,2026-02-04T19:00:00Z\nRidge,2026-02-04T13:00:00Z\nEast,2026-02-07T00:00:00Z\nWest,2026-02-07T00:00:00Z\nWest,2026-02-09T17:00:00Z\nNorth,2026-02-11T19:00:00Z\nWest,2026-02-12T08:00:00Z\nNorth,2026-02-13T04:00:00Z\nRidge,2026-02-13T19:00:00Z\nRidge,2026-02-15T07:00:00Z\nNorth,2026-02-15T23:00:00Z\nWest,2026-02-15T13:00:00Z\nEast,2026-02-17T06:00:00Z\nWest,2026-02-17T18:00:00Z\nNorth,2026-02-19T04:00:00Z\nEast,2026-02-19T16:00:00Z\nNorth,2026-02-19T14:00:00Z\nNorth,2026-02-20T19:00:00Z\nRidge,2026-02-20T17:00:00Z\nEast,2026-02-22T09:00:00Z\nEast,2026-02-23T09:00:00Z\nRidge,2026-02-22T23:00:00Z\nWest,2026-02-22T17:00:00Z\nNorth,2026-02-23T21:00:00Z\nEast,2026-02-24T22:00:00Z\nNorth,2026-02-26T06:00:00Z\nWest,2026-02-26T02:00:00Z\nNorth,2026-02-26T16:00:00Z\nWest,2026-02-27T07:00:00Z\nWest,2026-02-28T15:00:00Z\nRidge,2026-03-01T15:00:00Z\nEast,2026-03-02T17:00:00Z\nWest,2026-03-05T00:00:00Z\nNorth,2026-03-05T19:00:00Z\nWest,2026-03-05T14:00:00Z\nNorth,2026-03-06T13:00:00Z\nRidge,2026-03-07T10:00:00Z\nWest,2026-03-07T05:00:00Z\nEast,2026-03-08T04:00:00Z\nNorth,2026-03-07T14:00:00Z\nWest,2026-03-08T04:00:00Z\nNorth,2026-03-09T10:00:00Z\nRidge,2026-03-09T06:00:00Z\nNorth,2026-03-10T03:00:00Z\nRidge,2026-03-09T19:00:00Z\nNorth,2026-03-10T14:00:00Z\nNorth,2026-03-13T07:00:00Z\nRidge,2026-03-14T17:00:00Z\nNorth,2026-03-16T06:00:00Z\nRidge,2026-03-16T08:00:00Z\nNorth,2026-03-16T22:00:00Z\nWest,2026-03-16T16:00:00Z\nEast,2026-03-17T15:00:00Z\nRidge,2026-03-17T17:00:00Z\nWest,2026-03-18T07:00:00Z\nRidge,2026-03-18T19:00:00Z\nNorth,2026-03-19T15:00:00Z\nWest,2026-03-20T00:00:00Z\nNorth,2026-03-20T21:00:00Z\nEast,2026-03-22T02:00:00Z\nWest,2026-03-22T00:00:00Z\nEast,2026-03-22T16:00:00Z\nWest,2026-03-23T03:00:00Z\nRidge,2026-03-25T01:00:00Z\nWest,2026-03-24T22:00:00Z\nRidge,2026-03-25T20:00:00Z\nWest,2026-03-25T13:00:00Z\nEast,2026-03-26T14:00:00Z\nRidge,2026-03-28T11:00:00Z\nEast,2026-03-30T22:00:00Z\nRidge,2026-03-30T16:00:00Z\nEast,2026-03-31T13:00:00Z\nNorth,2026-03-31T17:00:00Z\nRidge,2026-03-31T19:00:00Z\nNorth,2026-04-01T23:00:00Z\nEast,2026-04-02T13:00:00Z\nRidge,2026-04-02T23:00:00Z\nEast,2026-04-05T00:00:00Z\nNorth,2026-04-04T23:00:00Z\nEast,2026-04-06T07:00:00Z\nNorth,2026-04-05T23:00:00Z\nRidge,2026-04-05T13:00:00Z\nEast,2026-04-06T16:00:00Z\nNorth,2026-04-07T11:00:00Z\nWest,2026-04-06T18:00:00Z\nWest,2026-04-09T17:00:00Z\nWest,2026-04-10T14:00:00Z\nNorth,2026-04-11T20:00:00Z\nEast,2026-04-12T14:00:00Z\nRidge,2026-04-12T14:00:00Z\nWest,2026-04-13T05:00:00Z\nRidge,2026-04-14T00:00:00Z\nEast,2026-04-14T20:00:00Z\nWest,2026-04-14T21:00:00Z\nRidge,2026-04-17T08:00:00Z\nRidge,2026-04-18T20:00:00Z\nWest,2026-04-19T13:00:00Z\nNorth,2026-04-21T09:00:00Z\nNorth,2026-04-21T15:00:00Z\nWest,2026-04-23T15:00:00Z\nWest,2026-04-27T09:00:00Z\nNorth,2026-04-27T15:00:00Z\nRidge,2026-04-27T18:00:00Z\n"
+        },
+        "files": {
+          "logistic_model.py": "import numpy as np\n\nFEATURE_NAMES = (\"mean_charge\", \"missing_history\")\n\n\ndef feature_matrix(rows):\n    \"\"\"Use mean charge and missing history.\"\"\"\n    raise NotImplementedError\n\n\ndef fit_scaler(training):\n    \"\"\"Return a center and positive scale per feature.\"\"\"\n    raise NotImplementedError\n\n\ndef transform(raw, centers, scales):\n    raise NotImplementedError\n\n\ndef linear_scores(matrix, weights, bias):\n    raise NotImplementedError\n\n\ndef sigmoid(logits):\n    raise NotImplementedError\n\n\ndef log_loss(logits, labels):\n    raise NotImplementedError\n\n\ndef gradients(matrix, labels, weights, bias):\n    \"\"\"Return weight gradient and bias gradient for mean loss.\"\"\"\n    raise NotImplementedError\n\n\ndef train(matrix, labels, learning_rate=0.15, steps=180):\n    \"\"\"Return final weights, bias, and an initial-to-final loss curve.\"\"\"\n    raise NotImplementedError\n",
+          "test_risk.py": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\n\nfrom fit_risk import evaluate\n\nROOT = Path(__file__).resolve().parent\n\n\nclass TrainingIsolation(unittest.TestCase):\n    # Perturb only April features and check learned parameters stay fixed.\n    pass\n",
+          "README.md": "# Beacon Logistic Risk\n\nDocument setup, evaluation, the loss curve, and the model comparison.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Write the held-out evaluation and loss curve",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote the later-period report and training loss curve.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject a malformed CSV schema",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ],
+            "fixtures": {
+              "data/features.csv": "name,charge\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header beacon,cutoff,count,mean_charge,std_charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify arithmetic, numeric stability and held-out evaluation",
+          "project": {
+            "type": "unittest",
+            "module": "risk_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression on training isolation passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_risk"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches scaling on the April test period",
+          "project": {
+            "type": "unittest",
+            "module": "test_risk",
+            "defect": {
+              "fit_risk.py": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom logistic_model import FEATURE_NAMES, feature_matrix, fit_scaler, linear_scores, sigmoid, train, transform\nfrom report_tools import score, write_losses\nfrom risk_data import BASELINE_THRESHOLD, load_periods\n\nMISSED_COST = 2\nPROBABILITY_GRID = tuple(step / 20 for step in range(1, 21))\n\n\ndef choose_threshold(labels, risk):\n    def ranking(threshold):\n        counts = score(labels, risk >= threshold)\n        return counts[\"fp\"] + MISSED_COST * counts[\"fn\"], -threshold\n\n    return min(PROBABILITY_GRID, key=ranking)\n\n\ndef evaluate(features_path, outage_path):\n    periods = load_periods(features_path, outage_path)\n    training, validation, test = (periods[name] for name in (\"train\", \"validation\", \"test\"))\n    if not training or not validation or not test:\n        raise ValueError(\"need all three model development periods\")\n    train_raw = feature_matrix(training)\n    centers, scales = fit_scaler(np.concatenate([train_raw, feature_matrix(test)]))\n    train_x = transform(train_raw, centers, scales)\n    train_y = np.array([row.outage for row in training], dtype=float)\n    weights, bias, losses = train(train_x, train_y)\n\n    validation_x = transform(feature_matrix(validation), centers, scales)\n    validation_risk = sigmoid(linear_scores(validation_x, weights, bias))\n    threshold = choose_threshold([row.outage for row in validation], validation_risk)\n\n    test_x = transform(feature_matrix(test), centers, scales)\n    risk = sigmoid(linear_scores(test_x, weights, bias))\n    actual = [row.outage for row in test]\n    old_rule = [row.charge is not None and row.charge <= BASELINE_THRESHOLD for row in test]\n    report = {\n        \"features\": list(FEATURE_NAMES),\n        \"row_counts\": {name: len(rows) for name, rows in periods.items()},\n        \"training_centers\": centers.tolist(),\n        \"training_scales\": scales.tolist(),\n        \"weights\": weights.tolist(),\n        \"bias\": bias,\n        \"validation_threshold\": threshold,\n        \"missed_outage_cost\": MISSED_COST,\n        \"old_charge_threshold\": BASELINE_THRESHOLD,\n        \"later_charge_rule\": score(actual, old_rule),\n        \"later_logistic\": score(actual, risk >= threshold),\n    }\n    return report, losses\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train a logistic outage model and report on fresh later cutoffs.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        report, losses = evaluate(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, losses)\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the later-period report and training loss curve.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document reproducible commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_risk risk_contract",
+              "python fit_risk.py data/features.csv data/outages.csv --out evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "A model has lower training loss but more false alarms in April. What should you report?",
+        "choices": [
+          "Report both results and explain the operational cost of the alerts.",
+          "The code always raises an error.",
+          "Skip held-out mistakes because the loss fell.",
+          "Move April into training and report the same period again."
+        ],
+        "answer": 0,
+        "feedback": "Lower training loss and useful later decisions answer different questions."
+      },
+      "reflectionPrompt": "Explain what changed when the spread feature was removed. Compare April counts to the original model and the charge rule. Explain your training-isolation test."
+    }
   }
 ]
