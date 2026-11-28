@@ -22,7 +22,7 @@ Write original scenarios and exercises. Keep fantasy framing short and tie it to
 
 ## Working rules
 
-Reuse existing chapter gates, editor, runner, and progress contracts. Append new regions after their prerequisites. Version changed assessment or task contracts and retain prior feedback and passes where the skills still count. Keep Python and optional packages lazy. Use synthetic or public data for examples. Keep credentials and browser learner state out of commits, build artifacts, and deployments.
+Reuse existing chapter gates, editor, runner, and progress contracts. Append new regions after their prerequisites. Version changed assessment or task contracts and retain prior feedback and passes where the skills still count. Keep mission prerequisites and next-chapter handoffs current in docs/curriculum-audit.md. Keep Python and optional packages lazy. Use synthetic or public data for examples. Keep credentials and browser learner state out of commits, build artifacts, and deployments.
 
 Run `npm test` and `npm run build` before shipping. Validate a new project both in the browser and from a clean download using its README. Test empty, malformed, and boundary inputs and at least one deliberately broken implementation. Verify prerequisite gating and backward compatibility when touching state. Use the existing owner-only Sites project for approved preview updates. Preserve its audience.
 
@@ -30,5 +30,5 @@ Run `npm test` and `npm run build` before shipping. Validate a new project both 
 
 - Foundations through The Instrument Workshop establish Python fluency, CLI workflows, modules, regression tests, typed records, CSV processing, and reproducible environments. The Surveyor’s Trail revisits the validation and running state of 04.b Skyport Courier in a fresh problem.
 - The backend portfolio path culminates in The Watchtower. It adds transactional schema upgrades, a Docker deployment with persistent state, health probes, request logs, a Git/CI workflow, and a smoke test over HTTP.
-- The Survey Archive produces reproducible point-in-time features from synthetic telemetry. Subsequent modeling work should define prediction outcomes separately, split by time, and verify that training and evaluation respect those boundaries. Later chapters add hands-on training, model serving, and monitoring.
+- The Survey Archive produces reproducible point-in-time features from synthetic telemetry. Subsequent modeling work should define prediction outcomes separately, split by time, and verify that training and evaluation respect those boundaries. The Forecast Spire turns those rules into the first fitted baseline and held-out evaluation. Later chapters add multifeature modeling, neural training, model serving, and monitoring.
 - Evaluate readiness through observable work. A learner can start from a specification, finish an artifact, show pass and failure evidence, explain design decisions, and adapt it when requirements change.

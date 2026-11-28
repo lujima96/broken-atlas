@@ -145,7 +145,7 @@
     "kind": "quest",
     "concept": "An `if` statement runs its indented block only when its condition is true. Combine conditions with `and`. A `return` ends that call immediately, so rule order matters when two conditions can be true together.",
     "example": {
-      "code": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"",
+      "code": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"\n\nprint(road_status(True, True))",
       "note": "The road has two possible outcomes. The guard returns early only when both conditions hold."
     },
     "prediction": {
@@ -295,7 +295,7 @@
     "kind": "quest",
     "concept": "A list stores values in order. A `for` loop assigns each value to a loop variable in turn. An accumulator is a variable initialized before the loop and updated as the loop runs.",
     "example": {
-      "code": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount",
+      "code": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)",
       "note": "`total += amount` means `total = total + amount`. Here it takes the values 0, 2, 6, and 7."
     },
     "prediction": {
@@ -446,8 +446,8 @@
     "kind": "quest",
     "concept": "Keep a running total between iterations. Skipping a rejected item with `continue` leaves that state intact. An accepted item changes what can fit later. Use `loaded.append(weight)` to place a new weight at the end of a list. `continue` moves to the next item, while `break` ends the loop.",
     "example": {
-      "code": "total = 0\nfor value in [2, -1, 3]:\n    if value <= 0:\n        continue\n    total += value",
-      "note": "The invalid entry leaves the total at 2. The next valid entry brings it to 5."
+      "code": "remaining = 6\nloaded = []\nfor weight in [4, 3, 2]:\n    if weight > remaining:\n        continue\n    loaded.append(weight)\n    remaining -= weight\n    print(\"loaded\", weight, \"remaining\", remaining)\nprint(loaded)\n",
+      "note": "A rejected parcel leaves space unchanged, so the last parcel can still fit."
     },
     "prediction": {
       "prompt": "With capacity 6, which parcels from [4, 3, 2] make it aboard?",
@@ -638,7 +638,7 @@
     "kind": "quest",
     "concept": "A function names a reusable calculation. Parameters belong to a single call. Capture or directly use a returned value when another function needs it. Decompose a problem where separating a rule gives it a clear name and a single source.",
     "example": {
-      "code": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count",
+      "code": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count\n\nprint(count_warm([11, 12, 13]))",
       "note": "The helper returns a boolean on each call. The outer function owns the count."
     },
     "prediction": {
@@ -2464,8 +2464,8 @@
     },
     "concept": "Validate the shape and contents of an incoming record",
     "example": {
-      "code": "print(len(\"North,2\".split(\",\")))",
-      "note": "Splitting the record shows its two fields."
+      "code": "lines = [\"South,3\", \"\", \"North,unknown\"]\nfor line in lines:\n    if not line.strip():\n        continue\n    name, value = line.split(\",\")\n    try:\n        print(name, int(value))\n    except ValueError:\n        print(name, \"invalid\")",
+      "note": "The blank line takes the skip branch before any conversion."
     },
     "prediction": {
       "prompt": "In the worked example, which input line is skipped without printing anything?",
@@ -2609,8 +2609,8 @@
     },
     "concept": "Produce predictable output from a dictionary",
     "example": {
-      "code": "print(sorted({\"West\": 3, \"East\": 0}))",
-      "note": "Sorting the dictionary orders its keys without changing stored charges."
+      "code": "def report_line(name, charge):\n    return f\"{name}: {charge}\"\n\nlatest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(report_line(name, latest[name]))",
+      "note": "Iterating over sorted names makes the order predictable."
     },
     "prediction": {
       "prompt": "Which line does the worked example print first?",
@@ -3283,8 +3283,8 @@
     ],
     "concept": "Use bound parameters and stable SQL ordering",
     "example": {
-      "code": "print(\"Reading received\")",
-      "note": "A service has a defined result for every supported request."
+      "code": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as db, db:\n    db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n    db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\",\n                   [(\"East\", 5), (\"West\", 7), (\"East\", 2)])\n    for row in db.execute(\"SELECT charge FROM readings WHERE beacon = ? ORDER BY id\", (\"East\",)):\n        print(row[0])",
+      "note": "The bound parameter selects East. ORDER BY id preserves insertion order."
     },
     "prediction": {
       "prompt": "In the worked query, which record appears first for East?",
@@ -3563,8 +3563,8 @@
     ],
     "concept": "Handle resource paths, methods, and response statuses",
     "example": {
-      "code": "print(\"Reading received\")",
-      "note": "A service has a defined result for every supported request."
+      "code": "def status(method, path):\n    if path not in (\"/readings\", \"/summary\"):\n        return 404\n    if method == \"GET\":\n        return 200\n    if method == \"POST\" and path == \"/readings\":\n        return 201\n    return 405\n\nfor method, path in [(\"GET\", \"/readings\"), (\"POST\", \"/summary\"), (\"GET\", \"/unknown\")]:\n    print(method, path, status(method, path))",
+      "note": "The path is checked before the method. A known path can still disallow a method."
     },
     "prediction": {
       "prompt": "Which request in the example uses a known path and an unsupported method?",
@@ -9286,6 +9286,959 @@
           "expected": "documented"
         }
       ]
+    }
+  },
+  {
+    "id": "label-outage",
+    "chapter_id": "forecast-spire",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Label the next 24 hours",
+    "competency": "Match future outcomes to one entity strictly inside a label horizon.",
+    "story": "The tower compares earlier decisions with its separate outage log.",
+    "effect": "A label identifies a later outage for the same beacon.",
+    "location": "The Forecast Spire",
+    "task": {
+      "filename": "main.py",
+      "entry": "has_outage",
+      "starter": "def has_outage(beacon, cutoff_hour, outages):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return whether the beacon had an outage in the next 24 hours.",
+      "rules": [
+        "Use absolute hour numbers relative to the same origin. Outages are [beacon, hour] entries.",
+        "Only a matching beacon and cutoff_hour <= hour < cutoff_hour + 24 count. Return a Boolean."
+      ],
+      "cases": [
+        {
+          "name": "Lower boundary",
+          "args": [
+            "East",
+            100,
+            [
+              [
+                "East",
+                99
+              ],
+              [
+                "East",
+                100
+              ]
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "name": "Far endpoint excluded",
+          "args": [
+            "East",
+            100,
+            [
+              [
+                "East",
+                124
+              ],
+              [
+                "West",
+                111
+              ]
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "name": "Near the end",
+          "args": [
+            "East",
+            100,
+            [
+              [
+                "East",
+                123
+              ]
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "name": "Empty log",
+          "args": [
+            "East",
+            100,
+            []
+          ],
+          "expected": false
+        }
+      ],
+      "explanation": {
+        "prompt": "Can a later outage be used as a training label?",
+        "choices": [
+          "Yes, when it is kept separate from features and its horizon is observed.",
+          "The code always raises an error.",
+          "No, only historical features can ever be used.",
+          "Yes, it should also be a model input."
+        ],
+        "answer": 0,
+        "feedback": "Historical examples use known later outcomes as targets. At prediction time the model sees earlier information."
+      }
+    },
+    "hints": [
+      "Which three conditions must hold simultaneously?",
+      "Check beacon identity and both ends of the interval.",
+      "Use any() to return true if at least one event matches."
+    ]
+  },
+  {
+    "id": "split-outage-history",
+    "chapter_id": "forecast-spire",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Split a timeline safely",
+    "competency": "Keep later outcomes out of earlier partitions.",
+    "story": "The crew needs a fair rehearsal of the next month’s alerts.",
+    "effect": "The rehearsal is divided by time and outcome coverage.",
+    "location": "The Forecast Spire",
+    "task": {
+      "filename": "main.py",
+      "entry": "chronological_splits",
+      "starter": "def chronological_splits(cutoffs, validation_start, test_start, observed_through):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Assign each ordered cutoff hour to a period using a 24-hour outcome horizon.",
+      "rules": [
+        "Return keys train, validation, test, gap, and incomplete, each holding cutoff hours in source order.",
+        "The label ends at cutoff + 24. If the end is after observed_through, mark incomplete.",
+        "Otherwise use train before validation_start, validation before test_start, and test from test_start onward.",
+        "For train and validation, mark gap if the label end is strictly after the next period starts. An end equal to the boundary is allowed."
+      ],
+      "cases": [
+        {
+          "name": "Both gaps and incomplete outcome",
+          "args": [
+            [
+              0,
+              16,
+              17,
+              40,
+              56,
+              57,
+              80,
+              96,
+              97
+            ],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [
+              0,
+              16
+            ],
+            "validation": [
+              40,
+              56
+            ],
+            "test": [
+              80,
+              96
+            ],
+            "gap": [
+              17,
+              57
+            ],
+            "incomplete": [
+              97
+            ]
+          }
+        },
+        {
+          "name": "Keep all rows with timestamp ties",
+          "args": [
+            [
+              41,
+              41,
+              89
+            ],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [],
+            "validation": [
+              41,
+              41
+            ],
+            "test": [
+              89
+            ],
+            "gap": [],
+            "incomplete": []
+          }
+        },
+        {
+          "name": "Nothing observed",
+          "args": [
+            [],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [],
+            "validation": [],
+            "test": [],
+            "gap": [],
+            "incomplete": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why discard a training row whose label ends after validation begins?",
+        "choices": [
+          "Its cutoff is already a test feature.",
+          "Its charge would always be missing.",
+          "Its training label would use outcomes from the validation period.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "The split must consider where the label ends as well as where the feature is evaluated."
+      }
+    },
+    "hints": [
+      "For each cutoff, calculate when you would finish observing the label.",
+      "Check follow-up coverage first, then the cutoff period and its next boundary.",
+      "A label end equal to the next period’s start is safe because the label excludes that instant."
+    ],
+    "concept": "A time split must keep each historical label wholly inside its own period.",
+    "example": {
+      "code": "boundary = 72\nfor cutoff in [47, 48, 49]:\n    print(cutoff, cutoff + 24 <= boundary)\n",
+      "note": "This miniature split checks both the cutoff and the known outcome interval."
+    },
+    "prediction": {
+      "prompt": "Which is the latest safe cutoff shown?",
+      "choices": [
+        "47",
+        "The code always raises an error.",
+        "49",
+        "48"
+      ],
+      "answer": 3,
+      "feedback": "48 + 24 equals the boundary, and equality is safe."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "short_horizon_splits",
+      "starter": "def short_horizon_splits(cutoffs, validation_start, test_start, observed_through):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Assign each ordered cutoff hour to a period using a 12-hour outcome horizon.",
+      "rules": [
+        "Return keys train, validation, test, gap, and incomplete, each holding cutoff hours in source order.",
+        "The label ends at cutoff + 12. If the end is after observed_through, mark incomplete.",
+        "Otherwise use train before validation_start, validation before test_start, and test from test_start onward.",
+        "For train and validation, mark gap if the label end is strictly after the next period starts. An end equal to the boundary is allowed."
+      ],
+      "cases": [
+        {
+          "name": "Both gaps and incomplete outcome",
+          "args": [
+            [
+              0,
+              28,
+              29,
+              40,
+              68,
+              69,
+              80,
+              108,
+              109
+            ],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [
+              0,
+              28
+            ],
+            "validation": [
+              40,
+              68
+            ],
+            "test": [
+              80,
+              108
+            ],
+            "gap": [
+              29,
+              69
+            ],
+            "incomplete": [
+              109
+            ]
+          }
+        },
+        {
+          "name": "Keep all rows with timestamp ties",
+          "args": [
+            [
+              41,
+              41,
+              89
+            ],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [],
+            "validation": [
+              41,
+              41
+            ],
+            "test": [
+              89
+            ],
+            "gap": [],
+            "incomplete": []
+          }
+        },
+        {
+          "name": "Nothing observed",
+          "args": [
+            [],
+            40,
+            80,
+            120
+          ],
+          "expected": {
+            "train": [],
+            "validation": [],
+            "test": [],
+            "gap": [],
+            "incomplete": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why discard a training row whose label ends after validation begins?",
+        "choices": [
+          "Its cutoff is already a test feature.",
+          "Its training label would use outcomes from the validation period.",
+          "Its charge would always be missing.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "The split must consider where the label ends as well as where the feature is evaluated."
+      }
+    }
+  },
+  {
+    "id": "count-alert-outcomes",
+    "chapter_id": "forecast-spire",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Count alert outcomes",
+    "competency": "Count correct alerts, false alarms, correct silence, and missed outages.",
+    "story": "The tower has to account for alerts against observed outages.",
+    "effect": "The four outcome counts show how its rule behaved.",
+    "location": "The Forecast Spire",
+    "task": {
+      "filename": "main.py",
+      "entry": "alert_counts",
+      "starter": "def alert_counts(pairs):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the four confusion counts for [outage, alert] Boolean pairs.",
+      "rules": [
+        "Use keys tp, fp, tn, fn even if the counts are zero. A positive means an outage or an alert.",
+        "tp means outage and alert, fp means alert with no outage, tn means neither, fn means outage with no alert."
+      ],
+      "cases": [
+        {
+          "name": "One of each",
+          "args": [
+            [
+              [
+                true,
+                true
+              ],
+              [
+                false,
+                true
+              ],
+              [
+                false,
+                false
+              ],
+              [
+                true,
+                false
+              ]
+            ]
+          ],
+          "expected": {
+            "tp": 1,
+            "fp": 1,
+            "tn": 1,
+            "fn": 1
+          }
+        },
+        {
+          "name": "Baseline",
+          "args": [
+            [
+              [
+                true,
+                false
+              ],
+              [
+                false,
+                false
+              ],
+              [
+                true,
+                false
+              ]
+            ]
+          ],
+          "expected": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 1,
+            "fn": 2
+          }
+        },
+        {
+          "name": "No records",
+          "args": [
+            []
+          ],
+          "expected": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "A beacon goes offline, and the model stayed silent. Which cell gets a count?",
+        "choices": [
+          "tn",
+          "fp",
+          "fn",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "False negative means an actual positive without a predicted positive."
+      }
+    },
+    "hints": [
+      "Which column is truth and which is the decision?",
+      "Branch on truth and use the alert to decide between the two outcomes.",
+      "Start all four counts at zero and increment exactly one for every pair."
+    ]
+  },
+  {
+    "id": "fit-beacon-threshold",
+    "chapter_id": "forecast-spire",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Learn a charge threshold",
+    "competency": "Fit a threshold from observed outcomes with deterministic ties.",
+    "story": "The tower wants a simple alert it can explain and test.",
+    "effect": "It can compare a fitted alert to a no-alert policy.",
+    "location": "The Forecast Spire",
+    "task": {
+      "filename": "main.py",
+      "entry": "fit_charge_threshold",
+      "starter": "def fit_charge_threshold(examples):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Choose a cutoff for a one-feature alert rule.",
+      "rules": [
+        "Each example is [mean_charge, outage]. A threshold predicts an alert if the charge is present and <= the threshold.",
+        "A missing mean is None and always predicts no alert.",
+        "Choose the threshold with smallest error cost. Break ties by returning the lowest threshold.",
+        "Generate candidates consisting of -1 (always healthy) and each distinct observed charge. Both error types cost 1."
+      ],
+      "cases": [
+        {
+          "name": "Fit to examples",
+          "args": [
+            [
+              [
+                2,
+                true
+              ],
+              [
+                3,
+                false
+              ],
+              [
+                4,
+                false
+              ],
+              [
+                5,
+                true
+              ]
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Keep measured zero",
+          "args": [
+            [
+              [
+                0,
+                true
+              ],
+              [
+                null,
+                true
+              ],
+              [
+                5,
+                false
+              ]
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "name": "All healthy",
+          "args": [
+            [
+              [
+                1,
+                false
+              ],
+              [
+                2,
+                false
+              ]
+            ]
+          ],
+          "expected": -1
+        },
+        {
+          "name": "No observed values",
+          "args": [
+            [
+              [
+                null,
+                true
+              ]
+            ]
+          ],
+          "expected": -1
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can a larger cost for missed outages lead to more alerts?",
+        "choices": [
+          "The validation period automatically becomes longer.",
+          "Missing charges turn into measured zero.",
+          "The code always raises an error.",
+          "The selection can accept more false alarms to catch more outages."
+        ],
+        "answer": 3,
+        "feedback": "The cost function weighs missed outages more heavily when comparing decisions."
+      }
+    },
+    "hints": [
+      "Which values can actually change a prediction?",
+      "Try each candidate and count the two types of mistakes.",
+      "Compare (total cost, threshold) so ties choose the smaller threshold."
+    ],
+    "concept": "A simple model learns a decision rule by comparing candidate rules on labeled examples.",
+    "example": {
+      "code": "train = [(3, True), (7, False)]\nfor threshold in [-1, 3, 7]:\n    wrong = sum((charge <= threshold) != outage for charge, outage in train)\n    print(threshold, wrong)\n",
+      "note": "Only threshold 3 catches the known outage without a false alarm in this sample."
+    },
+    "prediction": {
+      "prompt": "Which candidate has zero errors?",
+      "choices": [
+        "-1",
+        "7",
+        "3",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "It alerts for charge 3 and stays quiet for charge 7."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "choose_operating_threshold",
+      "starter": "def choose_operating_threshold(examples, candidates, missed_cost):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Choose a cutoff for a one-feature alert rule.",
+      "rules": [
+        "Each example is [mean_charge, outage]. A threshold predicts an alert if the charge is present and <= the threshold.",
+        "A missing mean is None and always predicts no alert.",
+        "Choose the threshold with smallest error cost. Break ties by returning the lowest threshold.",
+        "Use only the nonempty list of supplied candidates. False alarms cost 1 and missed outages cost missed_cost."
+      ],
+      "cases": [
+        {
+          "name": "Higher cost chooses broader alerts",
+          "args": [
+            [
+              [
+                2,
+                true
+              ],
+              [
+                3,
+                false
+              ],
+              [
+                4,
+                true
+              ]
+            ],
+            [
+              -1,
+              2,
+              4
+            ],
+            5
+          ],
+          "expected": 4
+        },
+        {
+          "name": "Missing does not become zero",
+          "args": [
+            [
+              [
+                null,
+                true
+              ],
+              [
+                0,
+                false
+              ]
+            ],
+            [
+              -1,
+              0
+            ],
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "name": "Tie and unsorted options",
+          "args": [
+            [
+              [
+                4,
+                true
+              ]
+            ],
+            [
+              8,
+              4,
+              5
+            ],
+            2
+          ],
+          "expected": 4
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can a larger cost for missed outages lead to more alerts?",
+        "choices": [
+          "The validation period automatically becomes longer.",
+          "Missing charges turn into measured zero.",
+          "The code always raises an error.",
+          "The selection can accept more false alarms to catch more outages."
+        ],
+        "answer": 3,
+        "feedback": "The cost function weighs missed outages more heavily when comparing decisions."
+      }
+    }
+  },
+  {
+    "id": "beacon-failure-forecast",
+    "chapter_id": "forecast-spire",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Beacon Failure Forecast",
+    "competency": "Fit a simple model on historical data and defend its results on a later period.",
+    "story": "The guild asks whether last hour’s instruments can warn of tomorrow’s outages.",
+    "effect": "The tower can report the limits of its first warning rule.",
+    "location": "The Forecast Spire",
+    "task": {
+      "filename": "forecast.py",
+      "starter": "import argparse\nimport csv\nfrom pathlib import Path\nimport json\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom history import label_rows, load_features, load_outages, split_rows, utc_time\nfrom model import candidates_from_train, evaluate, predict, select_threshold\n\nMISSED_COST = 2\nVAL_START = \"2026-02-16T00:00:00Z\"\nTEST_START = \"2026-03-13T00:00:00Z\"\nOBSERVED_THROUGH = \"2026-04-01T00:00:00Z\"\n\n\ndef forecast(features_path, outage_path):\n    features = load_features(features_path)\n    outages = load_outages(outage_path)\n    # Label rows, split by time, fit on train, tune on validation, and report on test.\n    raise NotImplementedError\n\n\ndef write_errors(path, rows, threshold):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"beacon\", \"cutoff\", \"mean_charge\", \"error\"])\n        for row in rows:\n            alert = predict(row.charge, threshold)\n            if alert != row.outage:\n                writer.writerow([row.beacon, row.cutoff.isoformat().replace(\"+00:00\", \"Z\"),\n                                 row.charge, \"missed_outage\" if row.outage else \"false_alarm\"])\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Fit and evaluate a beacon alert on later data.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", required=True, type=Path)\n    args = parser.parse_args()\n    try:\n        report, test = forecast(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"forecast\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_errors(staged / \"errors.csv\", test, report[\"validation_threshold\"])\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote held-out metrics and errors.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "objective": "Fit and evaluate a 24-hour beacon outage alert using only the appropriate data at each step.",
+      "rules": [
+        "Load the two provided CSVs via history.py. A positive means at least one outage for the same beacon at a time in [cutoff, cutoff + 24 hours). Keep outcomes separate from charge.",
+        "Use the supplied UTC dates. Route cutoff rows to train, validation, or test. For train and validation, put a crossing label horizon in gap. Put rows with a label end later than observed_through in incomplete. A label end equal to its limit is allowed.",
+        "Use one alert feature, mean charge. Predict an alert for observed charge <= threshold. Missing history predicts no alert. The baseline uses -1 and stays healthy.",
+        "Generate candidates from training charges plus -1. Fit with FP + FN on training. Choose from those same candidates on validation using FP + 2 × FN. Break ties with the lowest threshold. Compute the two final scores on test after choosing.",
+        "Report counts tp, fp, tn, fn. Precision is tp/(tp+fp); recall is tp/(tp+fn). Return None for an undefined denominator. Raise ValueError if label and prediction counts differ.",
+        "Complete forecast() using the report and split plan described in report_spec.md. The supplied CLI writes report.json and errors.csv. Keep false alarms and missed outages visible, including ones with missing measurements.",
+        "Write a regression test covering an allowed label end exactly at the validation boundary and a label end just after that boundary. Keep both terminal commands in README.md and discuss at least one miss and one comparison against the baseline."
+      ],
+      "project": {
+        "archive": "beacon-failure-forecast",
+        "argv": [
+          "data/features.csv",
+          "data/outages.csv",
+          "--out",
+          "evaluation"
+        ],
+        "files": {
+          "history.py": "import csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected a UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef load_features(path):\n    examples, seen = [], set()\n    for row in read_table(path, FEATURE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        cutoff = utc_time(row[\"cutoff\"])\n        count = int(row[\"count\"])\n        charge = float(row[\"mean_charge\"]) if row[\"mean_charge\"] else None\n        if not beacon or count < 0 or ((count == 0) != (charge is None)):\n            raise ValueError(\"inconsistent feature row\")\n        if charge is not None and (not math.isfinite(charge) or not 0 <= charge <= 1000):\n            raise ValueError(\"invalid mean charge\")\n        key = (beacon, cutoff)\n        if key in seen:\n            raise ValueError(\"duplicate feature row\")\n        seen.add(key)\n        examples.append(Example(beacon, cutoff, charge))\n    return sorted(examples, key=lambda row: (row.cutoff, row.beacon))\n\n\ndef load_outages(path):\n    by_beacon = {}\n    for row in read_table(path, OUTAGE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_beacon.setdefault(beacon, []).append(utc_time(row[\"outage_at\"]))\n    return by_beacon\n\n\ndef label_rows(features, outages):\n    # Attach a Boolean outcome for the next 24 hours for this beacon.\n    raise NotImplementedError\n\n\ndef split_rows(rows, validation_start, test_start, observed_through):\n    # Assign rows by cutoff and discard overlapping or incomplete horizons.\n    raise NotImplementedError\n",
+          "model.py": "from itertools import zip_longest\n\n\ndef predict(charge, threshold):\n    return charge is not None and charge <= threshold\n\n\ndef score(actual, predicted):\n    # Count every outcome and derive precision and recall.\n    raise NotImplementedError\n\n\ndef evaluate(rows, threshold):\n    return score((row.outage for row in rows), (predict(row.charge, threshold) for row in rows))\n\n\ndef candidates_from_train(rows):\n    raise NotImplementedError\n\n\ndef select_threshold(rows, candidates, missed_cost):\n    raise NotImplementedError\n",
+          "test_forecast.py": "import unittest\n\nfrom history import Example, split_rows, utc_time\n\n\nclass SplitRegression(unittest.TestCase):\n    # Check two training-side rows on opposite sides of the label-end boundary.\n    pass\n",
+          "README.md": "# Beacon Failure Forecast\n\nDocument the run, split, threshold, and held-out errors.\n"
+        },
+        "assets": {
+          "data/features.csv": "beacon,cutoff,count,mean_charge,std_charge\nEast,2026-01-01T12:00:00Z,0,,\nNorth,2026-01-01T12:00:00Z,2,64.00,9.00\nRidge,2026-01-01T12:00:00Z,2,48.00,2.00\nWest,2026-01-01T12:00:00Z,2,12.00,9.00\nEast,2026-01-02T12:00:00Z,2,55.00,2.00\nNorth,2026-01-02T12:00:00Z,2,85.00,2.00\nRidge,2026-01-02T12:00:00Z,2,18.00,4.00\nWest,2026-01-02T12:00:00Z,2,47.00,5.00\nEast,2026-01-03T12:00:00Z,2,83.00,3.00\nNorth,2026-01-03T12:00:00Z,2,81.00,4.00\nRidge,2026-01-03T12:00:00Z,2,81.00,5.00\nWest,2026-01-03T12:00:00Z,2,70.00,9.00\nEast,2026-01-04T12:00:00Z,2,56.00,1.00\nNorth,2026-01-04T12:00:00Z,2,70.00,3.00\nRidge,2026-01-04T12:00:00Z,2,64.00,8.00\nWest,2026-01-04T12:00:00Z,2,40.00,1.00\nEast,2026-01-05T12:00:00Z,2,34.00,6.00\nNorth,2026-01-05T12:00:00Z,2,80.00,9.00\nRidge,2026-01-05T12:00:00Z,2,50.00,9.00\nWest,2026-01-05T12:00:00Z,2,89.00,3.00\nEast,2026-01-06T12:00:00Z,2,46.00,7.00\nNorth,2026-01-06T12:00:00Z,2,80.00,4.00\nRidge,2026-01-06T12:00:00Z,2,88.00,2.00\nWest,2026-01-06T12:00:00Z,2,47.00,8.00\nEast,2026-01-07T12:00:00Z,2,13.00,2.00\nNorth,2026-01-07T12:00:00Z,2,95.00,6.00\nRidge,2026-01-07T12:00:00Z,2,77.00,8.00\nWest,2026-01-07T12:00:00Z,2,62.00,5.00\nEast,2026-01-08T12:00:00Z,2,38.00,9.00\nNorth,2026-01-08T12:00:00Z,2,43.00,6.00\nRidge,2026-01-08T12:00:00Z,2,73.00,1.00\nWest,2026-01-08T12:00:00Z,2,88.00,1.00\nEast,2026-01-09T12:00:00Z,2,28.00,7.00\nNorth,2026-01-09T12:00:00Z,2,84.00,7.00\nRidge,2026-01-09T12:00:00Z,2,64.00,5.00\nWest,2026-01-09T12:00:00Z,2,43.00,2.00\nEast,2026-01-10T12:00:00Z,2,83.00,6.00\nNorth,2026-01-10T12:00:00Z,2,52.00,2.00\nRidge,2026-01-10T12:00:00Z,2,96.00,3.00\nWest,2026-01-10T12:00:00Z,2,46.00,6.00\nEast,2026-01-11T12:00:00Z,2,41.00,5.00\nNorth,2026-01-11T12:00:00Z,2,75.00,1.00\nRidge,2026-01-11T12:00:00Z,2,54.00,1.00\nWest,2026-01-11T12:00:00Z,0,,\nEast,2026-01-12T12:00:00Z,2,16.00,4.00\nNorth,2026-01-12T12:00:00Z,2,96.00,8.00\nRidge,2026-01-12T12:00:00Z,2,86.00,5.00\nWest,2026-01-12T12:00:00Z,2,39.00,2.00\nEast,2026-01-13T12:00:00Z,2,67.00,9.00\nNorth,2026-01-13T12:00:00Z,2,60.00,1.00\nRidge,2026-01-13T12:00:00Z,2,80.00,4.00\nWest,2026-01-13T12:00:00Z,2,62.00,4.00\nEast,2026-01-14T12:00:00Z,2,47.00,7.00\nNorth,2026-01-14T12:00:00Z,2,78.00,6.00\nRidge,2026-01-14T12:00:00Z,0,,\nWest,2026-01-14T12:00:00Z,2,47.00,1.00\nEast,2026-01-15T12:00:00Z,2,53.00,6.00\nNorth,2026-01-15T12:00:00Z,2,51.00,8.00\nRidge,2026-01-15T12:00:00Z,2,55.00,3.00\nWest,2026-01-15T12:00:00Z,2,51.00,1.00\nEast,2026-01-16T12:00:00Z,2,15.00,9.00\nNorth,2026-01-16T12:00:00Z,2,17.00,1.00\nRidge,2026-01-16T12:00:00Z,2,40.00,3.00\nWest,2026-01-16T12:00:00Z,2,44.00,5.00\nEast,2026-01-17T12:00:00Z,2,86.00,2.00\nNorth,2026-01-17T12:00:00Z,0,,\nRidge,2026-01-17T12:00:00Z,2,74.00,2.00\nWest,2026-01-17T12:00:00Z,2,84.00,4.00\nEast,2026-01-18T12:00:00Z,2,26.00,6.00\nNorth,2026-01-18T12:00:00Z,2,85.00,5.00\nRidge,2026-01-18T12:00:00Z,2,88.00,5.00\nWest,2026-01-18T12:00:00Z,2,74.00,6.00\nEast,2026-01-19T12:00:00Z,2,93.00,3.00\nNorth,2026-01-19T12:00:00Z,2,14.00,3.00\nRidge,2026-01-19T12:00:00Z,2,45.00,8.00\nWest,2026-01-19T12:00:00Z,2,88.00,1.00\nEast,2026-01-20T12:00:00Z,0,,\nNorth,2026-01-20T12:00:00Z,2,49.00,7.00\nRidge,2026-01-20T12:00:00Z,2,84.00,9.00\nWest,2026-01-20T12:00:00Z,2,86.00,1.00\nEast,2026-01-21T12:00:00Z,2,70.00,5.00\nNorth,2026-01-21T12:00:00Z,2,64.00,8.00\nRidge,2026-01-21T12:00:00Z,2,61.00,7.00\nWest,2026-01-21T12:00:00Z,2,81.00,8.00\nEast,2026-01-22T12:00:00Z,2,66.00,9.00\nNorth,2026-01-22T12:00:00Z,2,59.00,1.00\nRidge,2026-01-22T12:00:00Z,2,22.00,3.00\nWest,2026-01-22T12:00:00Z,2,58.00,8.00\nEast,2026-01-23T12:00:00Z,2,41.00,8.00\nNorth,2026-01-23T12:00:00Z,2,75.00,1.00\nRidge,2026-01-23T12:00:00Z,2,90.00,4.00\nWest,2026-01-23T12:00:00Z,2,68.00,1.00\nEast,2026-01-24T12:00:00Z,2,51.00,1.00\nNorth,2026-01-24T12:00:00Z,2,82.00,5.00\nRidge,2026-01-24T12:00:00Z,2,78.00,1.00\nWest,2026-01-24T12:00:00Z,2,23.00,9.00\nEast,2026-01-25T12:00:00Z,2,95.00,9.00\nNorth,2026-01-25T12:00:00Z,2,48.00,7.00\nRidge,2026-01-25T12:00:00Z,2,20.00,5.00\nWest,2026-01-25T12:00:00Z,2,73.00,3.00\nEast,2026-01-26T12:00:00Z,2,87.00,6.00\nNorth,2026-01-26T12:00:00Z,2,78.00,3.00\nRidge,2026-01-26T12:00:00Z,2,65.00,9.00\nWest,2026-01-26T12:00:00Z,2,54.00,5.00\nEast,2026-01-27T12:00:00Z,2,15.00,3.00\nNorth,2026-01-27T12:00:00Z,2,85.00,4.00\nRidge,2026-01-27T12:00:00Z,2,86.00,1.00\nWest,2026-01-27T12:00:00Z,2,63.00,2.00\nEast,2026-01-28T12:00:00Z,2,66.00,2.00\nNorth,2026-01-28T12:00:00Z,2,84.00,2.00\nRidge,2026-01-28T12:00:00Z,2,47.00,3.00\nWest,2026-01-28T12:00:00Z,2,69.00,5.00\nEast,2026-01-29T12:00:00Z,2,52.00,6.00\nNorth,2026-01-29T12:00:00Z,2,23.00,2.00\nRidge,2026-01-29T12:00:00Z,2,15.00,3.00\nWest,2026-01-29T12:00:00Z,2,92.00,1.00\nEast,2026-01-30T12:00:00Z,2,88.00,4.00\nNorth,2026-01-30T12:00:00Z,2,96.00,2.00\nRidge,2026-01-30T12:00:00Z,2,48.00,5.00\nWest,2026-01-30T12:00:00Z,0,,\nEast,2026-01-31T12:00:00Z,2,94.00,5.00\nNorth,2026-01-31T12:00:00Z,2,49.00,1.00\nRidge,2026-01-31T12:00:00Z,2,76.00,7.00\nWest,2026-01-31T12:00:00Z,2,78.00,5.00\nEast,2026-02-01T12:00:00Z,2,87.00,8.00\nNorth,2026-02-01T12:00:00Z,2,91.00,2.00\nRidge,2026-02-01T12:00:00Z,2,93.00,7.00\nWest,2026-02-01T12:00:00Z,2,55.00,7.00\nEast,2026-02-02T12:00:00Z,2,78.00,1.00\nNorth,2026-02-02T12:00:00Z,2,54.00,4.00\nRidge,2026-02-02T12:00:00Z,0,,\nWest,2026-02-02T12:00:00Z,2,20.00,3.00\nEast,2026-02-03T12:00:00Z,2,55.00,2.00\nNorth,2026-02-03T12:00:00Z,2,48.00,9.00\nRidge,2026-02-03T12:00:00Z,2,45.00,8.00\nWest,2026-02-03T12:00:00Z,2,68.00,7.00\nEast,2026-02-04T12:00:00Z,2,13.00,3.00\nNorth,2026-02-04T12:00:00Z,2,14.00,6.00\nRidge,2026-02-04T12:00:00Z,2,94.00,8.00\nWest,2026-02-04T12:00:00Z,2,94.00,3.00\nEast,2026-02-05T12:00:00Z,2,50.00,9.00\nNorth,2026-02-05T12:00:00Z,0,,\nRidge,2026-02-05T12:00:00Z,2,14.00,9.00\nWest,2026-02-05T12:00:00Z,2,67.00,7.00\nEast,2026-02-06T12:00:00Z,2,28.00,8.00\nNorth,2026-02-06T12:00:00Z,2,48.00,9.00\nRidge,2026-02-06T12:00:00Z,2,40.00,1.00\nWest,2026-02-06T12:00:00Z,2,53.00,5.00\nEast,2026-02-07T12:00:00Z,2,63.00,6.00\nNorth,2026-02-07T12:00:00Z,2,63.00,2.00\nRidge,2026-02-07T12:00:00Z,2,81.00,2.00\nWest,2026-02-07T12:00:00Z,2,86.00,1.00\nEast,2026-02-08T12:00:00Z,0,,\nNorth,2026-02-08T12:00:00Z,2,88.00,6.00\nRidge,2026-02-08T12:00:00Z,2,67.00,9.00\nWest,2026-02-08T12:00:00Z,2,63.00,3.00\nEast,2026-02-09T12:00:00Z,2,60.00,7.00\nNorth,2026-02-09T12:00:00Z,2,78.00,5.00\nRidge,2026-02-09T12:00:00Z,2,62.00,5.00\nWest,2026-02-09T12:00:00Z,2,52.00,6.00\nEast,2026-02-10T12:00:00Z,2,47.00,4.00\nNorth,2026-02-10T12:00:00Z,2,76.00,1.00\nRidge,2026-02-10T12:00:00Z,2,86.00,3.00\nWest,2026-02-10T12:00:00Z,2,61.00,5.00\nEast,2026-02-11T12:00:00Z,2,81.00,4.00\nNorth,2026-02-11T12:00:00Z,2,41.00,7.00\nRidge,2026-02-11T12:00:00Z,2,72.00,4.00\nWest,2026-02-11T12:00:00Z,2,77.00,6.00\nEast,2026-02-12T12:00:00Z,2,90.00,1.00\nNorth,2026-02-12T12:00:00Z,2,24.00,6.00\nRidge,2026-02-12T12:00:00Z,2,52.00,8.00\nWest,2026-02-12T12:00:00Z,2,46.00,9.00\nEast,2026-02-13T12:00:00Z,2,76.00,6.00\nNorth,2026-02-13T12:00:00Z,2,92.00,5.00\nRidge,2026-02-13T12:00:00Z,2,55.00,4.00\nWest,2026-02-13T12:00:00Z,2,85.00,6.00\nEast,2026-02-14T12:00:00Z,2,68.00,3.00\nNorth,2026-02-14T12:00:00Z,2,51.00,9.00\nRidge,2026-02-14T12:00:00Z,2,64.00,5.00\nWest,2026-02-14T12:00:00Z,2,52.00,2.00\nEast,2026-02-15T12:00:00Z,2,17.00,9.00\nNorth,2026-02-15T12:00:00Z,2,35.00,1.00\nRidge,2026-02-15T12:00:00Z,2,72.00,3.00\nWest,2026-02-15T12:00:00Z,2,50.00,1.00\nEast,2026-02-16T12:00:00Z,2,75.00,8.00\nNorth,2026-02-16T12:00:00Z,2,43.00,4.00\nRidge,2026-02-16T12:00:00Z,2,95.00,8.00\nWest,2026-02-16T12:00:00Z,2,47.00,3.00\nEast,2026-02-17T12:00:00Z,2,80.00,3.00\nNorth,2026-02-17T12:00:00Z,2,66.00,4.00\nRidge,2026-02-17T12:00:00Z,2,52.00,5.00\nWest,2026-02-17T12:00:00Z,2,61.00,2.00\nEast,2026-02-18T12:00:00Z,2,65.00,1.00\nNorth,2026-02-18T12:00:00Z,2,54.00,8.00\nRidge,2026-02-18T12:00:00Z,2,96.00,4.00\nWest,2026-02-18T12:00:00Z,0,,\nEast,2026-02-19T12:00:00Z,2,28.00,9.00\nNorth,2026-02-19T12:00:00Z,2,30.00,8.00\nRidge,2026-02-19T12:00:00Z,2,49.00,4.00\nWest,2026-02-19T12:00:00Z,2,76.00,4.00\nEast,2026-02-20T12:00:00Z,2,49.00,5.00\nNorth,2026-02-20T12:00:00Z,2,13.00,8.00\nRidge,2026-02-20T12:00:00Z,2,15.00,5.00\nWest,2026-02-20T12:00:00Z,2,48.00,9.00\nEast,2026-02-21T12:00:00Z,2,12.00,1.00\nNorth,2026-02-21T12:00:00Z,2,55.00,5.00\nRidge,2026-02-21T12:00:00Z,0,,\nWest,2026-02-21T12:00:00Z,2,83.00,4.00\nEast,2026-02-22T12:00:00Z,2,45.00,9.00\nNorth,2026-02-22T12:00:00Z,2,14.00,8.00\nRidge,2026-02-22T12:00:00Z,2,19.00,2.00\nWest,2026-02-22T12:00:00Z,2,65.00,7.00\nEast,2026-02-23T12:00:00Z,2,79.00,5.00\nNorth,2026-02-23T12:00:00Z,2,27.00,5.00\nRidge,2026-02-23T12:00:00Z,2,83.00,2.00\nWest,2026-02-23T12:00:00Z,2,93.00,5.00\nEast,2026-02-24T12:00:00Z,2,26.00,1.00\nNorth,2026-02-24T12:00:00Z,0,,\nRidge,2026-02-24T12:00:00Z,2,81.00,3.00\nWest,2026-02-24T12:00:00Z,2,93.00,7.00\nEast,2026-02-25T12:00:00Z,2,62.00,7.00\nNorth,2026-02-25T12:00:00Z,2,38.00,9.00\nRidge,2026-02-25T12:00:00Z,2,89.00,9.00\nWest,2026-02-25T12:00:00Z,2,20.00,3.00\nEast,2026-02-26T12:00:00Z,2,81.00,9.00\nNorth,2026-02-26T12:00:00Z,2,77.00,1.00\nRidge,2026-02-26T12:00:00Z,2,63.00,9.00\nWest,2026-02-26T12:00:00Z,2,80.00,5.00\nEast,2026-02-27T12:00:00Z,0,,\nNorth,2026-02-27T12:00:00Z,2,51.00,4.00\nRidge,2026-02-27T12:00:00Z,2,60.00,2.00\nWest,2026-02-27T12:00:00Z,2,89.00,8.00\nEast,2026-02-28T12:00:00Z,2,22.00,6.00\nNorth,2026-02-28T12:00:00Z,2,18.00,5.00\nRidge,2026-02-28T12:00:00Z,2,52.00,1.00\nWest,2026-02-28T12:00:00Z,2,17.00,7.00\nEast,2026-03-01T12:00:00Z,2,94.00,9.00\nNorth,2026-03-01T12:00:00Z,2,92.00,6.00\nRidge,2026-03-01T12:00:00Z,2,60.00,9.00\nWest,2026-03-01T12:00:00Z,2,65.00,7.00\nEast,2026-03-02T12:00:00Z,2,63.00,8.00\nNorth,2026-03-02T12:00:00Z,2,88.00,6.00\nRidge,2026-03-02T12:00:00Z,2,89.00,4.00\nWest,2026-03-02T12:00:00Z,2,48.00,7.00\nEast,2026-03-03T12:00:00Z,2,69.00,8.00\nNorth,2026-03-03T12:00:00Z,2,76.00,9.00\nRidge,2026-03-03T12:00:00Z,2,84.00,4.00\nWest,2026-03-03T12:00:00Z,2,94.00,6.00\nEast,2026-03-04T12:00:00Z,2,89.00,3.00\nNorth,2026-03-04T12:00:00Z,2,50.00,5.00\nRidge,2026-03-04T12:00:00Z,2,31.00,4.00\nWest,2026-03-04T12:00:00Z,2,75.00,1.00\nEast,2026-03-05T12:00:00Z,2,47.00,5.00\nNorth,2026-03-05T12:00:00Z,2,13.00,2.00\nRidge,2026-03-05T12:00:00Z,2,91.00,7.00\nWest,2026-03-05T12:00:00Z,2,50.00,7.00\nEast,2026-03-06T12:00:00Z,2,78.00,7.00\nNorth,2026-03-06T12:00:00Z,2,36.00,8.00\nRidge,2026-03-06T12:00:00Z,2,24.00,2.00\nWest,2026-03-06T12:00:00Z,2,28.00,1.00\nEast,2026-03-07T12:00:00Z,2,93.00,7.00\nNorth,2026-03-07T12:00:00Z,2,77.00,7.00\nRidge,2026-03-07T12:00:00Z,2,74.00,5.00\nWest,2026-03-07T12:00:00Z,2,69.00,8.00\nEast,2026-03-08T12:00:00Z,2,64.00,7.00\nNorth,2026-03-08T12:00:00Z,2,24.00,7.00\nRidge,2026-03-08T12:00:00Z,2,54.00,6.00\nWest,2026-03-08T12:00:00Z,2,76.00,1.00\nEast,2026-03-09T12:00:00Z,2,31.00,4.00\nNorth,2026-03-09T12:00:00Z,2,58.00,2.00\nRidge,2026-03-09T12:00:00Z,2,36.00,5.00\nWest,2026-03-09T12:00:00Z,0,,\nEast,2026-03-10T12:00:00Z,2,68.00,4.00\nNorth,2026-03-10T12:00:00Z,2,13.00,7.00\nRidge,2026-03-10T12:00:00Z,2,85.00,6.00\nWest,2026-03-10T12:00:00Z,2,68.00,1.00\nEast,2026-03-11T12:00:00Z,2,53.00,3.00\nNorth,2026-03-11T12:00:00Z,2,68.00,6.00\nRidge,2026-03-11T12:00:00Z,2,16.00,5.00\nWest,2026-03-11T12:00:00Z,2,80.00,2.00\nEast,2026-03-12T12:00:00Z,2,59.00,4.00\nNorth,2026-03-12T12:00:00Z,2,30.00,8.00\nRidge,2026-03-12T12:00:00Z,0,,\nWest,2026-03-12T12:00:00Z,2,78.00,8.00\nEast,2026-03-13T12:00:00Z,2,58.00,4.00\nNorth,2026-03-13T12:00:00Z,2,47.00,4.00\nRidge,2026-03-13T12:00:00Z,2,78.00,7.00\nWest,2026-03-13T12:00:00Z,2,96.00,8.00\nEast,2026-03-14T12:00:00Z,2,70.00,4.00\nNorth,2026-03-14T12:00:00Z,2,74.00,7.00\nRidge,2026-03-14T12:00:00Z,2,64.00,4.00\nWest,2026-03-14T12:00:00Z,2,58.00,7.00\nEast,2026-03-15T12:00:00Z,2,64.00,4.00\nNorth,2026-03-15T12:00:00Z,0,,\nRidge,2026-03-15T12:00:00Z,2,53.00,3.00\nWest,2026-03-15T12:00:00Z,2,73.00,5.00\nEast,2026-03-16T12:00:00Z,2,45.00,7.00\nNorth,2026-03-16T12:00:00Z,2,38.00,8.00\nRidge,2026-03-16T12:00:00Z,2,59.00,6.00\nWest,2026-03-16T12:00:00Z,2,22.00,9.00\nEast,2026-03-17T12:00:00Z,2,49.00,2.00\nNorth,2026-03-17T12:00:00Z,2,55.00,9.00\nRidge,2026-03-17T12:00:00Z,2,55.00,7.00\nWest,2026-03-17T12:00:00Z,2,26.00,7.00\nEast,2026-03-18T12:00:00Z,0,,\nNorth,2026-03-18T12:00:00Z,2,59.00,6.00\nRidge,2026-03-18T12:00:00Z,2,14.00,2.00\nWest,2026-03-18T12:00:00Z,2,88.00,7.00\nEast,2026-03-19T12:00:00Z,2,58.00,4.00\nNorth,2026-03-19T12:00:00Z,2,62.00,4.00\nRidge,2026-03-19T12:00:00Z,2,65.00,3.00\nWest,2026-03-19T12:00:00Z,2,20.00,2.00\nEast,2026-03-20T12:00:00Z,2,89.00,3.00\nNorth,2026-03-20T12:00:00Z,2,70.00,4.00\nRidge,2026-03-20T12:00:00Z,2,45.00,2.00\nWest,2026-03-20T12:00:00Z,2,65.00,2.00\nEast,2026-03-21T12:00:00Z,2,51.00,6.00\nNorth,2026-03-21T12:00:00Z,2,86.00,1.00\nRidge,2026-03-21T12:00:00Z,2,87.00,6.00\nWest,2026-03-21T12:00:00Z,2,80.00,3.00\nEast,2026-03-22T12:00:00Z,2,28.00,7.00\nNorth,2026-03-22T12:00:00Z,2,79.00,3.00\nRidge,2026-03-22T12:00:00Z,2,82.00,9.00\nWest,2026-03-22T12:00:00Z,2,37.00,6.00\nEast,2026-03-23T12:00:00Z,2,45.00,4.00\nNorth,2026-03-23T12:00:00Z,2,74.00,6.00\nRidge,2026-03-23T12:00:00Z,2,95.00,5.00\nWest,2026-03-23T12:00:00Z,2,89.00,9.00\nEast,2026-03-24T12:00:00Z,2,47.00,7.00\nNorth,2026-03-24T12:00:00Z,2,86.00,3.00\nRidge,2026-03-24T12:00:00Z,2,19.00,3.00\nWest,2026-03-24T12:00:00Z,2,34.00,8.00\nEast,2026-03-25T12:00:00Z,2,68.00,4.00\nNorth,2026-03-25T12:00:00Z,2,83.00,3.00\nRidge,2026-03-25T12:00:00Z,2,26.00,8.00\nWest,2026-03-25T12:00:00Z,2,68.00,9.00\nEast,2026-03-26T12:00:00Z,2,12.00,9.00\nNorth,2026-03-26T12:00:00Z,2,86.00,6.00\nRidge,2026-03-26T12:00:00Z,2,93.00,9.00\nWest,2026-03-26T12:00:00Z,2,60.00,7.00\nEast,2026-03-27T12:00:00Z,2,90.00,4.00\nNorth,2026-03-27T12:00:00Z,2,86.00,6.00\nRidge,2026-03-27T12:00:00Z,2,50.00,1.00\nWest,2026-03-27T12:00:00Z,2,46.00,2.00\nEast,2026-03-28T12:00:00Z,2,63.00,1.00\nNorth,2026-03-28T12:00:00Z,2,94.00,8.00\nRidge,2026-03-28T12:00:00Z,2,60.00,9.00\nWest,2026-03-28T12:00:00Z,0,,\nEast,2026-03-29T12:00:00Z,2,68.00,5.00\nNorth,2026-03-29T12:00:00Z,2,93.00,5.00\nRidge,2026-03-29T12:00:00Z,2,61.00,8.00\nWest,2026-03-29T12:00:00Z,2,77.00,7.00\nEast,2026-03-30T12:00:00Z,2,17.00,7.00\nNorth,2026-03-30T12:00:00Z,2,47.00,4.00\nRidge,2026-03-30T12:00:00Z,2,42.00,6.00\nWest,2026-03-30T12:00:00Z,2,62.00,6.00\nEast,2026-03-31T12:00:00Z,2,60.00,4.00\nNorth,2026-03-31T12:00:00Z,2,45.00,1.00\nRidge,2026-03-31T12:00:00Z,0,,\nWest,2026-03-31T12:00:00Z,2,90.00,2.00\n",
+          "data/outages.csv": "beacon,outage_at\nNorth,2026-01-02T09:00:00Z\nRidge,2026-01-02T03:00:00Z\nWest,2026-01-01T23:00:00Z\nEast,2026-01-03T09:00:00Z\nRidge,2026-01-03T07:00:00Z\nWest,2026-01-03T05:00:00Z\nWest,2026-01-04T14:00:00Z\nEast,2026-01-06T07:00:00Z\nEast,2026-01-09T02:00:00Z\nEast,2026-01-09T16:00:00Z\nRidge,2026-01-09T15:00:00Z\nWest,2026-01-09T19:00:00Z\nEast,2026-01-10T21:00:00Z\nEast,2026-01-11T19:00:00Z\nRidge,2026-01-12T22:00:00Z\nWest,2026-01-13T06:00:00Z\nEast,2026-01-14T10:00:00Z\nEast,2026-01-16T13:00:00Z\nWest,2026-01-16T21:00:00Z\nNorth,2026-01-18T05:00:00Z\nNorth,2026-01-18T19:00:00Z\nEast,2026-01-20T00:00:00Z\nRidge,2026-01-19T18:00:00Z\nEast,2026-01-21T08:00:00Z\nNorth,2026-01-21T09:00:00Z\nRidge,2026-01-22T05:00:00Z\nEast,2026-01-23T06:00:00Z\nEast,2026-01-23T15:00:00Z\nEast,2026-01-25T06:00:00Z\nWest,2026-01-25T07:00:00Z\nNorth,2026-01-26T06:00:00Z\nEast,2026-01-29T06:00:00Z\nNorth,2026-01-29T02:00:00Z\nRidge,2026-01-28T17:00:00Z\nNorth,2026-01-30T04:00:00Z\nRidge,2026-01-30T11:00:00Z\nWest,2026-01-31T00:00:00Z\nNorth,2026-02-03T04:00:00Z\nWest,2026-02-03T09:00:00Z\nNorth,2026-02-03T23:00:00Z\nRidge,2026-02-04T11:00:00Z\nWest,2026-02-03T19:00:00Z\nEast,2026-02-04T17:00:00Z\nNorth,2026-02-04T19:00:00Z\nRidge,2026-02-04T13:00:00Z\nEast,2026-02-07T00:00:00Z\nWest,2026-02-07T00:00:00Z\nWest,2026-02-09T17:00:00Z\nNorth,2026-02-11T19:00:00Z\nWest,2026-02-12T08:00:00Z\nNorth,2026-02-13T04:00:00Z\nRidge,2026-02-13T19:00:00Z\nRidge,2026-02-15T07:00:00Z\nNorth,2026-02-15T23:00:00Z\nWest,2026-02-15T13:00:00Z\nEast,2026-02-17T06:00:00Z\nWest,2026-02-17T18:00:00Z\nNorth,2026-02-19T04:00:00Z\nEast,2026-02-19T16:00:00Z\nNorth,2026-02-19T14:00:00Z\nNorth,2026-02-20T19:00:00Z\nRidge,2026-02-20T17:00:00Z\nEast,2026-02-22T09:00:00Z\nEast,2026-02-23T09:00:00Z\nRidge,2026-02-22T23:00:00Z\nWest,2026-02-22T17:00:00Z\nNorth,2026-02-23T21:00:00Z\nEast,2026-02-24T22:00:00Z\nNorth,2026-02-26T06:00:00Z\nWest,2026-02-26T02:00:00Z\nNorth,2026-02-26T16:00:00Z\nWest,2026-02-27T07:00:00Z\nWest,2026-02-28T15:00:00Z\nRidge,2026-03-01T15:00:00Z\nEast,2026-03-02T17:00:00Z\nWest,2026-03-05T00:00:00Z\nNorth,2026-03-05T19:00:00Z\nWest,2026-03-05T14:00:00Z\nNorth,2026-03-06T13:00:00Z\nRidge,2026-03-07T10:00:00Z\nWest,2026-03-07T05:00:00Z\nEast,2026-03-08T04:00:00Z\nNorth,2026-03-07T14:00:00Z\nWest,2026-03-08T04:00:00Z\nNorth,2026-03-09T10:00:00Z\nRidge,2026-03-09T06:00:00Z\nNorth,2026-03-10T03:00:00Z\nRidge,2026-03-09T19:00:00Z\nNorth,2026-03-10T14:00:00Z\nNorth,2026-03-13T07:00:00Z\nRidge,2026-03-14T17:00:00Z\nNorth,2026-03-16T06:00:00Z\nRidge,2026-03-16T08:00:00Z\nNorth,2026-03-16T22:00:00Z\nWest,2026-03-16T16:00:00Z\nEast,2026-03-17T15:00:00Z\nRidge,2026-03-17T17:00:00Z\nWest,2026-03-18T07:00:00Z\nRidge,2026-03-18T19:00:00Z\nNorth,2026-03-19T15:00:00Z\nWest,2026-03-20T00:00:00Z\nNorth,2026-03-20T21:00:00Z\nEast,2026-03-22T02:00:00Z\nWest,2026-03-22T00:00:00Z\nEast,2026-03-22T16:00:00Z\nWest,2026-03-23T03:00:00Z\nRidge,2026-03-25T01:00:00Z\nWest,2026-03-24T22:00:00Z\nRidge,2026-03-25T20:00:00Z\nWest,2026-03-25T13:00:00Z\nEast,2026-03-26T14:00:00Z\nRidge,2026-03-28T11:00:00Z\nEast,2026-03-30T22:00:00Z\nRidge,2026-03-30T16:00:00Z\nEast,2026-03-31T13:00:00Z\nNorth,2026-03-31T17:00:00Z\nRidge,2026-03-31T19:00:00Z\n",
+          "generate_fixture.py": "\"\"\"Generate synthetic Survey Archive features and separately observed outages.\"\"\"\nimport csv\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom random import Random\n\nSTART = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)\nBEACONS = (\"East\", \"North\", \"Ridge\", \"West\")\n\n\ndef timestamp(value):\n    return value.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef write_csv(path, fields, rows):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow(fields)\n        writer.writerows(rows)\n\n\ndef generate(destination):\n    rng = Random(4029)\n    features, outages = [], []\n    for day in range(90):\n        cutoff = START + timedelta(days=day)\n        for station, beacon in enumerate(BEACONS):\n            low_charge = rng.randrange(100) < 31\n            charge = rng.randint(12, 55) if low_charge else rng.randint(45, 96)\n            spread = rng.randint(1, 9)\n            # Two readings placed inside the preceding hour have this mean and population spread.\n            missing = (day + station * 3) % 19 == 0\n            features.append((beacon, timestamp(cutoff), 0 if missing else 2,\n                             \"\" if missing else f\"{charge:.2f}\", \"\" if missing else f\"{spread:.2f}\"))\n            # The risk curve varies by station and across time. Some high-charge stations still fail.\n            risk = max(6, 82 - charge + station * 2 + (5 if day >= 65 else 0))\n            if rng.randrange(100) < risk:\n                outages.append((beacon, timestamp(cutoff + timedelta(hours=rng.randint(1, 23)))))\n    destination.mkdir(parents=True, exist_ok=True)\n    write_csv(destination / \"features.csv\", (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\"), features)\n    write_csv(destination / \"outages.csv\", (\"beacon\", \"outage_at\"), outages)\n\n\nif __name__ == \"__main__\":\n    generate(Path(__file__).resolve().parent / \"data\")\n",
+          "forecast_contract.py": "import csv\nfrom contextlib import redirect_stdout, redirect_stderr\nfrom datetime import timedelta\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nfrom forecast import forecast, main\nfrom history import Example, label_rows, load_features, split_rows, utc_time\nfrom model import candidates_from_train, score, select_threshold\n\nROOT = Path(__file__).resolve().parent\nEXPECTED_COST = 2\nEXPECTED_ALERT = 45.0\nEXPECTED_TEST_COUNTS = {\"tp\": 13, \"fp\": 3, \"tn\": 45, \"fn\": 11}\n\n\nclass ForecastContract(unittest.TestCase):\n    def test_outage_window_and_station_match(self):\n        time = utc_time(\"2026-01-05T12:00:00Z\")\n        features = [Example(name, time, 0.0) for name in (\"At\", \"Before\", \"End\", \"Other\", \"Missing\")]\n        outages = {\n            \"At\": [time], \"Before\": [time - timedelta(seconds=1)], \"End\": [time + timedelta(hours=24)],\n            \"Other\": [time + timedelta(hours=10)], \"Unrelated\": [time + timedelta(hours=1)],\n        }\n        self.assertEqual([row.outage for row in label_rows(features, outages)], [True, False, False, True, False])\n        self.assertEqual([row.outage for row in features], [False] * 5)\n\n    def test_periods_purge_crossing_labels_and_incomplete_followup(self):\n        val, test, end = map(utc_time, (\"2026-02-03T00:00:00Z\", \"2026-02-08T00:00:00Z\", \"2026-02-10T00:00:00Z\"))\n        rows = [Example(name, start, 0.0) for name, start in [\n            (\"train\", val - timedelta(days=1)), (\"gap1\", val - timedelta(seconds=1)),\n            (\"validation\", val), (\"gap2\", test - timedelta(hours=1)),\n            (\"test1\", test), (\"test2\", end - timedelta(days=1)), (\"incomplete\", end - timedelta(hours=1)),\n        ]]\n        parts = split_rows(rows, val, test, end)\n        self.assertEqual({key: [row.beacon for row in items] for key, items in parts.items()}, {\n            \"train\": [\"train\"], \"validation\": [\"validation\"], \"test\": [\"test1\", \"test2\"],\n            \"gap\": [\"gap1\", \"gap2\"], \"incomplete\": [\"incomplete\"],\n        })\n\n    def test_counts_metrics_and_missing_denominators(self):\n        self.assertEqual(score([True, True, False, False], [True, False, True, False]),\n                         {\"tp\": 1, \"fp\": 1, \"tn\": 1, \"fn\": 1, \"precision\": 0.5, \"recall\": 0.5})\n        self.assertEqual(score([False], [False]),\n                         {\"tp\": 0, \"fp\": 0, \"tn\": 1, \"fn\": 0, \"precision\": None, \"recall\": None})\n        with self.assertRaises(ValueError):\n            score([True], [])\n\n    def test_threshold_candidates_handle_zero_missing_and_ties(self):\n        time = utc_time(\"2026-01-05T12:00:00Z\")\n        rows = [Example(\"A\", time, 0.0, True), Example(\"B\", time, None, True), Example(\"C\", time, 4.0)]\n        self.assertEqual(candidates_from_train(rows), [-1.0, 0.0, 4.0])\n        self.assertEqual(select_threshold(rows[1:], [4.0, -1.0, 0.0], missed_cost=5), -1.0)\n        self.assertEqual(select_threshold(rows, [-1.0, 0.0, 4.0], missed_cost=5), 0.0)\n\n    def test_sample_report_uses_test_only_for_final_metrics(self):\n        baseline, _ = forecast(ROOT / \"data/features.csv\", ROOT / \"data/outages.csv\")\n        self.assertEqual(baseline[\"row_counts\"], {\"train\": 180, \"validation\": 96, \"test\": 72, \"gap\": 8, \"incomplete\": 4})\n        self.assertEqual(baseline[\"train_threshold\"], 45.0)\n        self.assertEqual(baseline[\"validation_threshold\"], EXPECTED_ALERT)\n        self.assertEqual(baseline[\"validation_missed_cost\"], EXPECTED_COST)\n        self.assertEqual({key: baseline[\"test_model\"][key] for key in EXPECTED_TEST_COUNTS}, EXPECTED_TEST_COUNTS)\n        self.assertEqual(baseline[\"test_baseline\"][\"fn\"], 24)\n        with TemporaryDirectory() as folder:\n            changed_log = Path(folder) / \"outages.csv\"\n            with (ROOT / \"data/outages.csv\").open(encoding=\"utf-8\", newline=\"\") as original:\n                rows = list(csv.reader(original))\n            with changed_log.open(\"w\", encoding=\"utf-8\", newline=\"\") as output:\n                writer = csv.writer(output)\n                writer.writerow(rows[0])\n                writer.writerows(row for row in rows[1:] if row[1] < \"2026-03-13T00:00:00Z\")\n            changed, _ = forecast(ROOT / \"data/features.csv\", changed_log)\n        self.assertNotEqual(changed[\"test_model\"], baseline[\"test_model\"])\n        self.assertEqual(changed[\"train_threshold\"], baseline[\"train_threshold\"])\n        self.assertEqual(changed[\"validation_threshold\"], baseline[\"validation_threshold\"])\n\n    def test_cli_outputs_and_preserves_existing_report(self):\n        with TemporaryDirectory() as folder:\n            dest = Path(folder) / \"evaluation\"\n            args = [\"forecast.py\", str(ROOT / \"data/features.csv\"), str(ROOT / \"data/outages.csv\"), \"--out\", str(dest)]\n            with patch(\"sys.argv\", args), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            raw = (dest / \"report.json\").read_bytes()\n            data = json.loads(raw)\n            with (dest / \"errors.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                errors = list(csv.DictReader(source))\n            self.assertEqual(len(errors), data[\"test_model\"][\"fp\"] + data[\"test_model\"][\"fn\"])\n            self.assertEqual({row[\"error\"] for row in errors}, {\"missed_outage\", \"false_alarm\"})\n            with patch(\"sys.argv\", args), redirect_stderr(StringIO()):\n                self.assertEqual(main(), 1)\n            self.assertEqual((dest / \"report.json\").read_bytes(), raw)\n\n    def test_invalid_feature_charge(self):\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"features.csv\"\n            path.write_text(\"beacon,cutoff,count,mean_charge,std_charge\\nEast,2026-01-01T12:00:00Z,1,NaN,0\\n\", encoding=\"utf-8\")\n            with self.assertRaises(ValueError):\n                load_features(path)\n",
+          "report_spec.md": "# Forecast report contract\n\n`forecast(features_path, outage_path)` returns `(report, test_rows)`.\nBuild the report using this shape, with actual values computed from the inputs.\n\n| Key | Contents |\n| --- | --- |\n| row_counts | Map each of train, validation, test, gap, incomplete to the number of rows |\n| split_plan | validation_start, test_start, observed_through as the provided UTC strings, plus horizon_hours set to 24 |\n| train_threshold | Lowest threshold minimizing equal-cost error on training |\n| validation_threshold | Lowest threshold minimizing the mission’s weighted error on validation |\n| validation_missed_cost | The supplied missed-outage cost |\n| test_baseline | tp, fp, tn, fn, precision, recall for the always-healthy baseline |\n| test_model | The same metrics for the validation-selected threshold |\n\nReturn the test rows in their original chronological order. If any required\nperiod is empty, raise ValueError with `need nonempty train, validation, and test periods`.\nUse None for undefined precision or recall. JSON writes these values as null.\n\nThe starter CLI writes the report and the tuned model’s missed outages and false\nalarms into a new output directory. Keep this behavior as you implement the model.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Write the held-out reports",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote held-out metrics and errors.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject an incompatible feature header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ],
+            "fixtures": {
+              "data/features.csv": "incorrect,header\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header beacon,cutoff,count,mean_charge,std_charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify split safety, thresholds, and final report",
+          "project": {
+            "type": "unittest",
+            "module": "forecast_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner boundary regression passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_forecast"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches a split that lets training labels cross into validation",
+          "project": {
+            "type": "unittest",
+            "module": "test_forecast",
+            "defect": {
+              "history.py": "import csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected a UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef load_features(path):\n    examples, seen = [], set()\n    for row in read_table(path, FEATURE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        cutoff = utc_time(row[\"cutoff\"])\n        count = int(row[\"count\"])\n        charge = float(row[\"mean_charge\"]) if row[\"mean_charge\"] else None\n        if not beacon or count < 0 or ((count == 0) != (charge is None)):\n            raise ValueError(\"inconsistent feature row\")\n        if charge is not None and (not math.isfinite(charge) or not 0 <= charge <= 1000):\n            raise ValueError(\"invalid mean charge\")\n        key = (beacon, cutoff)\n        if key in seen:\n            raise ValueError(\"duplicate feature row\")\n        seen.add(key)\n        examples.append(Example(beacon, cutoff, charge))\n    return sorted(examples, key=lambda row: (row.cutoff, row.beacon))\n\n\ndef load_outages(path):\n    by_beacon = {}\n    for row in read_table(path, OUTAGE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_beacon.setdefault(beacon, []).append(utc_time(row[\"outage_at\"]))\n    return by_beacon\n\n\ndef label_rows(features, outages):\n    result = []\n    for row in features:\n        events = outages.get(row.beacon, ())\n        outage = any(row.cutoff <= at < row.cutoff + HORIZON for at in events)\n        result.append(replace(row, outage=outage))\n    return result\n\n\ndef split_rows(rows, validation_start, test_start, observed_through):\n    if not validation_start < test_start < observed_through:\n        raise ValueError(\"require validation start < test start < observed through\")\n    splits = {name: [] for name in (\"train\", \"validation\", \"test\", \"gap\", \"incomplete\")}\n    for row in rows:\n        end = row.cutoff + HORIZON\n        if end > observed_through:\n            split = \"incomplete\"\n        elif row.cutoff < validation_start:\n            split = \"train\" if row.cutoff < validation_start else \"gap\"\n        elif row.cutoff < test_start:\n            split = \"validation\" if end <= test_start else \"gap\"\n        else:\n            split = \"test\"\n        splits[split].append(row)\n    return splits\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document evaluation and tests",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m unittest -v test_forecast forecast_contract",
+              "python forecast.py data/features.csv data/outages.csv --out evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which data can choose the operating threshold?",
+        "choices": [
+          "Training defines candidates and validation picks among them.",
+          "All periods combined before evaluating.",
+          "The code always raises an error.",
+          "The held-out test outcomes."
+        ],
+        "answer": 0,
+        "feedback": "Later test outcomes come into view after the rule has been selected."
+      },
+      "reflectionPrompt": "Explain why the label gap exists. With a missed-outage cost of 2, compare your held-out rule with the no-alert baseline. Discuss one false alarm or miss and explain how you would investigate it without tuning on test."
+    },
+    "hints": [
+      "Which facts were available at cutoff, and which separately observed facts define the label?",
+      "Partition complete label horizons before fitting. Keep candidate values from training and compare them on validation.",
+      "Report both policies on the same later rows. Inspect one cost tradeoff and add a test for a horizon crossing the boundary."
+    ],
+    "concept": "A model is useful only when its evaluation reflects the information it will have when making decisions.",
+    "example": {
+      "code": "alerts = 0\noutages = 3\nprint({\"false_alarms\": alerts, \"misses\": outages})\n",
+      "note": "An always-healthy baseline makes the miss count visible."
+    },
+    "prediction": {
+      "prompt": "How many outages does the baseline miss?",
+      "choices": [
+        "The code always raises an error.",
+        "3",
+        "0",
+        "1"
+      ],
+      "answer": 1,
+      "feedback": "It makes no alerts, so every outage is a miss."
+    },
+    "transfer": {
+      "filename": "forecast.py",
+      "starter": "import argparse\nimport csv\nfrom pathlib import Path\nimport json\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom history import label_rows, load_features, load_outages, split_rows, utc_time\nfrom model import candidates_from_train, evaluate, predict, select_threshold\n\nMISSED_COST = 5\nVAL_START = \"2026-02-16T00:00:00Z\"\nTEST_START = \"2026-03-13T00:00:00Z\"\nOBSERVED_THROUGH = \"2026-04-01T00:00:00Z\"\n\n\ndef forecast(features_path, outage_path):\n    features = load_features(features_path)\n    outages = load_outages(outage_path)\n    # Label rows, split by time, fit on train, tune on validation, and report on test.\n    raise NotImplementedError\n\n\ndef write_errors(path, rows, threshold):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"beacon\", \"cutoff\", \"mean_charge\", \"error\"])\n        for row in rows:\n            alert = predict(row.charge, threshold)\n            if alert != row.outage:\n                writer.writerow([row.beacon, row.cutoff.isoformat().replace(\"+00:00\", \"Z\"),\n                                 row.charge, \"missed_outage\" if row.outage else \"false_alarm\"])\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Fit and evaluate a beacon alert on later data.\")\n    parser.add_argument(\"features\", type=Path)\n    parser.add_argument(\"outages\", type=Path)\n    parser.add_argument(\"--out\", required=True, type=Path)\n    args = parser.parse_args()\n    try:\n        report, test = forecast(args.features, args.outages)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"forecast\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            write_errors(staged / \"errors.csv\", test, report[\"validation_threshold\"])\n            staged.rename(args.out)\n    except (ValueError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote held-out metrics and errors.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "objective": "Fit and evaluate a 24-hour beacon outage alert using only the appropriate data at each step.",
+      "rules": [
+        "Load the two provided CSVs via history.py. A positive means at least one outage for the same beacon at a time in [cutoff, cutoff + 24 hours). Keep outcomes separate from charge.",
+        "Use the supplied UTC dates. Route cutoff rows to train, validation, or test. For train and validation, put a crossing label horizon in gap. Put rows with a label end later than observed_through in incomplete. A label end equal to its limit is allowed.",
+        "Use one alert feature, mean charge. Predict an alert for observed charge <= threshold. Missing history predicts no alert. The baseline uses -1 and stays healthy.",
+        "Generate candidates from training charges plus -1. Fit with FP + FN on training. Choose from those same candidates on validation using FP + 5 × FN. Break ties with the lowest threshold. Compute the two final scores on test after choosing.",
+        "Report counts tp, fp, tn, fn. Precision is tp/(tp+fp); recall is tp/(tp+fn). Return None for an undefined denominator. Raise ValueError if label and prediction counts differ.",
+        "Complete forecast() using the report and split plan described in report_spec.md. The supplied CLI writes report.json and errors.csv. Keep false alarms and missed outages visible, including ones with missing measurements.",
+        "Write a regression test covering an allowed label end exactly at the validation boundary and a label end just after that boundary. Keep both terminal commands in README.md and discuss at least one miss and one comparison against the baseline."
+      ],
+      "project": {
+        "archive": "beacon-failure-forecast-high-cost",
+        "argv": [
+          "data/features.csv",
+          "data/outages.csv",
+          "--out",
+          "evaluation"
+        ],
+        "files": {
+          "history.py": "import csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected a UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef load_features(path):\n    examples, seen = [], set()\n    for row in read_table(path, FEATURE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        cutoff = utc_time(row[\"cutoff\"])\n        count = int(row[\"count\"])\n        charge = float(row[\"mean_charge\"]) if row[\"mean_charge\"] else None\n        if not beacon or count < 0 or ((count == 0) != (charge is None)):\n            raise ValueError(\"inconsistent feature row\")\n        if charge is not None and (not math.isfinite(charge) or not 0 <= charge <= 1000):\n            raise ValueError(\"invalid mean charge\")\n        key = (beacon, cutoff)\n        if key in seen:\n            raise ValueError(\"duplicate feature row\")\n        seen.add(key)\n        examples.append(Example(beacon, cutoff, charge))\n    return sorted(examples, key=lambda row: (row.cutoff, row.beacon))\n\n\ndef load_outages(path):\n    by_beacon = {}\n    for row in read_table(path, OUTAGE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_beacon.setdefault(beacon, []).append(utc_time(row[\"outage_at\"]))\n    return by_beacon\n\n\ndef label_rows(features, outages):\n    # Attach a Boolean outcome for the next 24 hours for this beacon.\n    raise NotImplementedError\n\n\ndef split_rows(rows, validation_start, test_start, observed_through):\n    # Assign rows by cutoff and discard overlapping or incomplete horizons.\n    raise NotImplementedError\n",
+          "model.py": "from itertools import zip_longest\n\n\ndef predict(charge, threshold):\n    return charge is not None and charge <= threshold\n\n\ndef score(actual, predicted):\n    # Count every outcome and derive precision and recall.\n    raise NotImplementedError\n\n\ndef evaluate(rows, threshold):\n    return score((row.outage for row in rows), (predict(row.charge, threshold) for row in rows))\n\n\ndef candidates_from_train(rows):\n    raise NotImplementedError\n\n\ndef select_threshold(rows, candidates, missed_cost):\n    raise NotImplementedError\n",
+          "test_forecast.py": "import unittest\n\nfrom history import Example, split_rows, utc_time\n\n\nclass SplitRegression(unittest.TestCase):\n    # Check two training-side rows on opposite sides of the label-end boundary.\n    pass\n",
+          "README.md": "# Beacon Failure Forecast\n\nDocument the run, split, threshold, and held-out errors.\n"
+        },
+        "assets": {
+          "data/features.csv": "beacon,cutoff,count,mean_charge,std_charge\nEast,2026-01-01T12:00:00Z,0,,\nNorth,2026-01-01T12:00:00Z,2,64.00,9.00\nRidge,2026-01-01T12:00:00Z,2,48.00,2.00\nWest,2026-01-01T12:00:00Z,2,12.00,9.00\nEast,2026-01-02T12:00:00Z,2,55.00,2.00\nNorth,2026-01-02T12:00:00Z,2,85.00,2.00\nRidge,2026-01-02T12:00:00Z,2,18.00,4.00\nWest,2026-01-02T12:00:00Z,2,47.00,5.00\nEast,2026-01-03T12:00:00Z,2,83.00,3.00\nNorth,2026-01-03T12:00:00Z,2,81.00,4.00\nRidge,2026-01-03T12:00:00Z,2,81.00,5.00\nWest,2026-01-03T12:00:00Z,2,70.00,9.00\nEast,2026-01-04T12:00:00Z,2,56.00,1.00\nNorth,2026-01-04T12:00:00Z,2,70.00,3.00\nRidge,2026-01-04T12:00:00Z,2,64.00,8.00\nWest,2026-01-04T12:00:00Z,2,40.00,1.00\nEast,2026-01-05T12:00:00Z,2,34.00,6.00\nNorth,2026-01-05T12:00:00Z,2,80.00,9.00\nRidge,2026-01-05T12:00:00Z,2,50.00,9.00\nWest,2026-01-05T12:00:00Z,2,89.00,3.00\nEast,2026-01-06T12:00:00Z,2,46.00,7.00\nNorth,2026-01-06T12:00:00Z,2,80.00,4.00\nRidge,2026-01-06T12:00:00Z,2,88.00,2.00\nWest,2026-01-06T12:00:00Z,2,47.00,8.00\nEast,2026-01-07T12:00:00Z,2,13.00,2.00\nNorth,2026-01-07T12:00:00Z,2,95.00,6.00\nRidge,2026-01-07T12:00:00Z,2,77.00,8.00\nWest,2026-01-07T12:00:00Z,2,62.00,5.00\nEast,2026-01-08T12:00:00Z,2,38.00,9.00\nNorth,2026-01-08T12:00:00Z,2,43.00,6.00\nRidge,2026-01-08T12:00:00Z,2,73.00,1.00\nWest,2026-01-08T12:00:00Z,2,88.00,1.00\nEast,2026-01-09T12:00:00Z,2,28.00,7.00\nNorth,2026-01-09T12:00:00Z,2,84.00,7.00\nRidge,2026-01-09T12:00:00Z,2,64.00,5.00\nWest,2026-01-09T12:00:00Z,2,43.00,2.00\nEast,2026-01-10T12:00:00Z,2,83.00,6.00\nNorth,2026-01-10T12:00:00Z,2,52.00,2.00\nRidge,2026-01-10T12:00:00Z,2,96.00,3.00\nWest,2026-01-10T12:00:00Z,2,46.00,6.00\nEast,2026-01-11T12:00:00Z,2,41.00,5.00\nNorth,2026-01-11T12:00:00Z,2,75.00,1.00\nRidge,2026-01-11T12:00:00Z,2,54.00,1.00\nWest,2026-01-11T12:00:00Z,0,,\nEast,2026-01-12T12:00:00Z,2,16.00,4.00\nNorth,2026-01-12T12:00:00Z,2,96.00,8.00\nRidge,2026-01-12T12:00:00Z,2,86.00,5.00\nWest,2026-01-12T12:00:00Z,2,39.00,2.00\nEast,2026-01-13T12:00:00Z,2,67.00,9.00\nNorth,2026-01-13T12:00:00Z,2,60.00,1.00\nRidge,2026-01-13T12:00:00Z,2,80.00,4.00\nWest,2026-01-13T12:00:00Z,2,62.00,4.00\nEast,2026-01-14T12:00:00Z,2,47.00,7.00\nNorth,2026-01-14T12:00:00Z,2,78.00,6.00\nRidge,2026-01-14T12:00:00Z,0,,\nWest,2026-01-14T12:00:00Z,2,47.00,1.00\nEast,2026-01-15T12:00:00Z,2,53.00,6.00\nNorth,2026-01-15T12:00:00Z,2,51.00,8.00\nRidge,2026-01-15T12:00:00Z,2,55.00,3.00\nWest,2026-01-15T12:00:00Z,2,51.00,1.00\nEast,2026-01-16T12:00:00Z,2,15.00,9.00\nNorth,2026-01-16T12:00:00Z,2,17.00,1.00\nRidge,2026-01-16T12:00:00Z,2,40.00,3.00\nWest,2026-01-16T12:00:00Z,2,44.00,5.00\nEast,2026-01-17T12:00:00Z,2,86.00,2.00\nNorth,2026-01-17T12:00:00Z,0,,\nRidge,2026-01-17T12:00:00Z,2,74.00,2.00\nWest,2026-01-17T12:00:00Z,2,84.00,4.00\nEast,2026-01-18T12:00:00Z,2,26.00,6.00\nNorth,2026-01-18T12:00:00Z,2,85.00,5.00\nRidge,2026-01-18T12:00:00Z,2,88.00,5.00\nWest,2026-01-18T12:00:00Z,2,74.00,6.00\nEast,2026-01-19T12:00:00Z,2,93.00,3.00\nNorth,2026-01-19T12:00:00Z,2,14.00,3.00\nRidge,2026-01-19T12:00:00Z,2,45.00,8.00\nWest,2026-01-19T12:00:00Z,2,88.00,1.00\nEast,2026-01-20T12:00:00Z,0,,\nNorth,2026-01-20T12:00:00Z,2,49.00,7.00\nRidge,2026-01-20T12:00:00Z,2,84.00,9.00\nWest,2026-01-20T12:00:00Z,2,86.00,1.00\nEast,2026-01-21T12:00:00Z,2,70.00,5.00\nNorth,2026-01-21T12:00:00Z,2,64.00,8.00\nRidge,2026-01-21T12:00:00Z,2,61.00,7.00\nWest,2026-01-21T12:00:00Z,2,81.00,8.00\nEast,2026-01-22T12:00:00Z,2,66.00,9.00\nNorth,2026-01-22T12:00:00Z,2,59.00,1.00\nRidge,2026-01-22T12:00:00Z,2,22.00,3.00\nWest,2026-01-22T12:00:00Z,2,58.00,8.00\nEast,2026-01-23T12:00:00Z,2,41.00,8.00\nNorth,2026-01-23T12:00:00Z,2,75.00,1.00\nRidge,2026-01-23T12:00:00Z,2,90.00,4.00\nWest,2026-01-23T12:00:00Z,2,68.00,1.00\nEast,2026-01-24T12:00:00Z,2,51.00,1.00\nNorth,2026-01-24T12:00:00Z,2,82.00,5.00\nRidge,2026-01-24T12:00:00Z,2,78.00,1.00\nWest,2026-01-24T12:00:00Z,2,23.00,9.00\nEast,2026-01-25T12:00:00Z,2,95.00,9.00\nNorth,2026-01-25T12:00:00Z,2,48.00,7.00\nRidge,2026-01-25T12:00:00Z,2,20.00,5.00\nWest,2026-01-25T12:00:00Z,2,73.00,3.00\nEast,2026-01-26T12:00:00Z,2,87.00,6.00\nNorth,2026-01-26T12:00:00Z,2,78.00,3.00\nRidge,2026-01-26T12:00:00Z,2,65.00,9.00\nWest,2026-01-26T12:00:00Z,2,54.00,5.00\nEast,2026-01-27T12:00:00Z,2,15.00,3.00\nNorth,2026-01-27T12:00:00Z,2,85.00,4.00\nRidge,2026-01-27T12:00:00Z,2,86.00,1.00\nWest,2026-01-27T12:00:00Z,2,63.00,2.00\nEast,2026-01-28T12:00:00Z,2,66.00,2.00\nNorth,2026-01-28T12:00:00Z,2,84.00,2.00\nRidge,2026-01-28T12:00:00Z,2,47.00,3.00\nWest,2026-01-28T12:00:00Z,2,69.00,5.00\nEast,2026-01-29T12:00:00Z,2,52.00,6.00\nNorth,2026-01-29T12:00:00Z,2,23.00,2.00\nRidge,2026-01-29T12:00:00Z,2,15.00,3.00\nWest,2026-01-29T12:00:00Z,2,92.00,1.00\nEast,2026-01-30T12:00:00Z,2,88.00,4.00\nNorth,2026-01-30T12:00:00Z,2,96.00,2.00\nRidge,2026-01-30T12:00:00Z,2,48.00,5.00\nWest,2026-01-30T12:00:00Z,0,,\nEast,2026-01-31T12:00:00Z,2,94.00,5.00\nNorth,2026-01-31T12:00:00Z,2,49.00,1.00\nRidge,2026-01-31T12:00:00Z,2,76.00,7.00\nWest,2026-01-31T12:00:00Z,2,78.00,5.00\nEast,2026-02-01T12:00:00Z,2,87.00,8.00\nNorth,2026-02-01T12:00:00Z,2,91.00,2.00\nRidge,2026-02-01T12:00:00Z,2,93.00,7.00\nWest,2026-02-01T12:00:00Z,2,55.00,7.00\nEast,2026-02-02T12:00:00Z,2,78.00,1.00\nNorth,2026-02-02T12:00:00Z,2,54.00,4.00\nRidge,2026-02-02T12:00:00Z,0,,\nWest,2026-02-02T12:00:00Z,2,20.00,3.00\nEast,2026-02-03T12:00:00Z,2,55.00,2.00\nNorth,2026-02-03T12:00:00Z,2,48.00,9.00\nRidge,2026-02-03T12:00:00Z,2,45.00,8.00\nWest,2026-02-03T12:00:00Z,2,68.00,7.00\nEast,2026-02-04T12:00:00Z,2,13.00,3.00\nNorth,2026-02-04T12:00:00Z,2,14.00,6.00\nRidge,2026-02-04T12:00:00Z,2,94.00,8.00\nWest,2026-02-04T12:00:00Z,2,94.00,3.00\nEast,2026-02-05T12:00:00Z,2,50.00,9.00\nNorth,2026-02-05T12:00:00Z,0,,\nRidge,2026-02-05T12:00:00Z,2,14.00,9.00\nWest,2026-02-05T12:00:00Z,2,67.00,7.00\nEast,2026-02-06T12:00:00Z,2,28.00,8.00\nNorth,2026-02-06T12:00:00Z,2,48.00,9.00\nRidge,2026-02-06T12:00:00Z,2,40.00,1.00\nWest,2026-02-06T12:00:00Z,2,53.00,5.00\nEast,2026-02-07T12:00:00Z,2,63.00,6.00\nNorth,2026-02-07T12:00:00Z,2,63.00,2.00\nRidge,2026-02-07T12:00:00Z,2,81.00,2.00\nWest,2026-02-07T12:00:00Z,2,86.00,1.00\nEast,2026-02-08T12:00:00Z,0,,\nNorth,2026-02-08T12:00:00Z,2,88.00,6.00\nRidge,2026-02-08T12:00:00Z,2,67.00,9.00\nWest,2026-02-08T12:00:00Z,2,63.00,3.00\nEast,2026-02-09T12:00:00Z,2,60.00,7.00\nNorth,2026-02-09T12:00:00Z,2,78.00,5.00\nRidge,2026-02-09T12:00:00Z,2,62.00,5.00\nWest,2026-02-09T12:00:00Z,2,52.00,6.00\nEast,2026-02-10T12:00:00Z,2,47.00,4.00\nNorth,2026-02-10T12:00:00Z,2,76.00,1.00\nRidge,2026-02-10T12:00:00Z,2,86.00,3.00\nWest,2026-02-10T12:00:00Z,2,61.00,5.00\nEast,2026-02-11T12:00:00Z,2,81.00,4.00\nNorth,2026-02-11T12:00:00Z,2,41.00,7.00\nRidge,2026-02-11T12:00:00Z,2,72.00,4.00\nWest,2026-02-11T12:00:00Z,2,77.00,6.00\nEast,2026-02-12T12:00:00Z,2,90.00,1.00\nNorth,2026-02-12T12:00:00Z,2,24.00,6.00\nRidge,2026-02-12T12:00:00Z,2,52.00,8.00\nWest,2026-02-12T12:00:00Z,2,46.00,9.00\nEast,2026-02-13T12:00:00Z,2,76.00,6.00\nNorth,2026-02-13T12:00:00Z,2,92.00,5.00\nRidge,2026-02-13T12:00:00Z,2,55.00,4.00\nWest,2026-02-13T12:00:00Z,2,85.00,6.00\nEast,2026-02-14T12:00:00Z,2,68.00,3.00\nNorth,2026-02-14T12:00:00Z,2,51.00,9.00\nRidge,2026-02-14T12:00:00Z,2,64.00,5.00\nWest,2026-02-14T12:00:00Z,2,52.00,2.00\nEast,2026-02-15T12:00:00Z,2,17.00,9.00\nNorth,2026-02-15T12:00:00Z,2,35.00,1.00\nRidge,2026-02-15T12:00:00Z,2,72.00,3.00\nWest,2026-02-15T12:00:00Z,2,50.00,1.00\nEast,2026-02-16T12:00:00Z,2,75.00,8.00\nNorth,2026-02-16T12:00:00Z,2,43.00,4.00\nRidge,2026-02-16T12:00:00Z,2,95.00,8.00\nWest,2026-02-16T12:00:00Z,2,47.00,3.00\nEast,2026-02-17T12:00:00Z,2,80.00,3.00\nNorth,2026-02-17T12:00:00Z,2,66.00,4.00\nRidge,2026-02-17T12:00:00Z,2,52.00,5.00\nWest,2026-02-17T12:00:00Z,2,61.00,2.00\nEast,2026-02-18T12:00:00Z,2,65.00,1.00\nNorth,2026-02-18T12:00:00Z,2,54.00,8.00\nRidge,2026-02-18T12:00:00Z,2,96.00,4.00\nWest,2026-02-18T12:00:00Z,0,,\nEast,2026-02-19T12:00:00Z,2,28.00,9.00\nNorth,2026-02-19T12:00:00Z,2,30.00,8.00\nRidge,2026-02-19T12:00:00Z,2,49.00,4.00\nWest,2026-02-19T12:00:00Z,2,76.00,4.00\nEast,2026-02-20T12:00:00Z,2,49.00,5.00\nNorth,2026-02-20T12:00:00Z,2,13.00,8.00\nRidge,2026-02-20T12:00:00Z,2,15.00,5.00\nWest,2026-02-20T12:00:00Z,2,48.00,9.00\nEast,2026-02-21T12:00:00Z,2,12.00,1.00\nNorth,2026-02-21T12:00:00Z,2,55.00,5.00\nRidge,2026-02-21T12:00:00Z,0,,\nWest,2026-02-21T12:00:00Z,2,83.00,4.00\nEast,2026-02-22T12:00:00Z,2,45.00,9.00\nNorth,2026-02-22T12:00:00Z,2,14.00,8.00\nRidge,2026-02-22T12:00:00Z,2,19.00,2.00\nWest,2026-02-22T12:00:00Z,2,65.00,7.00\nEast,2026-02-23T12:00:00Z,2,79.00,5.00\nNorth,2026-02-23T12:00:00Z,2,27.00,5.00\nRidge,2026-02-23T12:00:00Z,2,83.00,2.00\nWest,2026-02-23T12:00:00Z,2,93.00,5.00\nEast,2026-02-24T12:00:00Z,2,26.00,1.00\nNorth,2026-02-24T12:00:00Z,0,,\nRidge,2026-02-24T12:00:00Z,2,81.00,3.00\nWest,2026-02-24T12:00:00Z,2,93.00,7.00\nEast,2026-02-25T12:00:00Z,2,62.00,7.00\nNorth,2026-02-25T12:00:00Z,2,38.00,9.00\nRidge,2026-02-25T12:00:00Z,2,89.00,9.00\nWest,2026-02-25T12:00:00Z,2,20.00,3.00\nEast,2026-02-26T12:00:00Z,2,81.00,9.00\nNorth,2026-02-26T12:00:00Z,2,77.00,1.00\nRidge,2026-02-26T12:00:00Z,2,63.00,9.00\nWest,2026-02-26T12:00:00Z,2,80.00,5.00\nEast,2026-02-27T12:00:00Z,0,,\nNorth,2026-02-27T12:00:00Z,2,51.00,4.00\nRidge,2026-02-27T12:00:00Z,2,60.00,2.00\nWest,2026-02-27T12:00:00Z,2,89.00,8.00\nEast,2026-02-28T12:00:00Z,2,22.00,6.00\nNorth,2026-02-28T12:00:00Z,2,18.00,5.00\nRidge,2026-02-28T12:00:00Z,2,52.00,1.00\nWest,2026-02-28T12:00:00Z,2,17.00,7.00\nEast,2026-03-01T12:00:00Z,2,94.00,9.00\nNorth,2026-03-01T12:00:00Z,2,92.00,6.00\nRidge,2026-03-01T12:00:00Z,2,60.00,9.00\nWest,2026-03-01T12:00:00Z,2,65.00,7.00\nEast,2026-03-02T12:00:00Z,2,63.00,8.00\nNorth,2026-03-02T12:00:00Z,2,88.00,6.00\nRidge,2026-03-02T12:00:00Z,2,89.00,4.00\nWest,2026-03-02T12:00:00Z,2,48.00,7.00\nEast,2026-03-03T12:00:00Z,2,69.00,8.00\nNorth,2026-03-03T12:00:00Z,2,76.00,9.00\nRidge,2026-03-03T12:00:00Z,2,84.00,4.00\nWest,2026-03-03T12:00:00Z,2,94.00,6.00\nEast,2026-03-04T12:00:00Z,2,89.00,3.00\nNorth,2026-03-04T12:00:00Z,2,50.00,5.00\nRidge,2026-03-04T12:00:00Z,2,31.00,4.00\nWest,2026-03-04T12:00:00Z,2,75.00,1.00\nEast,2026-03-05T12:00:00Z,2,47.00,5.00\nNorth,2026-03-05T12:00:00Z,2,13.00,2.00\nRidge,2026-03-05T12:00:00Z,2,91.00,7.00\nWest,2026-03-05T12:00:00Z,2,50.00,7.00\nEast,2026-03-06T12:00:00Z,2,78.00,7.00\nNorth,2026-03-06T12:00:00Z,2,36.00,8.00\nRidge,2026-03-06T12:00:00Z,2,24.00,2.00\nWest,2026-03-06T12:00:00Z,2,28.00,1.00\nEast,2026-03-07T12:00:00Z,2,93.00,7.00\nNorth,2026-03-07T12:00:00Z,2,77.00,7.00\nRidge,2026-03-07T12:00:00Z,2,74.00,5.00\nWest,2026-03-07T12:00:00Z,2,69.00,8.00\nEast,2026-03-08T12:00:00Z,2,64.00,7.00\nNorth,2026-03-08T12:00:00Z,2,24.00,7.00\nRidge,2026-03-08T12:00:00Z,2,54.00,6.00\nWest,2026-03-08T12:00:00Z,2,76.00,1.00\nEast,2026-03-09T12:00:00Z,2,31.00,4.00\nNorth,2026-03-09T12:00:00Z,2,58.00,2.00\nRidge,2026-03-09T12:00:00Z,2,36.00,5.00\nWest,2026-03-09T12:00:00Z,0,,\nEast,2026-03-10T12:00:00Z,2,68.00,4.00\nNorth,2026-03-10T12:00:00Z,2,13.00,7.00\nRidge,2026-03-10T12:00:00Z,2,85.00,6.00\nWest,2026-03-10T12:00:00Z,2,68.00,1.00\nEast,2026-03-11T12:00:00Z,2,53.00,3.00\nNorth,2026-03-11T12:00:00Z,2,68.00,6.00\nRidge,2026-03-11T12:00:00Z,2,16.00,5.00\nWest,2026-03-11T12:00:00Z,2,80.00,2.00\nEast,2026-03-12T12:00:00Z,2,59.00,4.00\nNorth,2026-03-12T12:00:00Z,2,30.00,8.00\nRidge,2026-03-12T12:00:00Z,0,,\nWest,2026-03-12T12:00:00Z,2,78.00,8.00\nEast,2026-03-13T12:00:00Z,2,58.00,4.00\nNorth,2026-03-13T12:00:00Z,2,47.00,4.00\nRidge,2026-03-13T12:00:00Z,2,78.00,7.00\nWest,2026-03-13T12:00:00Z,2,96.00,8.00\nEast,2026-03-14T12:00:00Z,2,70.00,4.00\nNorth,2026-03-14T12:00:00Z,2,74.00,7.00\nRidge,2026-03-14T12:00:00Z,2,64.00,4.00\nWest,2026-03-14T12:00:00Z,2,58.00,7.00\nEast,2026-03-15T12:00:00Z,2,64.00,4.00\nNorth,2026-03-15T12:00:00Z,0,,\nRidge,2026-03-15T12:00:00Z,2,53.00,3.00\nWest,2026-03-15T12:00:00Z,2,73.00,5.00\nEast,2026-03-16T12:00:00Z,2,45.00,7.00\nNorth,2026-03-16T12:00:00Z,2,38.00,8.00\nRidge,2026-03-16T12:00:00Z,2,59.00,6.00\nWest,2026-03-16T12:00:00Z,2,22.00,9.00\nEast,2026-03-17T12:00:00Z,2,49.00,2.00\nNorth,2026-03-17T12:00:00Z,2,55.00,9.00\nRidge,2026-03-17T12:00:00Z,2,55.00,7.00\nWest,2026-03-17T12:00:00Z,2,26.00,7.00\nEast,2026-03-18T12:00:00Z,0,,\nNorth,2026-03-18T12:00:00Z,2,59.00,6.00\nRidge,2026-03-18T12:00:00Z,2,14.00,2.00\nWest,2026-03-18T12:00:00Z,2,88.00,7.00\nEast,2026-03-19T12:00:00Z,2,58.00,4.00\nNorth,2026-03-19T12:00:00Z,2,62.00,4.00\nRidge,2026-03-19T12:00:00Z,2,65.00,3.00\nWest,2026-03-19T12:00:00Z,2,20.00,2.00\nEast,2026-03-20T12:00:00Z,2,89.00,3.00\nNorth,2026-03-20T12:00:00Z,2,70.00,4.00\nRidge,2026-03-20T12:00:00Z,2,45.00,2.00\nWest,2026-03-20T12:00:00Z,2,65.00,2.00\nEast,2026-03-21T12:00:00Z,2,51.00,6.00\nNorth,2026-03-21T12:00:00Z,2,86.00,1.00\nRidge,2026-03-21T12:00:00Z,2,87.00,6.00\nWest,2026-03-21T12:00:00Z,2,80.00,3.00\nEast,2026-03-22T12:00:00Z,2,28.00,7.00\nNorth,2026-03-22T12:00:00Z,2,79.00,3.00\nRidge,2026-03-22T12:00:00Z,2,82.00,9.00\nWest,2026-03-22T12:00:00Z,2,37.00,6.00\nEast,2026-03-23T12:00:00Z,2,45.00,4.00\nNorth,2026-03-23T12:00:00Z,2,74.00,6.00\nRidge,2026-03-23T12:00:00Z,2,95.00,5.00\nWest,2026-03-23T12:00:00Z,2,89.00,9.00\nEast,2026-03-24T12:00:00Z,2,47.00,7.00\nNorth,2026-03-24T12:00:00Z,2,86.00,3.00\nRidge,2026-03-24T12:00:00Z,2,19.00,3.00\nWest,2026-03-24T12:00:00Z,2,34.00,8.00\nEast,2026-03-25T12:00:00Z,2,68.00,4.00\nNorth,2026-03-25T12:00:00Z,2,83.00,3.00\nRidge,2026-03-25T12:00:00Z,2,26.00,8.00\nWest,2026-03-25T12:00:00Z,2,68.00,9.00\nEast,2026-03-26T12:00:00Z,2,12.00,9.00\nNorth,2026-03-26T12:00:00Z,2,86.00,6.00\nRidge,2026-03-26T12:00:00Z,2,93.00,9.00\nWest,2026-03-26T12:00:00Z,2,60.00,7.00\nEast,2026-03-27T12:00:00Z,2,90.00,4.00\nNorth,2026-03-27T12:00:00Z,2,86.00,6.00\nRidge,2026-03-27T12:00:00Z,2,50.00,1.00\nWest,2026-03-27T12:00:00Z,2,46.00,2.00\nEast,2026-03-28T12:00:00Z,2,63.00,1.00\nNorth,2026-03-28T12:00:00Z,2,94.00,8.00\nRidge,2026-03-28T12:00:00Z,2,60.00,9.00\nWest,2026-03-28T12:00:00Z,0,,\nEast,2026-03-29T12:00:00Z,2,68.00,5.00\nNorth,2026-03-29T12:00:00Z,2,93.00,5.00\nRidge,2026-03-29T12:00:00Z,2,61.00,8.00\nWest,2026-03-29T12:00:00Z,2,77.00,7.00\nEast,2026-03-30T12:00:00Z,2,17.00,7.00\nNorth,2026-03-30T12:00:00Z,2,47.00,4.00\nRidge,2026-03-30T12:00:00Z,2,42.00,6.00\nWest,2026-03-30T12:00:00Z,2,62.00,6.00\nEast,2026-03-31T12:00:00Z,2,60.00,4.00\nNorth,2026-03-31T12:00:00Z,2,45.00,1.00\nRidge,2026-03-31T12:00:00Z,0,,\nWest,2026-03-31T12:00:00Z,2,90.00,2.00\n",
+          "data/outages.csv": "beacon,outage_at\nNorth,2026-01-02T09:00:00Z\nRidge,2026-01-02T03:00:00Z\nWest,2026-01-01T23:00:00Z\nEast,2026-01-03T09:00:00Z\nRidge,2026-01-03T07:00:00Z\nWest,2026-01-03T05:00:00Z\nWest,2026-01-04T14:00:00Z\nEast,2026-01-06T07:00:00Z\nEast,2026-01-09T02:00:00Z\nEast,2026-01-09T16:00:00Z\nRidge,2026-01-09T15:00:00Z\nWest,2026-01-09T19:00:00Z\nEast,2026-01-10T21:00:00Z\nEast,2026-01-11T19:00:00Z\nRidge,2026-01-12T22:00:00Z\nWest,2026-01-13T06:00:00Z\nEast,2026-01-14T10:00:00Z\nEast,2026-01-16T13:00:00Z\nWest,2026-01-16T21:00:00Z\nNorth,2026-01-18T05:00:00Z\nNorth,2026-01-18T19:00:00Z\nEast,2026-01-20T00:00:00Z\nRidge,2026-01-19T18:00:00Z\nEast,2026-01-21T08:00:00Z\nNorth,2026-01-21T09:00:00Z\nRidge,2026-01-22T05:00:00Z\nEast,2026-01-23T06:00:00Z\nEast,2026-01-23T15:00:00Z\nEast,2026-01-25T06:00:00Z\nWest,2026-01-25T07:00:00Z\nNorth,2026-01-26T06:00:00Z\nEast,2026-01-29T06:00:00Z\nNorth,2026-01-29T02:00:00Z\nRidge,2026-01-28T17:00:00Z\nNorth,2026-01-30T04:00:00Z\nRidge,2026-01-30T11:00:00Z\nWest,2026-01-31T00:00:00Z\nNorth,2026-02-03T04:00:00Z\nWest,2026-02-03T09:00:00Z\nNorth,2026-02-03T23:00:00Z\nRidge,2026-02-04T11:00:00Z\nWest,2026-02-03T19:00:00Z\nEast,2026-02-04T17:00:00Z\nNorth,2026-02-04T19:00:00Z\nRidge,2026-02-04T13:00:00Z\nEast,2026-02-07T00:00:00Z\nWest,2026-02-07T00:00:00Z\nWest,2026-02-09T17:00:00Z\nNorth,2026-02-11T19:00:00Z\nWest,2026-02-12T08:00:00Z\nNorth,2026-02-13T04:00:00Z\nRidge,2026-02-13T19:00:00Z\nRidge,2026-02-15T07:00:00Z\nNorth,2026-02-15T23:00:00Z\nWest,2026-02-15T13:00:00Z\nEast,2026-02-17T06:00:00Z\nWest,2026-02-17T18:00:00Z\nNorth,2026-02-19T04:00:00Z\nEast,2026-02-19T16:00:00Z\nNorth,2026-02-19T14:00:00Z\nNorth,2026-02-20T19:00:00Z\nRidge,2026-02-20T17:00:00Z\nEast,2026-02-22T09:00:00Z\nEast,2026-02-23T09:00:00Z\nRidge,2026-02-22T23:00:00Z\nWest,2026-02-22T17:00:00Z\nNorth,2026-02-23T21:00:00Z\nEast,2026-02-24T22:00:00Z\nNorth,2026-02-26T06:00:00Z\nWest,2026-02-26T02:00:00Z\nNorth,2026-02-26T16:00:00Z\nWest,2026-02-27T07:00:00Z\nWest,2026-02-28T15:00:00Z\nRidge,2026-03-01T15:00:00Z\nEast,2026-03-02T17:00:00Z\nWest,2026-03-05T00:00:00Z\nNorth,2026-03-05T19:00:00Z\nWest,2026-03-05T14:00:00Z\nNorth,2026-03-06T13:00:00Z\nRidge,2026-03-07T10:00:00Z\nWest,2026-03-07T05:00:00Z\nEast,2026-03-08T04:00:00Z\nNorth,2026-03-07T14:00:00Z\nWest,2026-03-08T04:00:00Z\nNorth,2026-03-09T10:00:00Z\nRidge,2026-03-09T06:00:00Z\nNorth,2026-03-10T03:00:00Z\nRidge,2026-03-09T19:00:00Z\nNorth,2026-03-10T14:00:00Z\nNorth,2026-03-13T07:00:00Z\nRidge,2026-03-14T17:00:00Z\nNorth,2026-03-16T06:00:00Z\nRidge,2026-03-16T08:00:00Z\nNorth,2026-03-16T22:00:00Z\nWest,2026-03-16T16:00:00Z\nEast,2026-03-17T15:00:00Z\nRidge,2026-03-17T17:00:00Z\nWest,2026-03-18T07:00:00Z\nRidge,2026-03-18T19:00:00Z\nNorth,2026-03-19T15:00:00Z\nWest,2026-03-20T00:00:00Z\nNorth,2026-03-20T21:00:00Z\nEast,2026-03-22T02:00:00Z\nWest,2026-03-22T00:00:00Z\nEast,2026-03-22T16:00:00Z\nWest,2026-03-23T03:00:00Z\nRidge,2026-03-25T01:00:00Z\nWest,2026-03-24T22:00:00Z\nRidge,2026-03-25T20:00:00Z\nWest,2026-03-25T13:00:00Z\nEast,2026-03-26T14:00:00Z\nRidge,2026-03-28T11:00:00Z\nEast,2026-03-30T22:00:00Z\nRidge,2026-03-30T16:00:00Z\nEast,2026-03-31T13:00:00Z\nNorth,2026-03-31T17:00:00Z\nRidge,2026-03-31T19:00:00Z\n",
+          "generate_fixture.py": "\"\"\"Generate synthetic Survey Archive features and separately observed outages.\"\"\"\nimport csv\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\nfrom random import Random\n\nSTART = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)\nBEACONS = (\"East\", \"North\", \"Ridge\", \"West\")\n\n\ndef timestamp(value):\n    return value.isoformat(timespec=\"seconds\").replace(\"+00:00\", \"Z\")\n\n\ndef write_csv(path, fields, rows):\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow(fields)\n        writer.writerows(rows)\n\n\ndef generate(destination):\n    rng = Random(4029)\n    features, outages = [], []\n    for day in range(90):\n        cutoff = START + timedelta(days=day)\n        for station, beacon in enumerate(BEACONS):\n            low_charge = rng.randrange(100) < 31\n            charge = rng.randint(12, 55) if low_charge else rng.randint(45, 96)\n            spread = rng.randint(1, 9)\n            # Two readings placed inside the preceding hour have this mean and population spread.\n            missing = (day + station * 3) % 19 == 0\n            features.append((beacon, timestamp(cutoff), 0 if missing else 2,\n                             \"\" if missing else f\"{charge:.2f}\", \"\" if missing else f\"{spread:.2f}\"))\n            # The risk curve varies by station and across time. Some high-charge stations still fail.\n            risk = max(6, 82 - charge + station * 2 + (5 if day >= 65 else 0))\n            if rng.randrange(100) < risk:\n                outages.append((beacon, timestamp(cutoff + timedelta(hours=rng.randint(1, 23)))))\n    destination.mkdir(parents=True, exist_ok=True)\n    write_csv(destination / \"features.csv\", (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\"), features)\n    write_csv(destination / \"outages.csv\", (\"beacon\", \"outage_at\"), outages)\n\n\nif __name__ == \"__main__\":\n    generate(Path(__file__).resolve().parent / \"data\")\n",
+          "forecast_contract.py": "import csv\nfrom contextlib import redirect_stdout, redirect_stderr\nfrom datetime import timedelta\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nfrom forecast import forecast, main\nfrom history import Example, label_rows, load_features, split_rows, utc_time\nfrom model import candidates_from_train, score, select_threshold\n\nROOT = Path(__file__).resolve().parent\nEXPECTED_COST = 5\nEXPECTED_ALERT = 80.0\nEXPECTED_TEST_COUNTS = {\"tp\": 23, \"fp\": 30, \"tn\": 18, \"fn\": 1}\n\n\nclass ForecastContract(unittest.TestCase):\n    def test_outage_window_and_station_match(self):\n        time = utc_time(\"2026-01-05T12:00:00Z\")\n        features = [Example(name, time, 0.0) for name in (\"At\", \"Before\", \"End\", \"Other\", \"Missing\")]\n        outages = {\n            \"At\": [time], \"Before\": [time - timedelta(seconds=1)], \"End\": [time + timedelta(hours=24)],\n            \"Other\": [time + timedelta(hours=10)], \"Unrelated\": [time + timedelta(hours=1)],\n        }\n        self.assertEqual([row.outage for row in label_rows(features, outages)], [True, False, False, True, False])\n        self.assertEqual([row.outage for row in features], [False] * 5)\n\n    def test_periods_purge_crossing_labels_and_incomplete_followup(self):\n        val, test, end = map(utc_time, (\"2026-02-03T00:00:00Z\", \"2026-02-08T00:00:00Z\", \"2026-02-10T00:00:00Z\"))\n        rows = [Example(name, start, 0.0) for name, start in [\n            (\"train\", val - timedelta(days=1)), (\"gap1\", val - timedelta(seconds=1)),\n            (\"validation\", val), (\"gap2\", test - timedelta(hours=1)),\n            (\"test1\", test), (\"test2\", end - timedelta(days=1)), (\"incomplete\", end - timedelta(hours=1)),\n        ]]\n        parts = split_rows(rows, val, test, end)\n        self.assertEqual({key: [row.beacon for row in items] for key, items in parts.items()}, {\n            \"train\": [\"train\"], \"validation\": [\"validation\"], \"test\": [\"test1\", \"test2\"],\n            \"gap\": [\"gap1\", \"gap2\"], \"incomplete\": [\"incomplete\"],\n        })\n\n    def test_counts_metrics_and_missing_denominators(self):\n        self.assertEqual(score([True, True, False, False], [True, False, True, False]),\n                         {\"tp\": 1, \"fp\": 1, \"tn\": 1, \"fn\": 1, \"precision\": 0.5, \"recall\": 0.5})\n        self.assertEqual(score([False], [False]),\n                         {\"tp\": 0, \"fp\": 0, \"tn\": 1, \"fn\": 0, \"precision\": None, \"recall\": None})\n        with self.assertRaises(ValueError):\n            score([True], [])\n\n    def test_threshold_candidates_handle_zero_missing_and_ties(self):\n        time = utc_time(\"2026-01-05T12:00:00Z\")\n        rows = [Example(\"A\", time, 0.0, True), Example(\"B\", time, None, True), Example(\"C\", time, 4.0)]\n        self.assertEqual(candidates_from_train(rows), [-1.0, 0.0, 4.0])\n        self.assertEqual(select_threshold(rows[1:], [4.0, -1.0, 0.0], missed_cost=5), -1.0)\n        self.assertEqual(select_threshold(rows, [-1.0, 0.0, 4.0], missed_cost=5), 0.0)\n\n    def test_sample_report_uses_test_only_for_final_metrics(self):\n        baseline, _ = forecast(ROOT / \"data/features.csv\", ROOT / \"data/outages.csv\")\n        self.assertEqual(baseline[\"row_counts\"], {\"train\": 180, \"validation\": 96, \"test\": 72, \"gap\": 8, \"incomplete\": 4})\n        self.assertEqual(baseline[\"train_threshold\"], 45.0)\n        self.assertEqual(baseline[\"validation_threshold\"], EXPECTED_ALERT)\n        self.assertEqual(baseline[\"validation_missed_cost\"], EXPECTED_COST)\n        self.assertEqual({key: baseline[\"test_model\"][key] for key in EXPECTED_TEST_COUNTS}, EXPECTED_TEST_COUNTS)\n        self.assertEqual(baseline[\"test_baseline\"][\"fn\"], 24)\n        with TemporaryDirectory() as folder:\n            changed_log = Path(folder) / \"outages.csv\"\n            with (ROOT / \"data/outages.csv\").open(encoding=\"utf-8\", newline=\"\") as original:\n                rows = list(csv.reader(original))\n            with changed_log.open(\"w\", encoding=\"utf-8\", newline=\"\") as output:\n                writer = csv.writer(output)\n                writer.writerow(rows[0])\n                writer.writerows(row for row in rows[1:] if row[1] < \"2026-03-13T00:00:00Z\")\n            changed, _ = forecast(ROOT / \"data/features.csv\", changed_log)\n        self.assertNotEqual(changed[\"test_model\"], baseline[\"test_model\"])\n        self.assertEqual(changed[\"train_threshold\"], baseline[\"train_threshold\"])\n        self.assertEqual(changed[\"validation_threshold\"], baseline[\"validation_threshold\"])\n\n    def test_cli_outputs_and_preserves_existing_report(self):\n        with TemporaryDirectory() as folder:\n            dest = Path(folder) / \"evaluation\"\n            args = [\"forecast.py\", str(ROOT / \"data/features.csv\"), str(ROOT / \"data/outages.csv\"), \"--out\", str(dest)]\n            with patch(\"sys.argv\", args), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            raw = (dest / \"report.json\").read_bytes()\n            data = json.loads(raw)\n            with (dest / \"errors.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                errors = list(csv.DictReader(source))\n            self.assertEqual(len(errors), data[\"test_model\"][\"fp\"] + data[\"test_model\"][\"fn\"])\n            self.assertEqual({row[\"error\"] for row in errors}, {\"missed_outage\", \"false_alarm\"})\n            with patch(\"sys.argv\", args), redirect_stderr(StringIO()):\n                self.assertEqual(main(), 1)\n            self.assertEqual((dest / \"report.json\").read_bytes(), raw)\n\n    def test_invalid_feature_charge(self):\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"features.csv\"\n            path.write_text(\"beacon,cutoff,count,mean_charge,std_charge\\nEast,2026-01-01T12:00:00Z,1,NaN,0\\n\", encoding=\"utf-8\")\n            with self.assertRaises(ValueError):\n                load_features(path)\n",
+          "report_spec.md": "# Forecast report contract\n\n`forecast(features_path, outage_path)` returns `(report, test_rows)`.\nBuild the report using this shape, with actual values computed from the inputs.\n\n| Key | Contents |\n| --- | --- |\n| row_counts | Map each of train, validation, test, gap, incomplete to the number of rows |\n| split_plan | validation_start, test_start, observed_through as the provided UTC strings, plus horizon_hours set to 24 |\n| train_threshold | Lowest threshold minimizing equal-cost error on training |\n| validation_threshold | Lowest threshold minimizing the mission’s weighted error on validation |\n| validation_missed_cost | The supplied missed-outage cost |\n| test_baseline | tp, fp, tn, fn, precision, recall for the always-healthy baseline |\n| test_model | The same metrics for the validation-selected threshold |\n\nReturn the test rows in their original chronological order. If any required\nperiod is empty, raise ValueError with `need nonempty train, validation, and test periods`.\nUse None for undefined precision or recall. JSON writes these values as null.\n\nThe starter CLI writes the report and the tuned model’s missed outages and false\nalarms into a new output directory. Keep this behavior as you implement the model.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Write the held-out reports",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote held-out metrics and errors.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject an incompatible feature header",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/features.csv",
+              "data/outages.csv",
+              "--out",
+              "evaluation"
+            ],
+            "fixtures": {
+              "data/features.csv": "incorrect,header\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "expected header beacon,cutoff,count,mean_charge,std_charge\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify split safety, thresholds, and final report",
+          "project": {
+            "type": "unittest",
+            "module": "forecast_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner boundary regression passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_forecast"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches a split that lets training labels cross into validation",
+          "project": {
+            "type": "unittest",
+            "module": "test_forecast",
+            "defect": {
+              "history.py": "import csv\nfrom dataclasses import dataclass, replace\nfrom datetime import datetime, timedelta\nimport math\n\nHORIZON = timedelta(hours=24)\nFEATURE_FIELDS = (\"beacon\", \"cutoff\", \"count\", \"mean_charge\", \"std_charge\")\nOUTAGE_FIELDS = (\"beacon\", \"outage_at\")\n\n\n@dataclass(frozen=True)\nclass Example:\n    beacon: str\n    cutoff: datetime\n    charge: float | None\n    outage: bool = False\n\n\ndef utc_time(text):\n    value = datetime.fromisoformat(text)\n    if not text.endswith(\"Z\") or value.utcoffset() != timedelta(0):\n        raise ValueError(\"expected a UTC timestamp ending in Z\")\n    return value\n\n\ndef read_table(path, fields):\n    with path.open(encoding=\"utf-8\", newline=\"\") as source:\n        reader = csv.DictReader(source, strict=True)\n        if reader.fieldnames != list(fields):\n            raise ValueError(f\"expected header {','.join(fields)}\")\n        for row in reader:\n            if None in row or any(value is None for value in row.values()):\n                raise ValueError(f\"malformed record in {path.name}\")\n            yield row\n\n\ndef load_features(path):\n    examples, seen = [], set()\n    for row in read_table(path, FEATURE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        cutoff = utc_time(row[\"cutoff\"])\n        count = int(row[\"count\"])\n        charge = float(row[\"mean_charge\"]) if row[\"mean_charge\"] else None\n        if not beacon or count < 0 or ((count == 0) != (charge is None)):\n            raise ValueError(\"inconsistent feature row\")\n        if charge is not None and (not math.isfinite(charge) or not 0 <= charge <= 1000):\n            raise ValueError(\"invalid mean charge\")\n        key = (beacon, cutoff)\n        if key in seen:\n            raise ValueError(\"duplicate feature row\")\n        seen.add(key)\n        examples.append(Example(beacon, cutoff, charge))\n    return sorted(examples, key=lambda row: (row.cutoff, row.beacon))\n\n\ndef load_outages(path):\n    by_beacon = {}\n    for row in read_table(path, OUTAGE_FIELDS):\n        beacon = row[\"beacon\"].strip()\n        if not beacon:\n            raise ValueError(\"missing beacon in outage log\")\n        by_beacon.setdefault(beacon, []).append(utc_time(row[\"outage_at\"]))\n    return by_beacon\n\n\ndef label_rows(features, outages):\n    result = []\n    for row in features:\n        events = outages.get(row.beacon, ())\n        outage = any(row.cutoff <= at < row.cutoff + HORIZON for at in events)\n        result.append(replace(row, outage=outage))\n    return result\n\n\ndef split_rows(rows, validation_start, test_start, observed_through):\n    if not validation_start < test_start < observed_through:\n        raise ValueError(\"require validation start < test start < observed through\")\n    splits = {name: [] for name in (\"train\", \"validation\", \"test\", \"gap\", \"incomplete\")}\n    for row in rows:\n        end = row.cutoff + HORIZON\n        if end > observed_through:\n            split = \"incomplete\"\n        elif row.cutoff < validation_start:\n            split = \"train\" if row.cutoff < validation_start else \"gap\"\n        elif row.cutoff < test_start:\n            split = \"validation\" if end <= test_start else \"gap\"\n        else:\n            split = \"test\"\n        splits[split].append(row)\n    return splits\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document evaluation and tests",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m unittest -v test_forecast forecast_contract",
+              "python forecast.py data/features.csv data/outages.csv --out evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which data can choose the operating threshold?",
+        "choices": [
+          "All periods combined before evaluating.",
+          "The code always raises an error.",
+          "The held-out test outcomes.",
+          "Training defines candidates and validation picks among them."
+        ],
+        "answer": 3,
+        "feedback": "Later test outcomes come into view after the rule has been selected."
+      },
+      "reflectionPrompt": "Explain why the label gap exists. With a missed-outage cost of 5, compare your held-out rule with the no-alert baseline. Discuss one false alarm or miss and explain how you would investigate it without tuning on test."
     }
   }
 ]

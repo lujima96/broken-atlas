@@ -28,6 +28,8 @@ for (const chapter of chapters) {
     throw new Error(`${chapter.id} has a duplicate ID or an out-of-order prerequisite.`)
   }
   chapterIds.add(chapter.id)
+  const readingSections = new Map(chapter.cycles.map(cycle => [cycle.quest,
+    new Set(cycle.reading.sections.map(section => section.title))]))
 
   function needQuest(id, kind) {
     const quest = quests.get(id)
@@ -43,6 +45,9 @@ for (const chapter of chapters) {
         if (!allowedReferences.includes(question.reference) || prompts.has(question.prompt)) {
           throw new Error(`${chapter.id} ${label} has a repeated question or an invalid reading reference: ${question.prompt}`)
         }
+        if (!readingSections.get(question.reference)?.has(question.topic)) {
+          throw new Error(`${chapter.id} ${label} points to a missing reading section: ${question.topic}`)
+        }
         prompts.add(question.prompt)
       }
     }
@@ -51,7 +56,10 @@ for (const chapter of chapters) {
 
   const quizPrompts = new Set()
   for (const cycle of chapter.cycles) {
-    needQuest(cycle.quest, 'quest')
+    const quest = needQuest(cycle.quest, 'quest')
+    if (quest.kind !== 'quest' || cycle.reading.run.trim() !== quest.example.code.trim()) {
+      throw new Error(`${cycle.quest} must show the same worked example beside its prediction prompt.`)
+    }
     checkReferences('reading quiz', cycle.quiz, [cycle.quest], quizPrompts)
     if (cycle.earlierQuiz) checkReferences('archived quiz', cycle.earlierQuiz, [cycle.quest])
     if (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10)) {

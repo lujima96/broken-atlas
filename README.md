@@ -57,6 +57,14 @@ The Survey Archive follows The Watchtower. Use pandas to audit missing values an
 
 Each feature row uses measurements available before its prediction cutoff. The learner writes a regression test that must catch inclusion of a cutoff-time reading. The independent mission changes the lookback from 60 to 120 minutes and keeps the same cutoff. Follow the exported README to run the pipeline and tests in a Python 3.12 environment.
 
+## Beacon Failure Forecast
+
+The Forecast Spire follows The Survey Archive. Label the next 24 hours from a separate outage log, split by time with gaps for crossing labels, and fit a simple threshold from charge readings. Compare the validation-selected rule with an always-healthy baseline on held-out cutoffs. The independent variant raises the cost of a missed outage.
+
+The exported project includes a reproducible 90-day synthetic fixture, a CLI that writes metrics and held-out errors, and a regression test for crossing label horizons. Follow its README to reproduce the evaluation with standard Python 3.12.
+
+The [curriculum readiness audit](docs/curriculum-audit.md) covers each chapter’s mission prerequisites and handoff to the next chapter.
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.

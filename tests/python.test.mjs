@@ -6,6 +6,7 @@ import { loadPyodide } from 'pyodide'
 
 const file = url => readFile(new URL(url, import.meta.url), 'utf8')
 const curriculum = JSON.parse(await file('../src/content/ashen-reach.json'))
+const chapters = JSON.parse(await file('../src/content/chapters.json'))
 let pyodide
 let grade
 
@@ -43,6 +44,23 @@ for (const quest of curriculum.filter(quest => quest.kind !== 'delve')) {
 }
 
 const courier = curriculum.find(quest => quest.id === 'skyport-courier').task
+
+test('chapter reading examples run with the same Python packages and inputs as the browser', async () => {
+  pyodide.setStdout({ batched() {} })
+  for (const chapter of chapters) {
+    for (const cycle of chapter.cycles) {
+      const { task } = curriculum.find(quest => quest.id === cycle.quest)
+      const needed = task.packages?.filter(name => !Object.hasOwn(pyodide.loadedPackages, name))
+      if (needed?.length) await pyodide.loadPackage(needed)
+      const examples = [...cycle.reading.sections.flatMap(section => section.example ? [section.example] : []),
+        { code: cycle.reading.run }]
+      for (const { code, input } of examples) {
+        const result = submit({ ...task, input }, code, 'run')
+        assert.equal(result.diagnostic, undefined, `${chapter.id}/${cycle.quest}: ${result.diagnostic?.message}`)
+      }
+    }
+  }
+})
 
 test('syntax and runtime diagnostics point to learner lines', () => {
   const syntax = submit(courier, 'def load_courier(weights, capacity)\n    pass')

@@ -58,7 +58,7 @@
             [
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "Which expression produces the number 7?",
                 "choices": [
                   "\"5\" + \"2\"",
@@ -70,7 +70,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Commands run in order",
                 "prompt": "What does the program display?",
                 "choices": [
                   "3",
@@ -83,7 +83,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "What value type does input() produce after someone types 12?",
                 "choices": [
                   "Text",
@@ -182,7 +182,7 @@
             [
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "Which expression produces an integer?",
                 "choices": [
                   "\"8\"",
@@ -194,7 +194,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Commands run in order",
                 "prompt": "What is spare at the end?",
                 "choices": [
                   "6",
@@ -207,7 +207,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Literals, names, and the current state",
                 "prompt": "What is traced when you write the current values of fuel and spare?",
                 "choices": [
                   "The program’s current state",
@@ -317,7 +317,7 @@
             [
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "Which expression produces the number 7?",
                 "choices": [
                   "\"5\" + \"2\"",
@@ -329,7 +329,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Commands run in order",
                 "prompt": "What does the program display?",
                 "choices": [
                   "3",
@@ -342,7 +342,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "What value type does input() produce after someone types 12?",
                 "choices": [
                   "Text",
@@ -356,7 +356,7 @@
             [
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Read input and display output",
                 "prompt": "Which expression produces an integer?",
                 "choices": [
                   "\"8\"",
@@ -368,7 +368,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Commands run in order",
                 "prompt": "What is spare at the end?",
                 "choices": [
                   "6",
@@ -381,7 +381,7 @@
               },
               {
                 "reference": "ember-ledger",
-                "topic": "State and integer arithmetic",
+                "topic": "Literals, names, and the current state",
                 "prompt": "What is traced when you write the current values of fuel and spare?",
                 "choices": [
                   "The program’s current state",
@@ -436,7 +436,7 @@
             [
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Comparisons and exact cutoffs",
                 "prompt": "Is 4 < 4 true?",
                 "choices": [
                   "Yes",
@@ -447,7 +447,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Combine Boolean decisions",
                 "prompt": "Which pair makes storm and not staffed true?",
                 "choices": [
                   "True, True",
@@ -459,7 +459,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Make conflicting rules explicit",
                 "prompt": "What does this function return at x = 0?",
                 "choices": [
                   "\"closed\"",
@@ -560,7 +560,7 @@
             [
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Comparisons and exact cutoffs",
                 "prompt": "Which expression accepts a charge of exactly 3?",
                 "choices": [
                   "charge > 3",
@@ -572,7 +572,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Combine Boolean decisions",
                 "prompt": "When is rain or snow false?",
                 "choices": [
                   "Both are false",
@@ -584,7 +584,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Make conflicting rules explicit",
                 "prompt": "What is returned for strength = 1?",
                 "choices": [
                   "\"normal\"",
@@ -693,7 +693,7 @@
             [
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Comparisons and exact cutoffs",
                 "prompt": "Is 4 < 4 true?",
                 "choices": [
                   "Yes",
@@ -704,7 +704,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Combine Boolean decisions",
                 "prompt": "Which pair makes storm and not staffed true?",
                 "choices": [
                   "True, True",
@@ -716,7 +716,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Make conflicting rules explicit",
                 "prompt": "What does this function return at x = 0?",
                 "choices": [
                   "\"closed\"",
@@ -731,7 +731,7 @@
             [
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Comparisons and exact cutoffs",
                 "prompt": "Which expression accepts a charge of exactly 3?",
                 "choices": [
                   "charge > 3",
@@ -743,7 +743,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Combine Boolean decisions",
                 "prompt": "When is rain or snow false?",
                 "choices": [
                   "Both are false",
@@ -755,7 +755,7 @@
               },
               {
                 "reference": "beacon-rules",
-                "topic": "Boolean logic and branch priority",
+                "topic": "Make conflicting rules explicit",
                 "prompt": "What is returned for strength = 1?",
                 "choices": [
                   "\"normal\"",
@@ -801,6 +801,13 @@
             {
               "title": "Decide when the result is ready",
               "text": "An unconditional `return` in a loop exits the function on its first iteration. To return a count, sum, or result list for all items, place the return at the same indentation as the `for` line, after the loop. That also gives a predictable result for an empty input. Later, when a task needs the first match, an early return can be useful.\n\nBackend services use loops to check submitted rows and compute totals. ML preprocessing uses the same pattern to filter observations. In both cases, write down which values count and what should happen on an empty list."
+            },
+            {
+              "title": "Mission prep · finish the total before choosing a state",
+              "text": "The final mission combines three ideas you practiced separately. Convert the starting text once. Walk through the whole delivery list and update the total only for accepted amounts. Choose the operating state after the loop. Try one example with no deliveries and one where a later delivery crosses a threshold. A threshold equality belongs in your tests.\n\nRead the starter signature the way you read the earlier function calls. The tests supply arguments and inspect the returned object. A print inside the loop can help you trace during development.",
+              "example": {
+                "code": "balance = int(\"-2\")\nfor delivery in [3, -1, 4]:\n    if delivery > 0:\n        balance += delivery\nprint(balance)\nprint(\"above target\" if balance >= 5 else \"below target\")\n"
+              }
             }
           ],
           "run": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)"
@@ -811,7 +818,7 @@
             [
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "What is total after the second item?",
                 "choices": [
                   "1",
@@ -824,7 +831,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Lists and repeated work",
                 "prompt": "How many times does the body run for []?",
                 "choices": [
                   "0",
@@ -836,7 +843,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "Where should you initialize a count that spans all iterations?",
                 "choices": [
                   "Inside the condition",
@@ -935,7 +942,7 @@
             [
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "What is count after the loop?",
                 "choices": [
                   "1",
@@ -948,7 +955,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Filter and keep an invariant",
                 "prompt": "Which invariant describes counting valid records?",
                 "choices": [
                   "The count equals the sum of record values.",
@@ -960,7 +967,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Decide when the result is ready",
                 "prompt": "Why place an unconditional return after the loop?",
                 "choices": [
                   "Returning inside can stop after the first item.",
@@ -1067,7 +1074,7 @@
             [
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "What is total after the second item?",
                 "choices": [
                   "1",
@@ -1080,7 +1087,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Lists and repeated work",
                 "prompt": "How many times does the body run for []?",
                 "choices": [
                   "0",
@@ -1092,7 +1099,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "Where should you initialize a count that spans all iterations?",
                 "choices": [
                   "Inside the condition",
@@ -1106,7 +1113,7 @@
             [
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Count and sum with accumulators",
                 "prompt": "What is count after the loop?",
                 "choices": [
                   "1",
@@ -1119,7 +1126,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Filter and keep an invariant",
                 "prompt": "Which invariant describes counting valid records?",
                 "choices": [
                   "The count equals the sum of record values.",
@@ -1131,7 +1138,7 @@
               },
               {
                 "reference": "supply-watch",
-                "topic": "Iteration and the running total",
+                "topic": "Decide when the result is ready",
                 "prompt": "Why place an unconditional return after the loop?",
                 "choices": [
                   "Returning inside can stop after the first item.",
@@ -1152,7 +1159,7 @@
         [
           {
             "reference": "ember-ledger",
-            "topic": "State and integer arithmetic",
+            "topic": "Commands run in order",
             "prompt": "What does the program print?",
             "choices": [
               "53",
@@ -1165,7 +1172,7 @@
           },
           {
             "reference": "beacon-rules",
-            "topic": "Boolean logic and branch priority",
+            "topic": "Comparisons and exact cutoffs",
             "prompt": "Which test includes 6 and excludes 7?",
             "choices": [
               "x < 6",
@@ -1177,7 +1184,7 @@
           },
           {
             "reference": "supply-watch",
-            "topic": "Iteration and the running total",
+            "topic": "Count and sum with accumulators",
             "prompt": "What is total after checking the empty list?",
             "choices": [
               "0",
@@ -1190,7 +1197,7 @@
           },
           {
             "reference": "supply-watch",
-            "topic": "Iteration and the running total",
+            "topic": "Filter and keep an invariant",
             "prompt": "Which line creates the bug in a count of positive values?",
             "choices": [
               "Line 1",
@@ -1205,7 +1212,7 @@
         [
           {
             "reference": "ember-ledger",
-            "topic": "State and integer arithmetic",
+            "topic": "Commands run in order",
             "prompt": "What is stock now?",
             "choices": [
               "\"8\"",
@@ -1218,7 +1225,7 @@
           },
           {
             "reference": "beacon-rules",
-            "topic": "Boolean logic and branch priority",
+            "topic": "Combine Boolean decisions",
             "prompt": "Which values make wind < 5 and staffed true?",
             "choices": [
               "wind 5, staffed True",
@@ -1230,7 +1237,7 @@
           },
           {
             "reference": "supply-watch",
-            "topic": "Iteration and the running total",
+            "topic": "Filter and keep an invariant",
             "prompt": "How many values are counted by the strict comparison?",
             "choices": [
               "1",
@@ -1243,7 +1250,7 @@
           },
           {
             "reference": "beacon-rules",
-            "topic": "Boolean logic and branch priority",
+            "topic": "Make conflicting rules explicit",
             "prompt": "For x = 0, which branch should be moved first so the function returns \"empty\"?",
             "choices": [
               "The x < 5 check",
@@ -1291,9 +1298,16 @@
             {
               "title": "Protect reserved resources",
               "text": "If a skiff has room for 9 units and 2 units must stay free, the cargo limit is 7. Compare accepted cargo against that smaller limit. With 5 units already accepted, 2 remain. Treat the reserve as part of the starting state instead of subtracting it again for every item.\n\nTest the boundaries: an empty manifest, invalid numbers at the front, acceptance of an exact fit, and a heavy parcel followed by a lighter one. That last case tells you whether your loop really continues or stops. A service handling queued jobs faces the same decision when it skips a malformed job or stops because capacity has run out."
+            },
+            {
+              "title": "Mission prep · trace accepted and rejected cargo",
+              "text": "Begin with the usable space after accounting for the reserve. The built-in max(0, capacity - reserve) keeps usable space at zero if the reserve is too large. Track separate values for accepted weights, number rejected, and remaining space. Test a rejection between two accepted parcels so a premature return or break is visible.\n\nFor each row in your trace, record the candidate weight, the decision, and the space after the decision. An exact fit is allowed. In the variant, the hatch closes once an oversized positive parcel arrives, and the rule changes which later entries are observable.",
+              "example": {
+                "code": "capacity, reserve = 9, 3\nspace = max(0, capacity - reserve)\nfor weight in [4, 3, 2]:\n    fits = 0 < weight <= space\n    if fits:\n        space -= weight\n    print(weight, fits, space)\n"
+              }
             }
           ],
-          "run": "total = 0\nfor value in [2, -1, 3]:\n    if value <= 0:\n        continue\n    total += value\nprint(total)"
+          "run": "remaining = 6\nloaded = []\nfor weight in [4, 3, 2]:\n    if weight > remaining:\n        continue\n    loaded.append(weight)\n    remaining -= weight\n    print(\"loaded\", weight, \"remaining\", remaining)\nprint(loaded)\n"
         },
         "quiz": {
           "minimum": 8,
@@ -1301,7 +1315,7 @@
             [
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Separate validation from capacity",
                 "prompt": "Remaining space is 2. Which weight fits exactly?",
                 "choices": [
                   "0",
@@ -1313,7 +1327,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Which keyword checks the next parcel after a rejection?",
                 "choices": [
                   "break",
@@ -1325,7 +1339,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Trace the state one candidate at a time",
                 "prompt": "A rejected parcel has weight 8. Used space was 3. What is used space now?",
                 "choices": [
                   "3",
@@ -1423,7 +1437,7 @@
             [
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Protect reserved resources",
                 "prompt": "Capacity is 9 and reserve is 2. What capacity is available for cargo?",
                 "choices": [
                   "9",
@@ -1435,7 +1449,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Which keyword ends the loading loop when the hatch is blocked?",
                 "choices": [
                   "break",
@@ -1447,7 +1461,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Starting at total 0, what is printed?",
                 "choices": [
                   "0",
@@ -1556,7 +1570,7 @@
             [
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Separate validation from capacity",
                 "prompt": "Remaining space is 2. Which weight fits exactly?",
                 "choices": [
                   "0",
@@ -1568,7 +1582,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Which keyword checks the next parcel after a rejection?",
                 "choices": [
                   "break",
@@ -1580,7 +1594,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Trace the state one candidate at a time",
                 "prompt": "A rejected parcel has weight 8. Used space was 3. What is used space now?",
                 "choices": [
                   "3",
@@ -1594,7 +1608,7 @@
             [
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Protect reserved resources",
                 "prompt": "Capacity is 9 and reserve is 2. What capacity is available for cargo?",
                 "choices": [
                   "9",
@@ -1606,7 +1620,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Which keyword ends the loading loop when the hatch is blocked?",
                 "choices": [
                   "break",
@@ -1618,7 +1632,7 @@
               },
               {
                 "reference": "skyport-courier",
-                "topic": "Loop control and state invariants",
+                "topic": "Continue, break, and return",
                 "prompt": "Starting at total 0, what is printed?",
                 "choices": [
                   "0",
@@ -1640,7 +1654,7 @@
         [
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Continue, break, and return",
             "prompt": "What is remaining after the second iteration?",
             "choices": [
               "1",
@@ -1653,7 +1667,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Separate validation from capacity",
             "prompt": "A loader rejects a parcel that exactly fills the available room. Which guard could cause this bug?",
             "choices": [
               "weight > remaining",
@@ -1665,7 +1679,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Trace the state one candidate at a time",
             "prompt": "Why is used changed only after acceptance?",
             "choices": [
               "Used equals the sum of accepted weights.",
@@ -1677,7 +1691,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Continue, break, and return",
             "prompt": "What is printed?",
             "choices": [
               "3",
@@ -1692,7 +1706,7 @@
         [
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Continue, break, and return",
             "prompt": "What does the program print?",
             "choices": [
               "6",
@@ -1705,7 +1719,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Protect reserved resources",
             "prompt": "Which decision protects a reserve of 3 on a skiff with capacity 8 and used cargo 4?",
             "choices": [
               "Accept a candidate of weight 2",
@@ -1717,7 +1731,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Continue, break, and return",
             "prompt": "Which input distinguishes skipping an oversized parcel from stopping at it?",
             "choices": [
               "[9, 1] with room for 5",
@@ -1729,7 +1743,7 @@
           },
           {
             "reference": "skyport-courier",
-            "topic": "Loop control and state invariants",
+            "topic": "Trace the state one candidate at a time",
             "prompt": "A branch appends an accepted weight but leaves used unchanged. What may go wrong on a later iteration?",
             "choices": [
               "A valid item always becomes negative.",
@@ -1786,7 +1800,7 @@
             [
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "What does the function return for level(2)?",
                 "choices": [
                   "3",
@@ -1799,7 +1813,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Split responsibilities in a useful place",
                 "prompt": "Who should own the running total when a helper decides if one observation qualifies?",
                 "choices": [
                   "The caller",
@@ -1811,7 +1825,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "What can you do with a returned Boolean?",
                 "choices": [
                   "Only print it",
@@ -1911,7 +1925,7 @@
             [
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Define a function, then call it",
                 "prompt": "Which statement runs the function named verify?",
                 "choices": [
                   "def verify(flag):",
@@ -1923,7 +1937,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "A helper only prints a number and has no return statement. What does the caller receive?",
                 "choices": [
                   "The printed number",
@@ -1935,7 +1949,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Split responsibilities in a useful place",
                 "prompt": "Where should a shared threshold rule live?",
                 "choices": [
                   "In one reusable helper",
@@ -2044,7 +2058,7 @@
             [
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "What does the function return for level(2)?",
                 "choices": [
                   "3",
@@ -2057,7 +2071,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Split responsibilities in a useful place",
                 "prompt": "Who should own the running total when a helper decides if one observation qualifies?",
                 "choices": [
                   "The caller",
@@ -2069,7 +2083,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "What can you do with a returned Boolean?",
                 "choices": [
                   "Only print it",
@@ -2083,7 +2097,7 @@
             [
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Define a function, then call it",
                 "prompt": "Which statement runs the function named verify?",
                 "choices": [
                   "def verify(flag):",
@@ -2095,7 +2109,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Use the result instead of printing it",
                 "prompt": "A helper only prints a number and has no return statement. What does the caller receive?",
                 "choices": [
                   "The printed number",
@@ -2107,7 +2121,7 @@
               },
               {
                 "reference": "signal-functions",
-                "topic": "Decomposition and local state",
+                "topic": "Split responsibilities in a useful place",
                 "prompt": "Where should a shared threshold rule live?",
                 "choices": [
                   "In one reusable helper",
@@ -2145,6 +2159,13 @@
             {
               "title": "Estimate the work of a linear scan",
               "text": "A linear scan checks records in sequence. Checking all n records takes n inspections. If the task only wants the first match, return immediately when you find it. When the first record matches, one inspection is enough. When no records match or the only match is last, a scan must inspect every record.\n\nReturning only the first match needs space to keep a single result. Collecting all matches in a list uses space for one result per match. A dictionary of counts keeps one number per distinct category, rather than a copy of every input. This is useful for backend reports and for checking how many records belong to each label before evaluating an ML model."
+            },
+            {
+              "title": "Mission prep · keep quota and identity separate",
+              "text": "Let a helper inspect one record. Give the outer loop ownership of the remaining quota and accepted IDs. Read fields with clear defaults so a missing verification flag behaves like an unverified record. Keep the quota unchanged for invalid, oversized, or duplicate reports.\n\nIn the independent variant, an ID only becomes used after its first accepted report. A list already supports membership with in. Start with accepted IDs in a list. The next chapter introduces sets for faster repeated membership checks.",
+              "example": {
+                "code": "accepted = [\"east\"]\nfor record in [{\"id\": \"east\", \"size\": 4}, {\"id\": \"west\"}]:\n    print(record[\"id\"], record.get(\"size\", 0), record[\"id\"] in accepted)\n"
+              }
             }
           ],
           "run": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))"
@@ -2155,7 +2176,7 @@
             [
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Treat missing and present values differently",
                 "prompt": "What does record.get(\"ready\", True) return for {\"ready\": False}?",
                 "choices": [
                   "True",
@@ -2167,7 +2188,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "A linear scan finds no match among 8 records. How many are inspected?",
                 "choices": [
                   "1",
@@ -2179,7 +2200,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Choose a list for order and a dictionary for named fields",
                 "prompt": "Which list index selects the first entry?",
                 "choices": [
                   "0",
@@ -2278,7 +2299,7 @@
             [
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Treat missing and present values differently",
                 "prompt": "Which expression supplies zero if \"charge\" is missing?",
                 "choices": [
                   "record[\"charge\"]",
@@ -2290,7 +2311,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "A search stops as soon as the first entry matches. How many records were inspected?",
                 "choices": [
                   "0",
@@ -2302,7 +2323,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "What grows if you append a name for every match?",
                 "choices": [
                   "The input records",
@@ -2409,7 +2430,7 @@
             [
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Treat missing and present values differently",
                 "prompt": "What does record.get(\"ready\", True) return for {\"ready\": False}?",
                 "choices": [
                   "True",
@@ -2421,7 +2442,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "A linear scan finds no match among 8 records. How many are inspected?",
                 "choices": [
                   "1",
@@ -2433,7 +2454,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Choose a list for order and a dictionary for named fields",
                 "prompt": "Which list index selects the first entry?",
                 "choices": [
                   "0",
@@ -2447,7 +2468,7 @@
             [
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Treat missing and present values differently",
                 "prompt": "Which expression supplies zero if \"charge\" is missing?",
                 "choices": [
                   "record[\"charge\"]",
@@ -2459,7 +2480,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "A search stops as soon as the first entry matches. How many records were inspected?",
                 "choices": [
                   "0",
@@ -2471,7 +2492,7 @@
               },
               {
                 "reference": "storehouse-records",
-                "topic": "Key lookup, memory, and linear search",
+                "topic": "Estimate the work of a linear scan",
                 "prompt": "What grows if you append a name for every match?",
                 "choices": [
                   "The input records",
@@ -2492,7 +2513,7 @@
         [
           {
             "reference": "signal-functions",
-            "topic": "Decomposition and local state",
+            "topic": "Trace local names during a call",
             "prompt": "What does call(2) return?",
             "choices": [
               "5",
@@ -2505,7 +2526,7 @@
           },
           {
             "reference": "storehouse-records",
-            "topic": "Key lookup, memory, and linear search",
+            "topic": "Treat missing and present values differently",
             "prompt": "Which statement retrieves False when verified is missing?",
             "choices": [
               "record[\"verified\"]",
@@ -2517,7 +2538,7 @@
           },
           {
             "reference": "storehouse-records",
-            "topic": "Key lookup, memory, and linear search",
+            "topic": "Estimate the work of a linear scan",
             "prompt": "The selected name is last among 12 entries. How many does a first-match linear scan inspect?",
             "choices": [
               "1",
@@ -2529,7 +2550,7 @@
           },
           {
             "reference": "signal-functions",
-            "topic": "Decomposition and local state",
+            "topic": "Use the result instead of printing it",
             "prompt": "Which expression is the bug if check should return the Boolean it computes?",
             "choices": [
               "return score >= 3",
@@ -2543,7 +2564,7 @@
         [
           {
             "reference": "signal-functions",
-            "topic": "Decomposition and local state",
+            "topic": "Use the result instead of printing it",
             "prompt": "What does twice(3) return?",
             "choices": [
               "5",
@@ -2556,7 +2577,7 @@
           },
           {
             "reference": "storehouse-records",
-            "topic": "Key lookup, memory, and linear search",
+            "topic": "Treat missing and present values differently",
             "prompt": "What does charge.get(\"level\", 4) return?",
             "choices": [
               "0",
@@ -2569,7 +2590,7 @@
           },
           {
             "reference": "storehouse-records",
-            "topic": "Key lookup, memory, and linear search",
+            "topic": "Estimate the work of a linear scan",
             "prompt": "A list scan collects six matches out of ten records. How many entries are stored in the output?",
             "choices": [
               "10",
@@ -2581,7 +2602,7 @@
           },
           {
             "reference": "signal-functions",
-            "topic": "Decomposition and local state",
+            "topic": "Trace local names during a call",
             "prompt": "Why pass amount into a helper as a parameter?",
             "choices": [
               "The helper can work with each call’s own value.",
@@ -2658,7 +2679,7 @@
               }
             }
           ],
-          "run": "remaining = 7\nwhile remaining > 2:\n    remaining -= 2\n    print(remaining)\n"
+          "run": "values = [2, 6, 9]\nselected = values[:2]\nprint(selected)\nprint(f\"{sum(selected) / len(selected):.2f}\")\n"
         },
         "quiz": {
           "minimum": 8,
@@ -2987,9 +3008,16 @@
               "example": {
                 "code": "from collections import Counter\n\ncounts = Counter([\"low\", \"high\", \"low\"])\nprint(counts[\"low\"], counts[\"offline\"])\n"
               }
+            },
+            {
+              "title": "Mission prep · pair, validate, aggregate",
+              "text": "Check the input lengths before pairing. Walk through the resulting pairs in encounter order. Keep invalid rows separate from duplicate rows while debugging, even if both eventually contribute to one skipped count. Add a site to the accepted dictionary only after validating it. Updating an existing dictionary key changes its value and preserves its original position, which helps with the independent variant.\n\nThe mean uses only retained values. Read the dictionary’s values with values(), and guard the empty case before dividing. Compare a case where a site first appears with an invalid charge to a case where they are both valid.",
+              "example": {
+                "code": "values = {\"west\": 3, \"east\": 8}\nvalues[\"west\"] = 9\nprint(list(values))\nprint(list(values.values()))\n"
+              }
             }
           ],
-          "run": "observation = (\"ridge\", 4)\nname, charge = observation\nprint(name, charge + 1)\n"
+          "run": "sites = [\"ridge\", \"west\"]\nweather = [\"clear\", \"storm\"]\nfor site, condition in zip(sites, weather):\n    print(site, condition)\n"
         },
         "quiz": {
           "minimum": 8,
@@ -3764,6 +3792,13 @@
             {
               "title": "Make a fresh checkout usable",
               "text": "Include the Python version, the run command, the test command, a small data file, and a description of how malformed or repeated readings are handled. The README should give someone enough information to reproduce what you observed. Keep the sample in the archive so paths and expected behavior are reproducible.\n\nDownload your project ZIP, extract it, and open a terminal in the directory containing `relay_report.py`. Run the README commands in that directory. `python -m unittest -v` discovers the included test file and reports each test. On a machine where the interpreter is called `python3`, use that command name instead. If you want to track the project with Git, run `git init` in the extracted directory and commit the source, sample, and README together."
+            },
+            {
+              "title": "Mission prep · connect a parser to a terminal command",
+              "text": "Keep file handling in the command and let a parser accept a text stream. A helper should raise ValueError for a malformed record so the caller can count and skip that row. A file-open error affects the whole command. Use print(message, file=sys.stderr) for an error and return a nonzero exit status. In the main guard, raise SystemExit(main()) so the shell receives that status. Importing the module for a test skips the guard.\n\nWork outward. Test a parser with one valid string and one malformed string, then test a duplicate policy with two different charges for the same beacon. Finally run the actual command from a fresh folder and compare stdout, stderr, and exit status.",
+              "example": {
+                "code": "import sys\n\ndef main():\n    print(\"processed data\")\n    return 0\n\nif __name__ == \"__main__\":\n    status = main()\n    print(\"exit\", status, file=sys.stdout)\n"
+              }
             }
           ],
           "run": "def report_line(name, charge):\n    return f\"{name}: {charge}\"\n\nlatest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(report_line(name, latest[name]))"
@@ -4230,7 +4265,7 @@
               }
             }
           ],
-          "run": "class Counter:\n    def __init__(self, start):\n        self.total = start\n\n    def increment(self):\n        self.total += 1\n\neast = Counter(2)\nwest = Counter(7)\neast.increment()\nprint(east.total, west.total)\n"
+          "run": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Lens:\n    label: str\n    power: int\n\nlens = Lens(\"east\", 2)\nprint(lens.label, lens.power)\n"
         },
         "quiz": {
           "minimum": 8,
@@ -4549,9 +4584,16 @@
               "example": {
                 "code": "import csv\nimport unittest\n\nprint(csv.__name__, unittest.__name__)\n"
               }
+            },
+            {
+              "title": "Mission prep · handle file errors and row errors",
+              "text": "Use a tiny StringIO test to send a quoted station name and charge zero through the parser. Test each duplicate policy with two known readings where the first and last charges differ. Use csv.DictReader(..., strict=True) so broken CSV quoting raises csv.Error at the file boundary. A bad header also fails the file; a well-formed row with an unusable field can be skipped.\n\nUse the CSV writer to protect embedded commas and quotes. Set lineterminator so the report uses LF on each platform. Verify a downloaded copy in a fresh virtual environment, then carry the same parsing and validation habits into the API chapter.",
+              "example": {
+                "code": "import csv\nfrom io import StringIO\n\ntext = StringIO(newline=\"\")\nwriter = csv.writer(text, lineterminator=\"\\n\")\nwriter.writerow([\"Harbor, East\", 0])\nprint(repr(text.getvalue()))\n"
+              }
             }
           ],
-          "run": "import csv\nfrom io import StringIO\n\nsource = StringIO('site,charge\\n\"West, Upper\",6\\n')\nrow = next(csv.DictReader(source))\nprint(row[\"site\"])\nprint(row[\"charge\"], type(row[\"charge\"]).__name__)\n"
+          "run": "import csv\nfrom io import StringIO\n\ntext = \"name,count\\nA,0\\nB\\n\"\nfor row in csv.DictReader(StringIO(text)):\n    print(row[\"count\"])\n"
         },
         "quiz": {
           "minimum": 8,
@@ -5316,6 +5358,13 @@
             {
               "title": "Make the service reproducible",
               "text": "Extract the project ZIP, enter the project directory, and run `python -m unittest -v`. Start the local service using the README and send a POST and a GET from a second terminal. `curl -i` shows status and headers alongside the response body. Stop the service, start it again with the same database path, and confirm the row still exists.\n\nFor a portfolio walkthrough, explain the table design, one validation edge case, the transaction boundary, and what would change when deploying. The local server is for development. Production adds a framework or server appropriate to the deployment, authentication, observability, and operational safeguards."
+            },
+            {
+              "title": "Mission prep · read bytes, validate, respond, and verify a write",
+              "text": "In the starter, WSGI gives you CONTENT_LENGTH and a byte stream called wsgi.input. Read the bounded byte count, decode UTF-8, and turn JSON into Python values with json.loads. The route then validates the object before touching SQLite. Use the supplied response helper so JSON and headers follow the same format across success and errors.\n\nWrite the result contract first for GET and POST. Test an invalid POST followed by a GET against the same temporary database. Then write a valid reading and construct a second app pointing to the same file. The independent filter gets its value from parse_qs; use the decoded filter value as an SQL parameter.",
+              "example": {
+                "code": "from io import BytesIO\nimport json\n\nstream = BytesIO(b'{\"beacon\":\" East \",\"charge\":0}')\npayload = json.loads(stream.read().decode(\"utf-8\"))\nprint(payload[\"beacon\"].strip(), type(payload[\"charge\"]) is int)\n"
+              }
             }
           ],
           "run": "def status(method, path):\n    if path not in (\"/readings\", \"/summary\"):\n        return 404\n    if method == \"GET\":\n        return 200\n    if method == \"POST\" and path == \"/readings\":\n        return 201\n    return 405\n\nfor method, path in [(\"GET\", \"/readings\"), (\"POST\", \"/summary\"), (\"GET\", \"/unknown\")]:\n    print(method, path, status(method, path))"
@@ -6077,6 +6126,10 @@
             {
               "title": "Gate a release on tests and smoke checks",
               "text": "Continuous integration, or CI, runs repeatable commands on a fresh checkout when a change is pushed or proposed. This project runs Python tests, builds the Docker image, and then makes real HTTP requests against a running container. A smoke check is a small check that the built artifact starts and responds at its normal interface. It complements integration tests that probe boundaries, state preservation, and controlled failures.\n\nStart from the first failing check, reproduce its command locally, and make the smallest correction. After deployment, run the smoke check against that instance and record a version tag. Keep the previous image and back up the database beforehand. Rollback of an application image and recovery of an incompatible database schema are separate operations."
+            },
+            {
+              "title": "Mission prep · prove readiness can fail independently",
+              "text": "In the Watchtower starter, open_db(path, mode) is supplied. Use the read-only mode ro for readiness, and check the expected schema version and required tables. A read-only connection fails if the file is missing. In your regression test, create the app around a temporary database, rename that file, check that liveness still returns 200, and check that readiness returns 503. Check that the probe leaves the path absent.\n\nCheck migration tests separately. A suffix change on a disposable file simulates the outage; use the named Docker volume to check persistence across a container replacement. Keep the SQLite event rows as a useful raw input for the next chapter."
             }
           ],
           "run": "import json\n\nevent = {\"route\": \"/ready\", \"status\": 503}\nprint(json.dumps(event))\n"
@@ -6870,6 +6923,13 @@
             {
               "title": "Test the boundary where leakage enters",
               "text": "A useful regression test has a measurement just before the cutoff, one at the cutoff, and one after it. Give each a different charge so a wrong inclusion changes both the count and the mean. Include a reading from another beacon in a separate test to exercise the key.\n\nAfter a pass, deliberately replace < with <=. If the regression test stays green, strengthen it. In the independent mission, a longer lower bound adds older history while the upper bound still protects prediction time."
+            },
+            {
+              "title": "Mission prep · combine a DataFrame mask with a NumPy array",
+              "text": "Build the table once with named columns. For each cutoff combine three Boolean Series using &, with parentheses around each comparison. Feed the selected numeric values to NumPy only after filtering. Print the selected events before calculating statistics if a cutoff yields an unexpected count. Keep the no-reading path explicit.\n\nA local run writes separate clean, rejected, and feature tables. Put the generated files into a temporary sibling directory and rename the completed bundle into place. Carry the resulting beacon, cutoff, and historical charge into the next chapter, where a separate outage log supplies outcomes.",
+              "example": {
+                "code": "import numpy as np\nimport pandas as pd\n\nframe = pd.DataFrame({\n    \"beacon\": [\"West\", \"West\", \"East\"],\n    \"time\": [\"2026-01-01T10:00:00Z\", \"2026-01-01T11:00:00Z\", \"2026-01-01T10:55:00Z\"],\n    \"charge\": [0, 80, 10],\n})\ntime = pd.to_datetime(frame[\"time\"], utc=True)\ncutoff = pd.Timestamp(\"2026-01-01T11:00:00Z\")\nmask = (frame[\"beacon\"] == \"West\") & (time >= cutoff - pd.Timedelta(hours=1)) & (time < cutoff)\nselected = frame.loc[mask, \"charge\"].to_numpy()\nprint(selected.tolist(), np.mean(selected))\n"
+              }
             }
           ],
           "run": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n"
@@ -7307,6 +7367,806 @@
             "feedback": "It shifts to the new lower bound.",
             "reference": "select-feature-window",
             "topic": "Test the boundary where leakage enters"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "id": "forecast-spire",
+    "version": 1,
+    "title": "The Forecast Spire",
+    "stage": "Applied ML",
+    "prerequisite": "survey-archive",
+    "summary": "Define a future outage label, learn a simple threshold, and evaluate it on a later period.",
+    "effect": "The tower can measure what its first outage alert actually catches.",
+    "cycles": [
+      {
+        "quest": "split-outage-history",
+        "exercises": [
+          "label-outage"
+        ],
+        "reading": {
+          "title": "Define labels and split by time",
+          "topic": "Connect historical features to future outcomes without letting the periods overlap",
+          "sections": [
+            {
+              "title": "Features and outcomes have different jobs",
+              "text": "A feature is an input available when the prediction is made. The Survey Archive already creates one row per beacon and cutoff using past measurements. A label answers what eventually happened. Here the positive label is at least one outage for that beacon in [cutoff, cutoff + 24 hours). An outage at the cutoff belongs to the label; an outage exactly 24 hours later belongs outside it. The model reads the past mean charge. The separate outage log is used to prepare training answers and score held-out predictions.",
+              "example": {
+                "code": "cutoff = 100\noutages = [99, 100, 124]\nprint([hour for hour in outages if cutoff <= hour < cutoff + 24])\n"
+              }
+            },
+            {
+              "title": "Use complete follow-up",
+              "text": "A label of false is meaningful only when the outage log covers the whole label horizon. If the observation log ends Tuesday at noon, a 24-hour prediction made Tuesday morning is still unresolved. Keep any row whose label end is at or before the observation endpoint. Even if you have already observed a positive event in a partially covered horizon, this lab excludes incomplete cases consistently to avoid bias. Join outcomes by beacon as well as time."
+            },
+            {
+              "title": "Assign roles to three periods",
+              "text": "Use early examples to fit a model. Use the next period to choose how it operates. Keep a later test period for a final evaluation after choices are frozen. A random shuffle could expose a model to patterns from the future and give a misleading picture of how it will perform on later data. All beacons with the same cutoff go into the same time partition. Within each partition, retain a deterministic order."
+            },
+            {
+              "title": "Leave a gap for crossing labels",
+              "text": "A training row whose feature cutoff is before validation can still have a label that reaches into validation. Remove it when its cutoff plus the outcome horizon is later than the validation boundary. Apply the same reasoning just before test. Equality is safe because the label interval excludes its right endpoint. The result is a gap of discarded cutoff rows near the boundaries. Keep a count of these exclusions alongside the usable examples.",
+              "example": {
+                "code": "boundary = 72\nfor cutoff in [47, 48, 49]:\n    print(cutoff, cutoff + 24 <= boundary)\n"
+              }
+            },
+            {
+              "title": "Read the dataset before fitting",
+              "text": "The mission uses a longer synthetic fixture with 360 cutoffs for four beacons. It uses the same feature columns you built in the Survey Archive and a separate outage file containing beacon and outage time. Before training, inspect the row counts in the three periods and watch how missing charges are represented. The held-out period should stay separate during model selection. Its labels can be used for an evaluation after that selection."
+            }
+          ],
+          "run": "boundary = 72\nfor cutoff in [47, 48, 49]:\n    print(cutoff, cutoff + 24 <= boundary)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "At cutoff hour 50, which same-beacon outage lies in [50,74)?",
+                "choices": [
+                  "Hour 49",
+                  "The lower endpoint is included and the upper endpoint is excluded.",
+                  "Hour 50",
+                  "Hour 74"
+                ],
+                "answer": 2,
+                "feedback": "Hour 75",
+                "reference": "split-outage-history",
+                "topic": "Features and outcomes have different jobs"
+              },
+              {
+                "prompt": "Which input can be a feature for a noon prediction?",
+                "choices": [
+                  "An outage at 13:00.",
+                  "Mean charge computed before noon.",
+                  "The known next-day outcome.",
+                  "Features must be available at the decision time."
+                ],
+                "answer": 1,
+                "feedback": "A repair note attached the following day.",
+                "reference": "split-outage-history",
+                "topic": "Features and outcomes have different jobs"
+              },
+              {
+                "prompt": "The log ends at hour 100. A 24-hour target starts at 90. What should happen to the row?",
+                "choices": [
+                  "Use it for test only.",
+                  "Treat no outage as a definitive negative.",
+                  "Mark it incomplete.",
+                  "The full outcome horizon has not been observed."
+                ],
+                "answer": 2,
+                "feedback": "Extend the feature window to hour 114.",
+                "reference": "split-outage-history",
+                "topic": "Use complete follow-up"
+              },
+              {
+                "prompt": "A different beacon has an outage during the horizon. What does it tell you about this beacon’s label?",
+                "choices": [
+                  "Nothing by itself.",
+                  "The label must match the beacon as well as the time.",
+                  "It creates a positive label.",
+                  "It removes the current cutoff."
+                ],
+                "answer": 0,
+                "feedback": "It changes this beacon’s mean charge.",
+                "reference": "split-outage-history",
+                "topic": "Use complete follow-up"
+              },
+              {
+                "prompt": "Which period chooses the operating threshold after fitting?",
+                "choices": [
+                  "A mixture of future test and current training results",
+                  "Validation is for choices before final evaluation.",
+                  "Validation",
+                  "Test"
+                ],
+                "answer": 2,
+                "feedback": "The outage log header",
+                "reference": "split-outage-history",
+                "topic": "Assign roles to three periods"
+              },
+              {
+                "prompt": "Why avoid a random shuffle for a later-time forecast evaluation?",
+                "choices": [
+                  "A shuffle can let fitting learn from later periods.",
+                  "A shuffle makes every positive disappear.",
+                  "Testing on a later period better reflects deployment.",
+                  "CSV always requires random order."
+                ],
+                "answer": 0,
+                "feedback": "All past timestamps become missing.",
+                "reference": "split-outage-history",
+                "topic": "Assign roles to three periods"
+              },
+              {
+                "prompt": "The validation boundary is hour 72. Is a training cutoff at 48 with a 24-hour label allowed?",
+                "choices": [
+                  "The label interval excludes hour 72.",
+                  "Yes, the label ends exactly at 72.",
+                  "No, equality always leaks.",
+                  "Yes, if any future outage is used as a feature."
+                ],
+                "answer": 1,
+                "feedback": "No, it is automatically a test row.",
+                "reference": "split-outage-history",
+                "topic": "Leave a gap for crossing labels"
+              },
+              {
+                "prompt": "The test starts at hour 90. Where does a validation cutoff at 70 go for a 24-hour label?",
+                "choices": [
+                  "Training",
+                  "Validation",
+                  "Gap",
+                  "The label ends at 94 and crosses into test."
+                ],
+                "answer": 2,
+                "feedback": "Test",
+                "reference": "split-outage-history",
+                "topic": "Leave a gap for crossing labels"
+              },
+              {
+                "prompt": "Which input connects the modeling lesson to the previous project?",
+                "choices": [
+                  "One feature row per beacon and cutoff with historical charge statistics.",
+                  "A column that stores future outage labels as features.",
+                  "The same point-in-time feature schema carries forward.",
+                  "The deployment log itself."
+                ],
+                "answer": 0,
+                "feedback": "The database password.",
+                "reference": "split-outage-history",
+                "topic": "Read the dataset before fitting"
+              },
+              {
+                "prompt": "What is the safe time to inspect test labels for performance?",
+                "choices": [
+                  "After the threshold has been chosen.",
+                  "Test estimates performance of a fixed choice.",
+                  "Every time a validation result changes.",
+                  "Before collecting training candidates."
+                ],
+                "answer": 0,
+                "feedback": "Before deciding the objective.",
+                "reference": "split-outage-history",
+                "topic": "Read the dataset before fitting"
+              }
+            ],
+            [
+              {
+                "prompt": "What makes an outage label positive in this project?",
+                "choices": [
+                  "At least one matching outage in the 24-hour label interval.",
+                  "Any outage during the experiment.",
+                  "Both beacon identity and the outcome interval matter.",
+                  "Only outages more than one day later."
+                ],
+                "answer": 0,
+                "feedback": "A charge missing at cutoff.",
+                "reference": "split-outage-history",
+                "topic": "Features and outcomes have different jobs"
+              },
+              {
+                "prompt": "Should a same-beacon outage at cutoff plus 24 hours count?",
+                "choices": [
+                  "Yes, the interval is closed on both sides.",
+                  "Yes, if the event ID is new.",
+                  "The outcome interval is half-open.",
+                  "No, that is the excluded endpoint."
+                ],
+                "answer": 3,
+                "feedback": "Only when charge is present.",
+                "reference": "split-outage-history",
+                "topic": "Features and outcomes have different jobs"
+              },
+              {
+                "prompt": "The label ends exactly at the observed-through limit. Is follow-up complete under this contract?",
+                "choices": [
+                  "No, the cutoff must equal that limit.",
+                  "Only for an outage.",
+                  "Yes.",
+                  "Every instant in the half-open interval is covered."
+                ],
+                "answer": 2,
+                "feedback": "Only for a negative.",
+                "reference": "split-outage-history",
+                "topic": "Use complete follow-up"
+              },
+              {
+                "prompt": "What can go wrong if unresolved events are called healthy?",
+                "choices": [
+                  "The model always predicts all alerts.",
+                  "The mean charge doubles.",
+                  "The data may contain false negatives from missing follow-up.",
+                  "Absence of recorded failure is incomplete evidence near the end."
+                ],
+                "answer": 2,
+                "feedback": "The CSV can no longer be parsed.",
+                "reference": "split-outage-history",
+                "topic": "Use complete follow-up"
+              },
+              {
+                "prompt": "Several beacons share one cutoff. Where do their rows go?",
+                "choices": [
+                  "Into the same time partition, subject to coverage rules.",
+                  "All rows into training.",
+                  "One row to each partition at random.",
+                  "Partition on cutoff time so equal timestamps share a boundary."
+                ],
+                "answer": 0,
+                "feedback": "Alternate based on charge.",
+                "reference": "split-outage-history",
+                "topic": "Assign roles to three periods"
+              },
+              {
+                "prompt": "What does the held-out period measure?",
+                "choices": [
+                  "A final fixed evaluation estimates how a chosen rule may generalize.",
+                  "Performance of the already chosen alert rule on later data.",
+                  "The best threshold if we search there.",
+                  "Which raw input was newest."
+                ],
+                "answer": 1,
+                "feedback": "Whether labels can replace features.",
+                "reference": "split-outage-history",
+                "topic": "Assign roles to three periods"
+              },
+              {
+                "prompt": "If a cutoff is before validation but its label ends later, what must be discarded?",
+                "choices": [
+                  "The entire validation period.",
+                  "The row’s outcome uses information from both periods.",
+                  "All records for its beacon.",
+                  "That earlier cutoff row from training."
+                ],
+                "answer": 3,
+                "feedback": "Only its charge value.",
+                "reference": "split-outage-history",
+                "topic": "Leave a gap for crossing labels"
+              },
+              {
+                "prompt": "A 24-hour label starts at hour 37. At boundary 60, is the label entirely before the boundary?",
+                "choices": [
+                  "Both cutoff and horizon matter.",
+                  "No, its end is 61.",
+                  "Yes, because the end is 60.",
+                  "Yes, 37 is less than 60."
+                ],
+                "answer": 1,
+                "feedback": "No, because labels can never end at a boundary.",
+                "reference": "split-outage-history",
+                "topic": "Leave a gap for crossing labels"
+              },
+              {
+                "prompt": "Which field can distinguish absent historical measurements from measured charge zero?",
+                "choices": [
+                  "An empty window has count zero even though measured zero counts.",
+                  "The historical feature count.",
+                  "The next outage time.",
+                  "The calendar month."
+                ],
+                "answer": 1,
+                "feedback": "The event filename.",
+                "reference": "split-outage-history",
+                "topic": "Read the dataset before fitting"
+              },
+              {
+                "prompt": "Which count should a reproducible split report preserve?",
+                "choices": [
+                  "How often the notebook was opened.",
+                  "Rows removed for crossing label horizons or incomplete coverage.",
+                  "Report discarded rows so readers can account for the source.",
+                  "Only the number of columns."
+                ],
+                "answer": 1,
+                "feedback": "The size of installed packages.",
+                "reference": "split-outage-history",
+                "topic": "Read the dataset before fitting"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "fit-beacon-threshold",
+        "exercises": [
+          "count-alert-outcomes"
+        ],
+        "reading": {
+          "title": "Fit a baseline and evaluate alerts",
+          "topic": "Learn a threshold, compare errors, and defend a fixed decision on later data",
+          "sections": [
+            {
+              "title": "Start with an always-healthy baseline",
+              "text": "A baseline defines the comparison. The always-healthy rule never predicts an outage. When most rows are healthy its accuracy can still be high, even though it misses every outage. Record how many outages and normal periods are in the test set. Here charge is nonnegative, so a threshold of -1 never alerts and expresses the baseline using the same evaluation function."
+            },
+            {
+              "title": "Count the four outcomes",
+              "text": "Treat an outage and an alert as positives. A true positive is a correct alert. A false positive is a false alarm. A true negative is correct silence. A false negative is a missed outage. Every pair increments exactly one count. Guard against unequal label and prediction lengths. Ordinary zip silently truncates to the shorter iterable; for sequences compare lengths, or detect an unmatched value with zip_longest.",
+              "example": {
+                "code": "actual = [True, True, False, False]\nalerts = [True, False, True, False]\nfor outage, alert in zip(actual, alerts):\n    print(\"outage\", outage, \"alert\", alert)\n"
+              }
+            },
+            {
+              "title": "Use precision and recall for different questions",
+              "text": "Precision is true positives divided by all alerts, TP / (TP + FP). Recall is true positives divided by all actual outages, TP / (TP + FN). When there are no alerts, precision is undefined. When there are no actual outages, recall is undefined. Write None in Python and null in JSON for undefined ratios. Accuracy answers a different question about all predictions together. Keep underlying counts beside ratios. For example, with TP=3, FP=1, and FN=2, precision is 3/4 but recall is 3/5."
+            },
+            {
+              "title": "Fit a threshold and choose a cost",
+              "text": "Predict an alert when the observed mean charge is less than or equal to a threshold. A missing charge leaves the system silent under this lab’s policy, and measured zero is still eligible. Try -1 and every distinct observed training charge, since changing a threshold between consecutive charges changes no training decision. On training, minimize false alarms plus missed outages. On validation, compare those same candidates using FP + cost × FN. If two candidates have the same cost, select the lower threshold. A higher miss cost can justify more false alarms, but only validation can show how the candidate rules compare.",
+              "example": {
+                "code": "train = [(3, True), (7, False)]\nfor threshold in [-1, 3, 7]:\n    wrong = sum((charge <= threshold) != outage for charge, outage in train)\n    print(threshold, wrong)\n"
+              }
+            },
+            {
+              "title": "Use held-out errors to explain the limits",
+              "text": "Once the operating threshold is chosen, report baseline and model on the same later rows. Inspect errors by date, beacon, and missing history. A model could miss some outages with high charge because the feature omits other causes. A noisy low-charge reading could trigger an alert without an outage. Follow-up work should choose changes using training and validation and reserve a later test period for a fresh estimate. The synthetic sample has a signal by design, so its scores characterize the exercise rather than a production station."
+            },
+            {
+              "title": "Mission prep · check what each split can influence",
+              "text": "Work on one stage at a time. Label a hand-written cutoff, then route three rows around a date boundary. Check all four confusion counts on one of each outcome. Fit a threshold on an early period and select its operating value on validation. Finally change some later test labels and verify the selected threshold stays the same.\n\nUse the provided Example record fields in history.py. The final forecast() returns (report, test_rows). Report keys are row_counts, split_plan, train_threshold, validation_threshold, validation_missed_cost, test_baseline, and test_model. The two metric maps each contain tp, fp, tn, fn, precision, and recall. The split plan includes validation_start, test_start, observed_through, and horizon_hours. The starter CLI handles writing the files.\n\nKeep counts beside precision and recall when explaining your result. The same evaluation holds for a future model that outputs a probability instead of comparing raw charge to a threshold.",
+              "example": {
+                "code": "false_alarms, misses = 5, 2\nfor cost in [1, 5]:\n    print(\"miss cost\", cost, \"total\", false_alarms + cost * misses)\n"
+              }
+            }
+          ],
+          "run": "train = [(3, True), (7, False)]\nfor threshold in [-1, 3, 7]:\n    wrong = sum((charge <= threshold) != outage for charge, outage in train)\n    print(threshold, wrong)\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does the always-healthy baseline predict?",
+                "choices": [
+                  "An alert whenever charge is zero.",
+                  "This is the simplest fixed policy to compare against.",
+                  "One alert for each outage.",
+                  "No alerts for any row."
+                ],
+                "answer": 3,
+                "feedback": "An alert for all missing histories.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Start with an always-healthy baseline"
+              },
+              {
+                "prompt": "Why can no-alert accuracy look high?",
+                "choices": [
+                  "All outcomes are missing.",
+                  "Most rows can be correct while the outages are all missed.",
+                  "Every missed outage counts correct.",
+                  "Healthy rows may be much more common than outages."
+                ],
+                "answer": 3,
+                "feedback": "Accuracy measures recall only.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Start with an always-healthy baseline"
+              },
+              {
+                "prompt": "An alert fires and no outage follows. Which cell increments?",
+                "choices": [
+                  "FP",
+                  "A false positive is a false alarm.",
+                  "TN",
+                  "TP"
+                ],
+                "answer": 0,
+                "feedback": "FN",
+                "reference": "fit-beacon-threshold",
+                "topic": "Count the four outcomes"
+              },
+              {
+                "prompt": "An outage follows an alert. Which outcome is this?",
+                "choices": [
+                  "FP",
+                  "The predicted positive and actual positive match.",
+                  "TP",
+                  "TN"
+                ],
+                "answer": 2,
+                "feedback": "FN",
+                "reference": "fit-beacon-threshold",
+                "topic": "Count the four outcomes"
+              },
+              {
+                "prompt": "TP is 3 and FP is 1. What is precision?",
+                "choices": [
+                  "3/5",
+                  "Precision is correct alerts over all alerts.",
+                  "1/4",
+                  "3/4"
+                ],
+                "answer": 3,
+                "feedback": "4/3",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use precision and recall for different questions"
+              },
+              {
+                "prompt": "There were no actual outages. How should recall be reported?",
+                "choices": [
+                  "TP + FN is zero so the ratio has no denominator.",
+                  "Undefined as None.",
+                  "Always 0.5.",
+                  "Automatically 100 percent."
+                ],
+                "answer": 1,
+                "feedback": "Exactly the false-positive rate.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use precision and recall for different questions"
+              },
+              {
+                "prompt": "Which candidates may the validation stage compare?",
+                "choices": [
+                  "The final test labels.",
+                  "Any charge first observed in test.",
+                  "The thresholds derived from training, including -1.",
+                  "Freeze the menu of choices from training."
+                ],
+                "answer": 2,
+                "feedback": "Only a threshold that was never trained.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Fit a threshold and choose a cost"
+              },
+              {
+                "prompt": "Two thresholds have equal validation cost. Which should win?",
+                "choices": [
+                  "Always the larger one.",
+                  "The smaller threshold.",
+                  "The newest time value.",
+                  "The stated tie-break is deterministic."
+                ],
+                "answer": 1,
+                "feedback": "Whichever was listed last.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Fit a threshold and choose a cost"
+              },
+              {
+                "prompt": "A test error is a high-charge outage. What is a reasonable interpretation?",
+                "choices": [
+                  "Increase the threshold on test until the error disappears.",
+                  "Charge alone may omit another cause of failure.",
+                  "Test proves high charge always fails.",
+                  "Error analysis can expose the limits of the feature."
+                ],
+                "answer": 1,
+                "feedback": "The outcome log is automatically wrong.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use held-out errors to explain the limits"
+              },
+              {
+                "prompt": "Which comparison makes the test result fair?",
+                "choices": [
+                  "Both policies face the same examples.",
+                  "Use training for the model and test for the baseline.",
+                  "Score the baseline and model on the same later rows.",
+                  "Compare only counts from validation."
+                ],
+                "answer": 2,
+                "feedback": "Skip false alarms for one model.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use held-out errors to explain the limits"
+              }
+            ],
+            [
+              {
+                "prompt": "In a test with 10 outages, how many does the always-healthy rule miss?",
+                "choices": [
+                  "10",
+                  "0",
+                  "A policy with no alerts misses every positive case.",
+                  "1"
+                ],
+                "answer": 0,
+                "feedback": "It depends on the threshold chosen on test.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Start with an always-healthy baseline"
+              },
+              {
+                "prompt": "Why report the baseline alongside the fitted rule?",
+                "choices": [
+                  "It increases the number of correct predictions.",
+                  "The comparison makes the model result interpretable.",
+                  "It chooses every test outcome automatically.",
+                  "It shows how much the learned feature adds to a simple policy."
+                ],
+                "answer": 3,
+                "feedback": "It replaces an explanation of errors.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Start with an always-healthy baseline"
+              },
+              {
+                "prompt": "A beacon stays online and the alert rule is silent. What is the result?",
+                "choices": [
+                  "TN",
+                  "A true negative is correctly predicted absence of an outage.",
+                  "TP",
+                  "FP"
+                ],
+                "answer": 0,
+                "feedback": "FN",
+                "reference": "fit-beacon-threshold",
+                "topic": "Count the four outcomes"
+              },
+              {
+                "prompt": "There are four labeled rows and three predictions. What should scoring do?",
+                "choices": [
+                  "Quietly score three rows with zip.",
+                  "Append a healthy prediction silently.",
+                  "Report a length error.",
+                  "Silent truncation hides an input mismatch."
+                ],
+                "answer": 2,
+                "feedback": "Assume the labels were shuffled.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Count the four outcomes"
+              },
+              {
+                "prompt": "With TP=3 and FN=2, what is recall?",
+                "choices": [
+                  "3/5",
+                  "Recall divides correct alerts by actual outages.",
+                  "3/4",
+                  "1/5"
+                ],
+                "answer": 0,
+                "feedback": "5/3",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use precision and recall for different questions"
+              },
+              {
+                "prompt": "There are no predicted alerts. What is precision?",
+                "choices": [
+                  "Undefined as None.",
+                  "Always 1.",
+                  "Equal to the number of outages.",
+                  "The number of predicted positives is zero."
+                ],
+                "answer": 0,
+                "feedback": "Equal to recall.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use precision and recall for different questions"
+              },
+              {
+                "prompt": "A missed outage costs 5 and a false alarm costs 1. With FN=2 and FP=3, what is the cost?",
+                "choices": [
+                  "10",
+                  "5",
+                  "13",
+                  "Multiply the misses by five, then add the three false alarms."
+                ],
+                "answer": 2,
+                "feedback": "17",
+                "reference": "fit-beacon-threshold",
+                "topic": "Fit a threshold and choose a cost"
+              },
+              {
+                "prompt": "What does a blank feature do under the fixed policy?",
+                "choices": [
+                  "It predicts no alert.",
+                  "None means no observed charge to compare.",
+                  "It is always assumed offline.",
+                  "It becomes measured charge 0."
+                ],
+                "answer": 0,
+                "feedback": "It becomes a negative threshold.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Fit a threshold and choose a cost"
+              },
+              {
+                "prompt": "What is a good follow-up after noticing missing-history cases are missed often?",
+                "choices": [
+                  "Evaluate that subgroup and test a new policy on validation.",
+                  "Discard all historical outcomes.",
+                  "Investigate the issue and use a fresh test after choosing privately on validation.",
+                  "Pick a threshold that optimizes those test errors immediately."
+                ],
+                "answer": 0,
+                "feedback": "Drop the baseline from the report.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use held-out errors to explain the limits"
+              },
+              {
+                "prompt": "Can synthetic test results establish the outage rate on a real network?",
+                "choices": [
+                  "They describe the synthetic evaluation only.",
+                  "The generator defines its own signal and outage distribution.",
+                  "They remove the need for data collection.",
+                  "They directly predict all real failures."
+                ],
+                "answer": 0,
+                "feedback": "Yes, if accuracy is above 90 percent.",
+                "reference": "fit-beacon-threshold",
+                "topic": "Use held-out errors to explain the limits"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "beacon-failure-forecast",
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "prompt": "A cutoff is 08:00 and a same-beacon outage occurs exactly the next day at 08:00. Is the label positive from this outage alone?",
+            "choices": [
+              "No, the end is excluded.",
+              "The label includes the cutoff and ends just before the next day at 08:00.",
+              "Yes, because the beacon matches.",
+              "Yes, the exact end is included."
+            ],
+            "answer": 0,
+            "feedback": "Only if the feature is missing.",
+            "reference": "split-outage-history",
+            "topic": "Features and outcomes have different jobs"
+          },
+          {
+            "prompt": "A cutoff has 18 hours of observation coverage for a 24-hour outcome. Which decision preserves validity?",
+            "choices": [
+              "Move it to training automatically.",
+              "Incomplete follow-up cannot establish whether the event happened in the full horizon.",
+              "Exclude it as incomplete.",
+              "Count it as healthy."
+            ],
+            "answer": 2,
+            "feedback": "Use its future label as a feature.",
+            "reference": "split-outage-history",
+            "topic": "Use complete follow-up"
+          },
+          {
+            "prompt": "A validation label would reach two hours into test. What is the correct assignment?",
+            "choices": [
+              "Train",
+              "Validation",
+              "An earlier partition cannot use outcomes from the next partition.",
+              "Gap"
+            ],
+            "answer": 3,
+            "feedback": "Test",
+            "reference": "split-outage-history",
+            "topic": "Leave a gap for crossing labels"
+          },
+          {
+            "prompt": "The model made an alert at noon, but the beacon stayed healthy. What counts?",
+            "choices": [
+              "The positive prediction was incorrect.",
+              "One false negative.",
+              "One false positive.",
+              "One true positive."
+            ],
+            "answer": 2,
+            "feedback": "One true negative.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Count the four outcomes"
+          },
+          {
+            "prompt": "A policy catches 8 of 10 outages and raises 12 alerts. What are recall and precision?",
+            "choices": [
+              "Both are 8/10.",
+              "Recall 8/12 and precision 8/10.",
+              "Recall divides by outages; precision divides by alerts.",
+              "Recall 8/10 and precision 8/12."
+            ],
+            "answer": 3,
+            "feedback": "Both are 8/12.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Use precision and recall for different questions"
+          },
+          {
+            "prompt": "You want to change the chosen rule after inspecting test errors. What makes the next reported evaluation valid?",
+            "choices": [
+              "A fresh test lets you estimate the performance of the changed rule honestly.",
+              "Choose changes on training and validation and reserve a new later test period.",
+              "Reuse the same test results for tuning repeatedly.",
+              "Delete the missed outages."
+            ],
+            "answer": 1,
+            "feedback": "Refit the baseline using test only.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Use held-out errors to explain the limits"
+          }
+        ],
+        [
+          {
+            "prompt": "The feature uses charge at 09:59 and the cutoff is 10:00. An outage at 10:40 is available in the log later. Which roles fit?",
+            "choices": [
+              "Both are labels.",
+              "Historical features and future targets serve different roles.",
+              "The charge is a feature and the outage supplies the label.",
+              "Both are features at 10:00."
+            ],
+            "answer": 2,
+            "feedback": "The outage is a feature and charge is the label.",
+            "reference": "split-outage-history",
+            "topic": "Features and outcomes have different jobs"
+          },
+          {
+            "prompt": "The same timestamp appears for three beacons. How should a chronological split group them?",
+            "choices": [
+              "Always put one in every period.",
+              "Randomly place them across all splits.",
+              "Time determines the partition consistently.",
+              "Use the same cutoff period for all three."
+            ],
+            "answer": 3,
+            "feedback": "Use their beacon names as date boundaries.",
+            "reference": "split-outage-history",
+            "topic": "Assign roles to three periods"
+          },
+          {
+            "prompt": "A cutoff at 11:00 on Monday gets a 24-hour label. Validation starts Tuesday at 11:00. Is the row eligible for training under the boundary rule?",
+            "choices": [
+              "Yes, the label ends exactly at the boundary.",
+              "No, it belongs to validation.",
+              "The exclusive end leaves the training label entirely before validation.",
+              "No, because no label may end at a boundary."
+            ],
+            "answer": 0,
+            "feedback": "Yes, even if the label were two hours longer.",
+            "reference": "split-outage-history",
+            "topic": "Leave a gap for crossing labels"
+          },
+          {
+            "prompt": "No-alert predictions are correct on 90 of 100 rows. All 10 outages are missed. How would you explain it?",
+            "choices": [
+              "High overall accuracy can coexist with zero recall.",
+              "The baseline benefited from the class imbalance.",
+              "Precision is 90 percent.",
+              "The baseline found all 10 outages."
+            ],
+            "answer": 0,
+            "feedback": "The model necessarily generalizes.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Start with an always-healthy baseline"
+          },
+          {
+            "prompt": "With a missed-outage cost of 3, what costs less, FP=5 and FN=1 or FP=2 and FN=3?",
+            "choices": [
+              "FP=5 and FN=1.",
+              "They tie.",
+              "FP=2 and FN=3.",
+              "The first costs 8, and the second costs 11."
+            ],
+            "answer": 0,
+            "feedback": "Costs cannot be compared on validation.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Fit a threshold and choose a cost"
+          },
+          {
+            "prompt": "What evidence should accompany a single aggregate precision value?",
+            "choices": [
+              "Only the chosen model’s name.",
+              "Counts and examples reveal what an aggregate metric leaves out.",
+              "The confusion counts, recall, and examples of model errors.",
+              "Only the earliest charge."
+            ],
+            "answer": 2,
+            "feedback": "The exact test outcomes used for threshold tuning.",
+            "reference": "fit-beacon-threshold",
+            "topic": "Use held-out errors to explain the limits"
           }
         ]
       ]
