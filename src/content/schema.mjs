@@ -17,6 +17,10 @@ const pythonFile = z.string().regex(/^[a-z][a-z0-9_]*\.py$/)
 const projectPath = z.string().regex(/^(?:[a-z][a-z0-9_-]*\/)*(?:[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9]*)?|README\.md)$/)
 const editableFile = z.union([pythonFile, z.literal('README.md')])
 const projectFiles = z.record(projectPath, z.string())
+const projectAssets = z.record(z.union([
+  projectPath,
+  z.enum(['Dockerfile', '.dockerignore', '.gitignore', '.github/workflows/ci.yml']),
+]), z.string())
 const httpRequest = z.object({
   method: z.enum(['GET', 'POST', 'PUT', 'DELETE']),
   path: z.string().startsWith('/'),
@@ -49,7 +53,7 @@ export const taskSchema = z.object({
   project: z.object({
     archive: slug,
     files: z.record(editableFile, z.string()),
-    assets: projectFiles.optional(),
+    assets: projectAssets.optional(),
     argv: z.array(z.string()),
     demo: httpPlan.optional(),
   }).optional(),
@@ -66,7 +70,8 @@ export const taskSchema = z.object({
       if (!project || test.args || test.stdin || test.invoke || test.usesHelper) return false
       if (project.type === 'command') return commandResult.safeParse(test.expected).success &&
         Object.keys(project.fixtures ?? {}).every(file => !files.has(file))
-      if (project.type === 'unittest') return files.has(`${project.module}.py`) &&
+      if (project.type === 'unittest') return (files.has(`${project.module}.py`) ||
+        Object.hasOwn(task.project?.assets ?? {}, `${project.module}.py`)) &&
         Object.keys(project.defect ?? {}).every(file => file !== `${project.module}.py` && files.has(file)) &&
         test.expected === (project.defect ? 'catches defect' : 'passes')
       if (project.type === 'http') return files.has(`${project.module}.py`) &&

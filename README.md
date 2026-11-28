@@ -43,7 +43,13 @@ The Ledger Vault opens after The Instrument Workshop. Build a SQLite-backed serv
 
 Download the project ZIP for a local HTTP server and its tests. Run the commands in the project README, restart the server using the same database file, and explain the behavior of one success case and one failure case. The independent variant adds an exact beacon filter.
 
-This is a local backend portfolio checkpoint. Course readiness evidence includes reproducible artifacts and independent work in later data, training, evaluation, and deployment chapters.
+## Beacon Ledger Release
+
+The Watchtower opens after the Ledger Vault mission. It teaches SQL joins, transactional migration, health probes, structured request logs, Git branches, and continuous integration. Its mission preserves version-zero readings during an upgrade, reports stations with zero observations, and includes a regression test for storage loss. The independent variant counts only stations’ positive-charge readings while still listing every station.
+
+Its project ZIP includes a Dockerfile, pinned Python dependencies, a GitHub Actions workflow, and a smoke script for a running service. Follow the exported README to build and start a Gunicorn container on a Docker-capable machine you control, re-create the container with the same data volume, and record the health and persistence results. Browser checks exercise the application and its migration. The terminal exercise verifies the packaged service over HTTP.
+
+For a portfolio walkthrough, show a preserved legacy row, a readiness failure, and a recovered release. Explain how you tested the upgrade and how you would roll it back.
 
 ## Author a chapter
 

@@ -159,6 +159,14 @@ test('fresh progress requires both assessments in the added chapters', () => {
   assert.strictEqual(retainChapterAccess(chapters, quests, value, founder), value)
   value.records['gauge-audit@1'] = { completedAt: 3 }
   assert.equal(step(value, 'reading:query-readings').state, 'available')
+
+  value = passChapterTest(value, 'ledger-vault')
+  assert.equal(step(value, 'reading:join-station-readings').state, 'locked')
+  value.records['beacon-ledger-api@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:join-station-readings').state, 'available')
+  assert.equal(step(value, 'mission:beacon-ledger-release').state, 'locked')
+  value = passChapterTest(value, 'watchtower')
+  assert.equal(step(value, 'mission:beacon-ledger-release').state, 'available')
 })
 
 test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {

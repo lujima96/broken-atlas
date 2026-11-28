@@ -6723,5 +6723,1465 @@
       },
       "reflectionPrompt": "Explain which failures reject the whole CSV, which reject only one row, and how a test distinguishes zero from a missing or rejected reading."
     }
+  },
+  {
+    "id": "track-schema-revision",
+    "chapter_id": "watchtower",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Upgrade a database in place",
+    "competency": "Use a transaction and a version number to preserve existing rows across startup.",
+    "story": "An older dispatch database has signal names but no state column.",
+    "effect": "The old entries can be read with a defined default state.",
+    "location": "The Watchtower",
+    "task": {
+      "filename": "main.py",
+      "entry": "run_upgrade",
+      "starter": "def run_upgrade(names, startups):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Run a version-one migration against an in-memory database and report the resulting rows and version.",
+      "rules": [
+        "Create the version-zero table `dispatch (name TEXT NOT NULL)` and insert names in input order.",
+        "On each startup, change version zero to one by adding `state TEXT NOT NULL DEFAULT \"queued\"` and setting `PRAGMA user_version = 1` in the same transaction.",
+        "A later startup must leave the table and rows as they are. The inputs specify one or more startups.",
+        "Return `{\"version\": 1, \"rows\": [[name, state], ...]}`. Preserve insertion order."
+      ],
+      "cases": [
+        {
+          "name": "Old rows survive",
+          "args": [
+            [
+              "relay",
+              "tower"
+            ],
+            1
+          ],
+          "expected": {
+            "version": 1,
+            "rows": [
+              [
+                "relay",
+                "queued"
+              ],
+              [
+                "tower",
+                "queued"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Repeated starts",
+          "args": [
+            [
+              "relay",
+              "relay"
+            ],
+            3
+          ],
+          "expected": {
+            "version": 1,
+            "rows": [
+              [
+                "relay",
+                "queued"
+              ],
+              [
+                "relay",
+                "queued"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "New empty database",
+          "args": [
+            [],
+            2
+          ],
+          "expected": {
+            "version": 1,
+            "rows": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why check user_version before ALTER TABLE?",
+        "choices": [
+          "A second startup should skip a migration already applied.",
+          "The code always raises an error.",
+          "SQLite cannot read rows before changing a table.",
+          "Each startup must add another state column."
+        ],
+        "answer": 0,
+        "feedback": "The recorded version is a durable record that the migration succeeded."
+      },
+      "packages": [
+        "sqlite3"
+      ]
+    },
+    "hints": [
+      "Which SQL statements should a second startup skip?",
+      "Read the version at the start of each transaction. Use a column default so existing rows have a state.",
+      "For version zero, add the column and record version one before committing. Test a second startup."
+    ]
+  },
+  {
+    "id": "join-station-readings",
+    "chapter_id": "watchtower",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Report every station",
+    "competency": "Keep unmatched records visible when joining and aggregating relational data.",
+    "story": "The watch roster includes stations that are still waiting for their first observation.",
+    "effect": "Silence appears as a zero count in the report.",
+    "location": "The Watchtower",
+    "task": {
+      "filename": "station_report.py",
+      "entry": "count_readings",
+      "starter": "import sqlite3\nfrom contextlib import closing\n\n\ndef count_readings(stations, readings):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        db.execute(\"CREATE TABLE stations (beacon TEXT PRIMARY KEY)\")\n        db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n        db.executemany(\"INSERT INTO stations VALUES (?)\", [(name,) for name in stations])\n        db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", readings)\n\n        # Run one SQL query and return the projected rows as lists.\n        return []\n",
+      "objective": "Use a left join to report counts for every monitored station.",
+      "cases": [
+        {
+          "name": "Roster and non-roster measurements",
+          "args": [
+            [
+              "West",
+              "East",
+              "Top"
+            ],
+            [
+              [
+                "East",
+                0
+              ],
+              [
+                "East",
+                5
+              ],
+              [
+                "Off roster",
+                2
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "East",
+              2
+            ],
+            [
+              "Top",
+              0
+            ],
+            [
+              "West",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "No readings",
+          "args": [
+            [
+              "Z",
+              "A"
+            ],
+            []
+          ],
+          "expected": [
+            [
+              "A",
+              0
+            ],
+            [
+              "Z",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Empty roster",
+          "args": [
+            [],
+            [
+              [
+                "Outside",
+                4
+              ]
+            ]
+          ],
+          "expected": []
+        }
+      ],
+      "rules": [
+        "Use one SQL query to return `[[name, count], ...]` in ascending station-name order.",
+        "Only return stations present in the roster. Show zero when a roster station has no matching readings.",
+        "Input stations are distinct names. Every reading is a [station, charge] pair."
+      ],
+      "packages": [
+        "sqlite3"
+      ],
+      "explanation": {
+        "prompt": "What should COUNT measure to report zero for an unmatched station?",
+        "choices": [
+          "All rows with COUNT(*).",
+          "The station’s always present name.",
+          "The matched reading’s id.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "An unmatched reading id is NULL, and COUNT(column) ignores NULL."
+      }
+    },
+    "hints": [
+      "Which table is the complete roster?",
+      "A left join preserves rows from its left-hand table. Count a nullable column from the other table.",
+      "Group by the roster beacon. Use an explicit sort and project each SQLite row into a list."
+    ],
+    "concept": "A report can preserve the full roster while aggregating only matched measurements.",
+    "example": {
+      "code": "roster = [\"East\", \"West\"]\nreadings = {\"East\": [5, 7]}\nfor site in roster:\n    print(site, len(readings.get(site, [])))\n",
+      "note": "The station names come from the roster even when a reading is missing."
+    },
+    "prediction": {
+      "prompt": "How many rows are printed?",
+      "choices": [
+        "Three",
+        "The code always raises an error.",
+        "One",
+        "Two"
+      ],
+      "answer": 3,
+      "feedback": "The loop visits both roster entries."
+    },
+    "transfer": {
+      "filename": "station_report.py",
+      "entry": "strong_readings",
+      "starter": "import sqlite3\nfrom contextlib import closing\n\n\ndef strong_readings(stations, readings, minimum):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        db.execute(\"CREATE TABLE stations (beacon TEXT PRIMARY KEY)\")\n        db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n        db.executemany(\"INSERT INTO stations VALUES (?)\", [(name,) for name in stations])\n        db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", readings)\n\n        # Run one SQL query and return the projected rows as lists.\n        return []\n",
+      "objective": "Use a left join to report counts for every monitored station.",
+      "cases": [
+        {
+          "name": "Filter preserves empty stations",
+          "args": [
+            [
+              "West",
+              "East",
+              "Top"
+            ],
+            [
+              [
+                "East",
+                4
+              ],
+              [
+                "East",
+                5
+              ],
+              [
+                "West",
+                1
+              ],
+              [
+                "Off roster",
+                10
+              ]
+            ],
+            5
+          ],
+          "expected": [
+            [
+              "East",
+              1
+            ],
+            [
+              "Top",
+              0
+            ],
+            [
+              "West",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Inclusive boundary at zero",
+          "args": [
+            [
+              "N"
+            ],
+            [
+              [
+                "N",
+                0
+              ],
+              [
+                "N",
+                1
+              ]
+            ],
+            0
+          ],
+          "expected": [
+            [
+              "N",
+              2
+            ]
+          ]
+        },
+        {
+          "name": "Empty roster",
+          "args": [
+            [],
+            [
+              [
+                "Outside",
+                4
+              ]
+            ],
+            2
+          ],
+          "expected": []
+        }
+      ],
+      "rules": [
+        "Use one SQL query to return `[[name, count], ...]` in ascending station-name order.",
+        "Only return stations present in the roster. Show zero when a roster station has no matching readings.",
+        "Input stations are distinct names. Every reading is a [station, charge] pair.",
+        "Count only readings whose charge is at least minimum. Keep a station that has readings below minimum, with a count of zero if none qualify."
+      ],
+      "packages": [
+        "sqlite3"
+      ],
+      "explanation": {
+        "prompt": "Where should a minimum-charge constraint go when an unmatched station must stay visible?",
+        "choices": [
+          "In a WHERE clause on readings.",
+          "In the ON clause on the readings side.",
+          "After ORDER BY.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "ON controls which readings match while LEFT JOIN still emits an unmatched station."
+      }
+    }
+  },
+  {
+    "id": "choose-probe-status",
+    "chapter_id": "watchtower",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Separate live from ready",
+    "competency": "Choose HTTP responses that distinguish process health from dependency health.",
+    "story": "The tower’s keeper wants to know whether to restart it or temporarily withhold traffic.",
+    "effect": "The two health signals have separate meanings.",
+    "location": "The Watchtower",
+    "task": {
+      "filename": "main.py",
+      "entry": "probe_status",
+      "starter": "def probe_status(path, storage_ready):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return [status_code, status_label] for a liveness or readiness probe.",
+      "rules": [
+        "The running process returns [200, \"alive\"] for /live even when storage is unavailable.",
+        "Return [200, \"ready\"] for /ready with usable storage, or [503, \"unavailable\"] when storage is unavailable.",
+        "Other paths are [404, \"not found\"]."
+      ],
+      "cases": [
+        {
+          "name": "Process responds",
+          "args": [
+            "/live",
+            false
+          ],
+          "expected": [
+            200,
+            "alive"
+          ]
+        },
+        {
+          "name": "Storage responds",
+          "args": [
+            "/ready",
+            true
+          ],
+          "expected": [
+            200,
+            "ready"
+          ]
+        },
+        {
+          "name": "Storage outage",
+          "args": [
+            "/ready",
+            false
+          ],
+          "expected": [
+            503,
+            "unavailable"
+          ]
+        },
+        {
+          "name": "Unrecognized route",
+          "args": [
+            "/status",
+            true
+          ],
+          "expected": [
+            404,
+            "not found"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "What does /live succeed during a storage outage establish?",
+        "choices": [
+          "New traffic should be sent immediately.",
+          "The database is writable.",
+          "The process can respond to requests.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Dependency readiness is tested separately."
+      }
+    },
+    "hints": [
+      "What can the service establish without reading its database?",
+      "Split the route decision from the storage decision.",
+      "Handle /live first. The /ready branch uses the storage flag."
+    ]
+  },
+  {
+    "id": "request-log-event",
+    "chapter_id": "watchtower",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Log the request outcome",
+    "competency": "Record a bounded structured log without copying request data.",
+    "story": "A failed service call needs to be traceable without copying the submitted telemetry.",
+    "effect": "The operator can count HTTP outcomes from safe event fields.",
+    "location": "The Watchtower",
+    "task": {
+      "filename": "main.py",
+      "entry": "request_event",
+      "starter": "def request_event(method, path, status):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return a log dictionary with normalized method, allowed route, and status.",
+      "rules": [
+        "Use keys method, route, and status. Keep the integer status unchanged.",
+        "Keep the exact method only if it is GET, POST, PUT, or DELETE. Use OTHER for every other value.",
+        "Keep /live, /ready, or /readings as an exact path label. Use unknown for any other value.",
+        "Inputs may contain arbitrary strings. Never copy an unsupported method or route into the output."
+      ],
+      "cases": [
+        {
+          "name": "Recorded health",
+          "args": [
+            "GET",
+            "/ready",
+            503
+          ],
+          "expected": {
+            "method": "GET",
+            "route": "/ready",
+            "status": 503
+          }
+        },
+        {
+          "name": "Discard query text",
+          "args": [
+            "POST",
+            "/readings?key=private",
+            400
+          ],
+          "expected": {
+            "method": "POST",
+            "route": "unknown",
+            "status": 400
+          }
+        },
+        {
+          "name": "Normalize unknown text",
+          "args": [
+            "secret",
+            "/live",
+            200
+          ],
+          "expected": {
+            "method": "OTHER",
+            "route": "/live",
+            "status": 200
+          }
+        },
+        {
+          "name": "Preserve permitted fields",
+          "args": [
+            "DELETE",
+            "/readings",
+            405
+          ],
+          "expected": {
+            "method": "DELETE",
+            "route": "/readings",
+            "status": 405
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why log a known route label instead of an arbitrary request path?",
+        "choices": [
+          "Logging known routes automatically authenticates clients.",
+          "HTTP status codes require a route label.",
+          "The code always raises an error.",
+          "Raw paths may contain confidential data and unbounded values."
+        ],
+        "answer": 3,
+        "feedback": "An allowlist controls exactly which fields may enter the log."
+      }
+    },
+    "hints": [
+      "Which fields does the contract explicitly allow?",
+      "Use sets to recognize known methods and labels.",
+      "Construct the output from allowlisted values and fixed fallbacks. Do not include raw inputs as additional fields."
+    ],
+    "concept": "Structured, bounded request fields help an operator check outcomes without logging full requests.",
+    "example": {
+      "code": "import json\n\nevent = {\"route\": \"/ready\", \"status\": 503}\nprint(json.dumps(event))\n",
+      "note": "Each JSON object can be parsed as a separate log line."
+    },
+    "prediction": {
+      "prompt": "What does the status field convey?",
+      "choices": [
+        "The SQLite schema version.",
+        "The sequence of every request body.",
+        "The response code from that request.",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "It records the outcome without introducing request contents."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "failed_checks",
+      "starter": "def failed_checks(checks):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "List required release checks whose status is missing or other than pass.",
+      "rules": [
+        "Use required order `tests`, `image`, `smoke`. Return the names whose status is anything other than the exact string pass.",
+        "Missing checks block release. Ignore keys that are outside this required sequence."
+      ],
+      "cases": [
+        {
+          "name": "Mixed results",
+          "args": [
+            {
+              "smoke": "fail",
+              "image": "pass"
+            }
+          ],
+          "expected": [
+            "tests",
+            "smoke"
+          ]
+        },
+        {
+          "name": "Everything green",
+          "args": [
+            {
+              "tests": "pass",
+              "image": "pass",
+              "smoke": "pass",
+              "lint": "fail"
+            }
+          ],
+          "expected": []
+        },
+        {
+          "name": "No checks ran",
+          "args": [
+            {}
+          ],
+          "expected": [
+            "tests",
+            "image",
+            "smoke"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why should a missing smoke result block the release?",
+        "choices": [
+          "A version must always fail a health check.",
+          "A separate lint result substitutes for a smoke run.",
+          "The code always raises an error.",
+          "No evidence confirms that the packaged service responds."
+        ],
+        "answer": 3,
+        "feedback": "Require a recorded pass for every required check."
+      }
+    }
+  },
+  {
+    "id": "beacon-ledger-release",
+    "chapter_id": "watchtower",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Beacon Ledger Release",
+    "competency": "Upgrade, test, and package the Beacon Ledger service for a repeatable deployment.",
+    "story": "The guild is ready to run the Ledger outside the training room. Existing reports must survive the handoff.",
+    "effect": "The Watchtower goes live with a verified release and a persistent ledger.",
+    "location": "The Watchtower",
+    "task": {
+      "filename": "api.py",
+      "starter": "import argparse\nimport json\nfrom http import HTTPStatus\nimport sqlite3\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings, station_counts, storage_ready\n\nROUTES = {\"/live\": \"GET\", \"/ready\": \"GET\", \"/stations\": \"GET\", \"/summary\": \"GET\", \"/readings\": \"GET, POST\"}\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef arrival(environ, db_path, method, path):\n    allow = ROUTES.get(path)\n    if allow is None:\n        return 404, {\"error\": \"not found\"}, None\n    if method not in allow.split(\", \"):\n        return 405, {\"error\": \"method not allowed\"}, allow\n    # Add the three new routes before the legacy routes.\n    if path == \"/summary\":\n        return 200, {\"beacons\": count_by_beacon(db_path)}, None\n    if method == \"GET\":\n        return 200, {\"readings\": list_readings(db_path)}, None\n    try:\n        beacon, charge = validate(read_json(environ))\n    except ValueError:\n        return 400, {\"error\": \"invalid reading\"}, None\n    return 201, add_reading(db_path, beacon, charge), None\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method, path = environ[\"REQUEST_METHOD\"], environ[\"PATH_INFO\"]\n        try:\n            status, body, allow = arrival(environ, db_path, method, path)\n        except sqlite3.DatabaseError:\n            status, body, allow = 503, {\"error\": \"storage unavailable\"}, None\n        # Write a structured request event to the WSGI error stream.\n        return respond(start_response, status, body, allow)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run Beacon Ledger locally for development.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "packages": [
+        "sqlite3"
+      ],
+      "objective": "Release the Ledger API with an in-place migration, health checks, request events, and local deployment proof.",
+      "rules": [
+        "Support new databases and the Ledger Vault schema at version zero. In one explicit transaction, provision East and West, backfill existing beacon names into stations, add an index on readings.beacon, and record schema version one. Preserve readings and their IDs.",
+        "Skip an already applied migration. Refuse later schema versions with RuntimeError. Roll back the entire migration on SQLite failure.",
+        "Keep /readings and /summary compatible with Ledger Vault. Register a newly reported station in the same transaction as its first reading.",
+        "GET /stations returns {\"stations\": [{\"beacon\": name, \"count\": count}, ...]} in name order. Use a left join from the roster. Count all observations, including zero charges.",
+        "GET /live returns {\"status\": \"alive\"} with 200. GET /ready checks the version and both tables via a read-only SQLite connection. Return {\"status\": \"ready\"} with 200 or {\"status\": \"unavailable\"} with 503.",
+        "When a data route cannot access storage, return 503 and {\"error\": \"storage unavailable\"}. Preserve 404, 405, the Allow header, and validation behavior.",
+        "Write one JSON log to environ[\"wsgi.errors\"] per request. Include only method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, or OTHER), route (known route or unknown), and integer status.",
+        "Write a regression test that renames or removes a temporary database after startup. Check that /live still returns 200 and /ready returns 503. Finish the README with the exact commands in the documentation check.",
+        "After browser checks, download the ZIP and run the documented Docker and smoke exercise. Record the image tag, smoke results, and behavior after a container restart for your portfolio walkthrough."
+      ],
+      "project": {
+        "archive": "beacon-ledger-release",
+        "files": {
+          "store.py": "from contextlib import closing\nfrom pathlib import Path\nimport sqlite3\n\nDEFAULT_STATIONS = (\"East\", \"West\")\nSCHEMA_VERSION = 1\n\n\ndef open_db(path, mode):\n    return sqlite3.connect(f\"{Path(path).resolve().as_uri()}?mode={mode}\", uri=True)\n\n\ndef init_db(path):\n    # Upgrade an empty or legacy database in one transaction.\n    raise NotImplementedError\n\n\ndef storage_ready(path):\n    # Inspect the actual schema through a read-only connection.\n    raise NotImplementedError\n\n\ndef add_reading(path, beacon, charge):\n    with closing(open_db(path, \"rw\")) as db, db:\n        # Register new stations and their readings in the same transaction.\n        cursor = db.execute(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", (beacon, charge))\n        return {\"id\": cursor.lastrowid, \"beacon\": beacon, \"charge\": charge}\n\n\ndef list_readings(path):\n    with closing(open_db(path, \"ro\")) as db:\n        return [{\"id\": row[0], \"beacon\": row[1], \"charge\": row[2]}\n                for row in db.execute(\"SELECT id, beacon, charge FROM readings ORDER BY id\")]\n\n\ndef count_by_beacon(path):\n    with closing(open_db(path, \"ro\")) as db:\n        rows = db.execute(\"SELECT beacon, COUNT(*) FROM readings GROUP BY beacon ORDER BY beacon\")\n        return [{\"beacon\": name, \"count\": count} for name, count in rows]\n\n\ndef station_counts(path):\n    # Return one report row per station, even without readings.\n    raise NotImplementedError\n",
+          "test_release.py": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\n\nfrom api import make_app\nfrom release_contract import request\n\n\nclass ReadinessTests(unittest.TestCase):\n    # Add a test that distinguishes a storage outage from a dead process.\n    pass\n",
+          "README.md": "# Beacon Ledger Release\n\nDocument testing, deployment, persistent storage, and recovery.\n"
+        },
+        "assets": {
+          "Dockerfile": "FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 LEDGER_DB=/data/ledger.sqlite3\nWORKDIR /app\nCOPY requirements.txt .\nRUN --mount=type=secret,id=pip_ca \\\n    if [ -r /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \\\n    && pip install --no-cache-dir -r requirements.txt \\\n    && mkdir -p /data \\\n    && touch /data/.keep \\\n    && chown -R 10001:10001 /data\nCOPY --chmod=0444 api.py store.py server.py .\nUSER 10001:10001\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \\\n    CMD python -c \"from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()\"\nCMD [\"gunicorn\", \"--bind\", \"0.0.0.0:8000\", \"--workers\", \"1\", \"server:app\"]\n",
+          ".dockerignore": ".git\n.venv\n__pycache__\n*.sqlite3*\n.env\n",
+          ".gitignore": ".venv/\n__pycache__/\n*.pyc\n*.sqlite3*\n.env\n",
+          ".github/workflows/ci.yml": "name: Verify Beacon Ledger release\non: [push, pull_request]\n\npermissions:\n  contents: read\n\njobs:\n  test-and-smoke:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n      - run: python -m unittest -v test_release release_contract\n      - run: docker build --tag beacon-ledger:ci .\n      - name: Smoke test the built image\n        run: |\n          docker run --detach --name ledger-ci --publish 127.0.0.1:8000:8000 beacon-ledger:ci\n          for attempt in $(seq 1 20); do\n            if python smoke.py http://127.0.0.1:8000; then\n              exit 0\n            fi\n            sleep 1\n          done\n          docker logs ledger-ci\n          exit 1\n      - name: Stop the test container\n        if: always()\n        run: docker rm --force ledger-ci || true\n",
+          "requirements.txt": "gunicorn==27.0.1\npackaging==26.3\n",
+          "server.py": "\"\"\"WSGI entry point for Gunicorn.\"\"\"\nfrom os import environ\n\nfrom api import make_app\n\napp = make_app(environ.get(\"LEDGER_DB\", \"readings.sqlite3\"))\n",
+          "smoke.py": "\"\"\"Check a running release without modifying its database.\"\"\"\nimport argparse\nimport json\nfrom urllib.error import URLError\nfrom urllib.request import urlopen\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"base_url\")\n    args = parser.parse_args()\n    for path, expected in ((\"/live\", \"alive\"), (\"/ready\", \"ready\"), (\"/stations\", None)):\n        try:\n            with urlopen(args.base_url.rstrip(\"/\") + path, timeout=3) as response:\n                body = json.load(response)\n        except (URLError, ValueError) as error:\n            raise SystemExit(f\"{path}: {error}\") from None\n        if not isinstance(body, dict):\n            raise SystemExit(f\"{path}: expected a JSON object\")\n        matches = body.get(\"status\") == expected if expected else isinstance(body.get(\"stations\"), list)\n        if not matches:\n            raise SystemExit(f\"{path}: unexpected response\")\n        print(f\"{path}: OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "release_contract.py": "\"\"\"Acceptance checks shared by the browser and the release workflow.\"\"\"\nfrom contextlib import closing\nfrom io import BytesIO, StringIO\nimport json\nfrom pathlib import Path\nimport sqlite3\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom wsgiref.util import setup_testing_defaults\n\nfrom api import make_app\n\n\ndef request(app, path, method=\"GET\", raw=b\"\", query=\"\"):\n    env = {}\n    setup_testing_defaults(env)\n    errors = StringIO()\n    env.update(REQUEST_METHOD=method, PATH_INFO=path, QUERY_STRING=query,\n               CONTENT_LENGTH=str(len(raw)), CONTENT_TYPE=\"application/json\",\n               **{\"wsgi.input\": BytesIO(raw), \"wsgi.errors\": errors})\n    captured = {}\n\n    def start(status, _headers, _exc_info=None):\n        captured[\"status\"] = int(status.split()[0])\n\n    result = app(env, start)\n    try:\n        body = json.loads(b\"\".join(result))\n    finally:\n        if hasattr(result, \"close\"):\n            result.close()\n    return captured[\"status\"], body, errors.getvalue().splitlines()\n\n\nclass ReleaseContract(unittest.TestCase):\n    def setUp(self):\n        folder = TemporaryDirectory()\n        self.addCleanup(folder.cleanup)\n        self.path = Path(folder.name) / \"readings.sqlite3\"\n\n    def test_upgrades_legacy_rows_and_survives_a_restart(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT NOT NULL, charge INTEGER NOT NULL)\")\n            db.execute(\"INSERT INTO readings VALUES (41, 'Old station', 8)\")\n        prior = {\"id\": 41, \"beacon\": \"Old station\", \"charge\": 8}\n        for _ in range(2):\n            app = make_app(self.path)\n            self.assertEqual(request(app, \"/readings\")[:2], (200, {\"readings\": [prior]}))\n            self.assertIn({\"beacon\": \"Old station\", \"count\": 1}, request(app, \"/stations\")[1][\"stations\"])\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 1)\n        status, row, _ = request(app, \"/readings\", \"POST\", b'{\"beacon\":\"New station\",\"charge\":4}')\n        self.assertEqual((status, row[\"id\"]), (201, 42))\n\n    def test_future_version_is_untouched(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"PRAGMA user_version = 9\")\n        with self.assertRaises(RuntimeError):\n            make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 9)\n            self.assertIsNone(db.execute(\"SELECT name FROM sqlite_master WHERE name = 'readings'\").fetchone())\n\n    def test_failed_migration_rolls_back(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"CREATE TABLE stations (unexpected TEXT)\")\n        with self.assertRaises(sqlite3.DatabaseError):\n            make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 0)\n            self.assertIsNone(db.execute(\"SELECT name FROM sqlite_master WHERE name = 'readings'\").fetchone())\n\n    def test_live_during_storage_loss_but_not_ready(self):\n        app = make_app(self.path)\n        self.path.rename(self.path.with_suffix(\".offline\"))\n        self.assertEqual(request(app, \"/live\")[:2], (200, {\"status\": \"alive\"}))\n        self.assertEqual(request(app, \"/ready\")[:2], (503, {\"status\": \"unavailable\"}))\n        self.assertEqual(request(app, \"/readings\")[:2], (503, {\"error\": \"storage unavailable\"}))\n        self.assertFalse(self.path.exists())\n\n    def test_readiness_requires_both_tables(self):\n        app = make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"DROP TABLE stations\")\n        self.assertEqual(request(app, \"/ready\")[:2], (503, {\"status\": \"unavailable\"}))\n\n    def test_access_log_omits_query_body_and_unknown_path(self):\n        app = make_app(self.path)\n        status, _, events = request(app, \"/readings\", \"POST\", b\"private-body\", \"secret=private-query\")\n        self.assertEqual(status, 400)\n        self.assertEqual(len(events), 1)\n        record = json.loads(events[0])\n        self.assertEqual(record, {\"method\": \"POST\", \"route\": \"/readings\", \"status\": 400})\n        self.assertNotIn(\"private\", events[0])\n        _, _, events = request(app, \"/private-path\")\n        self.assertEqual(json.loads(events[0])[\"route\"], \"unknown\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+        },
+        "argv": [],
+        "demo": {
+          "module": "api",
+          "factory": "make_app",
+          "requests": [
+            {
+              "path": "/live",
+              "method": "GET"
+            },
+            {
+              "path": "/ready",
+              "method": "GET"
+            },
+            {
+              "path": "/readings",
+              "method": "POST",
+              "body": {
+                "beacon": "West",
+                "charge": 7
+              }
+            },
+            {
+              "path": "/stations",
+              "method": "GET",
+              "reopen": true
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "name": "Fresh instance is live and ready, with two empty stations",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/live",
+                "method": "GET"
+              },
+              {
+                "path": "/ready",
+                "method": "GET"
+              },
+              {
+                "path": "/stations",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 200,
+              "body": {
+                "status": "alive"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "status": "ready"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New and existing stations survive reopening the application",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": " West ",
+                  "charge": 0
+                }
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "North",
+                  "charge": 7
+                }
+              },
+              {
+                "path": "/stations",
+                "method": "GET",
+                "reopen": true
+              },
+              {
+                "path": "/summary",
+                "method": "GET"
+              },
+              {
+                "path": "/readings",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "West",
+                "charge": 0
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 2,
+                "beacon": "North",
+                "charge": 7
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "North",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 1
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": [
+                  {
+                    "beacon": "North",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 1
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "West",
+                    "charge": 0
+                  },
+                  {
+                    "id": 2,
+                    "beacon": "North",
+                    "charge": 7
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid input never adds a station",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/readings",
+                "method": "POST",
+                "raw": "not JSON"
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "Hidden",
+                  "charge": true
+                }
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "Invalid",
+                  "charge": -1
+                }
+              },
+              {
+                "path": "/stations",
+                "method": "GET"
+              },
+              {
+                "path": "/readings",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 0
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown paths and methods have precise status codes",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/ready",
+                "method": "POST"
+              },
+              {
+                "path": "/stations",
+                "method": "DELETE"
+              },
+              {
+                "path": "/readings",
+                "method": "PUT"
+              },
+              {
+                "path": "/anything",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET, POST"
+            },
+            {
+              "status": 404,
+              "body": {
+                "error": "not found"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release checks exercise legacy upgrade, rollback, and outage behavior",
+          "project": {
+            "type": "unittest",
+            "module": "release_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner readiness regression suite passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_release"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression test catches readiness returning 200 during storage loss",
+          "project": {
+            "type": "unittest",
+            "module": "test_release",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nimport sqlite3\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings, station_counts, storage_ready\n\nROUTES = {\"/live\": \"GET\", \"/ready\": \"GET\", \"/stations\": \"GET\", \"/summary\": \"GET\", \"/readings\": \"GET, POST\"}\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef arrival(environ, db_path, method, path):\n    allow = ROUTES.get(path)\n    if allow is None:\n        return 404, {\"error\": \"not found\"}, None\n    if method not in allow.split(\", \"):\n        return 405, {\"error\": \"method not allowed\"}, allow\n    if path == \"/live\":\n        return 200, {\"status\": \"alive\"}, None\n    if path == \"/ready\":\n        if storage_ready(db_path):\n            return 200, {\"status\": \"ready\"}, None\n        return 200, {\"status\": \"ready\"}, None\n    if path == \"/stations\":\n        return 200, {\"stations\": station_counts(db_path)}, None\n    if path == \"/summary\":\n        return 200, {\"beacons\": count_by_beacon(db_path)}, None\n    if method == \"GET\":\n        return 200, {\"readings\": list_readings(db_path)}, None\n    try:\n        beacon, charge = validate(read_json(environ))\n    except ValueError:\n        return 400, {\"error\": \"invalid reading\"}, None\n    return 201, add_reading(db_path, beacon, charge), None\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method, path = environ[\"REQUEST_METHOD\"], environ[\"PATH_INFO\"]\n        try:\n            status, body, allow = arrival(environ, db_path, method, path)\n        except sqlite3.DatabaseError:\n            status, body, allow = 503, {\"error\": \"storage unavailable\"}, None\n        event = {\n            \"method\": method if method in {\"GET\", \"POST\", \"PUT\", \"DELETE\", \"PATCH\", \"HEAD\", \"OPTIONS\"} else \"OTHER\",\n            \"route\": path if path in ROUTES else \"unknown\",\n            \"status\": status,\n        }\n        print(json.dumps(event), file=environ[\"wsgi.errors\"])\n        return respond(start_response, status, body, allow)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run Beacon Ledger locally for development.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document test and deployment commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m unittest -v test_release release_contract",
+              "python smoke.py http://127.0.0.1:8000",
+              "docker build -t beacon-ledger:v1 .",
+              "docker volume create beacon-ledger-data",
+              "docker run -d --name beacon-ledger --restart unless-stopped -p 127.0.0.1:8000:8000 -v beacon-ledger-data:/data beacon-ledger:v1",
+              "docker logs beacon-ledger"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which observation supports both persistence and readiness after a restart?",
+        "choices": [
+          "The previous reading is still returned and /ready reports 200.",
+          "The code always raises an error.",
+          "The process responds to /live while the file is missing.",
+          "The container uses the previous name even though the volume changed."
+        ],
+        "answer": 0,
+        "feedback": "Verify both the dependency check and data that was written before the restart."
+      },
+      "reflectionPrompt": "Explain how a failed migration leaves the previous schema intact. Describe what /live and /ready report during a storage outage, and what you would check before reusing the volume with an older image."
+    },
+    "hints": [
+      "Which data and names must still exist when the old database opens for the first time?",
+      "Open storage in the right mode for each job. Run the full migration transaction before handling requests, then separate health decisions from the normal routes.",
+      "Test startup twice, an intentionally blocked migration, and a missing database after startup. Then run the smoke check against the packaged service."
+    ],
+    "concept": "A release preserves working data, exposes meaningful health, and gives the operator a way to reproduce and recover it.",
+    "example": {
+      "code": "process_is_running = True\nstorage_is_ready = False\nprint(200 if process_is_running else 503)\nprint(200 if storage_is_ready else 503)\n",
+      "note": "The state of the process and the state of its dependency are independent checks."
+    },
+    "prediction": {
+      "prompt": "Which result directs traffic away when the database is unavailable?",
+      "choices": [
+        "The readiness response of 503.",
+        "The fact that an image exists.",
+        "The code always raises an error.",
+        "The liveness response of 200."
+      ],
+      "answer": 0,
+      "feedback": "Readiness controls whether the process should receive traffic."
+    },
+    "transfer": {
+      "filename": "api.py",
+      "starter": "import argparse\nimport json\nfrom http import HTTPStatus\nimport sqlite3\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings, station_counts, storage_ready\n\nROUTES = {\"/live\": \"GET\", \"/ready\": \"GET\", \"/stations\": \"GET\", \"/summary\": \"GET\", \"/readings\": \"GET, POST\"}\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef arrival(environ, db_path, method, path):\n    allow = ROUTES.get(path)\n    if allow is None:\n        return 404, {\"error\": \"not found\"}, None\n    if method not in allow.split(\", \"):\n        return 405, {\"error\": \"method not allowed\"}, allow\n    # Add the three new routes before the legacy routes.\n    if path == \"/summary\":\n        return 200, {\"beacons\": count_by_beacon(db_path)}, None\n    if method == \"GET\":\n        return 200, {\"readings\": list_readings(db_path)}, None\n    try:\n        beacon, charge = validate(read_json(environ))\n    except ValueError:\n        return 400, {\"error\": \"invalid reading\"}, None\n    return 201, add_reading(db_path, beacon, charge), None\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method, path = environ[\"REQUEST_METHOD\"], environ[\"PATH_INFO\"]\n        try:\n            status, body, allow = arrival(environ, db_path, method, path)\n        except sqlite3.DatabaseError:\n            status, body, allow = 503, {\"error\": \"storage unavailable\"}, None\n        # Write a structured request event to the WSGI error stream.\n        return respond(start_response, status, body, allow)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run Beacon Ledger locally for development.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "packages": [
+        "sqlite3"
+      ],
+      "objective": "Release the Ledger API with an in-place migration, health checks, request events, and local deployment proof.",
+      "rules": [
+        "Support new databases and the Ledger Vault schema at version zero. In one explicit transaction, provision East and West, backfill existing beacon names into stations, add an index on readings.beacon, and record schema version one. Preserve readings and their IDs.",
+        "Skip an already applied migration. Refuse later schema versions with RuntimeError. Roll back the entire migration on SQLite failure.",
+        "Keep /readings and /summary compatible with Ledger Vault. Register a newly reported station in the same transaction as its first reading.",
+        "GET /stations returns {\"stations\": [{\"beacon\": name, \"count\": count}, ...]} in name order. Use a left join from the roster. Count only observations with charge greater than zero. Keep zero-match stations.",
+        "GET /live returns {\"status\": \"alive\"} with 200. GET /ready checks the version and both tables via a read-only SQLite connection. Return {\"status\": \"ready\"} with 200 or {\"status\": \"unavailable\"} with 503.",
+        "When a data route cannot access storage, return 503 and {\"error\": \"storage unavailable\"}. Preserve 404, 405, the Allow header, and validation behavior.",
+        "Write one JSON log to environ[\"wsgi.errors\"] per request. Include only method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, or OTHER), route (known route or unknown), and integer status.",
+        "Write a regression test that renames or removes a temporary database after startup. Check that /live still returns 200 and /ready returns 503. Finish the README with the exact commands in the documentation check.",
+        "After browser checks, download the ZIP and run the documented Docker and smoke exercise. Record the image tag, smoke results, and behavior after a container restart for your portfolio walkthrough."
+      ],
+      "project": {
+        "archive": "beacon-ledger-release-active",
+        "files": {
+          "store.py": "from contextlib import closing\nfrom pathlib import Path\nimport sqlite3\n\nDEFAULT_STATIONS = (\"East\", \"West\")\nSCHEMA_VERSION = 1\n\n\ndef open_db(path, mode):\n    return sqlite3.connect(f\"{Path(path).resolve().as_uri()}?mode={mode}\", uri=True)\n\n\ndef init_db(path):\n    # Upgrade an empty or legacy database in one transaction.\n    raise NotImplementedError\n\n\ndef storage_ready(path):\n    # Inspect the actual schema through a read-only connection.\n    raise NotImplementedError\n\n\ndef add_reading(path, beacon, charge):\n    with closing(open_db(path, \"rw\")) as db, db:\n        # Register new stations and their readings in the same transaction.\n        cursor = db.execute(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", (beacon, charge))\n        return {\"id\": cursor.lastrowid, \"beacon\": beacon, \"charge\": charge}\n\n\ndef list_readings(path):\n    with closing(open_db(path, \"ro\")) as db:\n        return [{\"id\": row[0], \"beacon\": row[1], \"charge\": row[2]}\n                for row in db.execute(\"SELECT id, beacon, charge FROM readings ORDER BY id\")]\n\n\ndef count_by_beacon(path):\n    with closing(open_db(path, \"ro\")) as db:\n        rows = db.execute(\"SELECT beacon, COUNT(*) FROM readings GROUP BY beacon ORDER BY beacon\")\n        return [{\"beacon\": name, \"count\": count} for name, count in rows]\n\n\ndef station_counts(path):\n    # Return one report row per station, even without readings.\n    raise NotImplementedError\n",
+          "test_release.py": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\n\nfrom api import make_app\nfrom release_contract import request\n\n\nclass ReadinessTests(unittest.TestCase):\n    # Add a test that distinguishes a storage outage from a dead process.\n    pass\n",
+          "README.md": "# Beacon Ledger Release\n\nDocument testing, deployment, persistent storage, and recovery.\n"
+        },
+        "assets": {
+          "Dockerfile": "FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 LEDGER_DB=/data/ledger.sqlite3\nWORKDIR /app\nCOPY requirements.txt .\nRUN --mount=type=secret,id=pip_ca \\\n    if [ -r /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \\\n    && pip install --no-cache-dir -r requirements.txt \\\n    && mkdir -p /data \\\n    && touch /data/.keep \\\n    && chown -R 10001:10001 /data\nCOPY --chmod=0444 api.py store.py server.py .\nUSER 10001:10001\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \\\n    CMD python -c \"from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()\"\nCMD [\"gunicorn\", \"--bind\", \"0.0.0.0:8000\", \"--workers\", \"1\", \"server:app\"]\n",
+          ".dockerignore": ".git\n.venv\n__pycache__\n*.sqlite3*\n.env\n",
+          ".gitignore": ".venv/\n__pycache__/\n*.pyc\n*.sqlite3*\n.env\n",
+          ".github/workflows/ci.yml": "name: Verify Beacon Ledger release\non: [push, pull_request]\n\npermissions:\n  contents: read\n\njobs:\n  test-and-smoke:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n      - run: python -m unittest -v test_release release_contract\n      - run: docker build --tag beacon-ledger:ci .\n      - name: Smoke test the built image\n        run: |\n          docker run --detach --name ledger-ci --publish 127.0.0.1:8000:8000 beacon-ledger:ci\n          for attempt in $(seq 1 20); do\n            if python smoke.py http://127.0.0.1:8000; then\n              exit 0\n            fi\n            sleep 1\n          done\n          docker logs ledger-ci\n          exit 1\n      - name: Stop the test container\n        if: always()\n        run: docker rm --force ledger-ci || true\n",
+          "requirements.txt": "gunicorn==27.0.1\npackaging==26.3\n",
+          "server.py": "\"\"\"WSGI entry point for Gunicorn.\"\"\"\nfrom os import environ\n\nfrom api import make_app\n\napp = make_app(environ.get(\"LEDGER_DB\", \"readings.sqlite3\"))\n",
+          "smoke.py": "\"\"\"Check a running release without modifying its database.\"\"\"\nimport argparse\nimport json\nfrom urllib.error import URLError\nfrom urllib.request import urlopen\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"base_url\")\n    args = parser.parse_args()\n    for path, expected in ((\"/live\", \"alive\"), (\"/ready\", \"ready\"), (\"/stations\", None)):\n        try:\n            with urlopen(args.base_url.rstrip(\"/\") + path, timeout=3) as response:\n                body = json.load(response)\n        except (URLError, ValueError) as error:\n            raise SystemExit(f\"{path}: {error}\") from None\n        if not isinstance(body, dict):\n            raise SystemExit(f\"{path}: expected a JSON object\")\n        matches = body.get(\"status\") == expected if expected else isinstance(body.get(\"stations\"), list)\n        if not matches:\n            raise SystemExit(f\"{path}: unexpected response\")\n        print(f\"{path}: OK\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "release_contract.py": "\"\"\"Acceptance checks shared by the browser and the release workflow.\"\"\"\nfrom contextlib import closing\nfrom io import BytesIO, StringIO\nimport json\nfrom pathlib import Path\nimport sqlite3\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom wsgiref.util import setup_testing_defaults\n\nfrom api import make_app\n\n\ndef request(app, path, method=\"GET\", raw=b\"\", query=\"\"):\n    env = {}\n    setup_testing_defaults(env)\n    errors = StringIO()\n    env.update(REQUEST_METHOD=method, PATH_INFO=path, QUERY_STRING=query,\n               CONTENT_LENGTH=str(len(raw)), CONTENT_TYPE=\"application/json\",\n               **{\"wsgi.input\": BytesIO(raw), \"wsgi.errors\": errors})\n    captured = {}\n\n    def start(status, _headers, _exc_info=None):\n        captured[\"status\"] = int(status.split()[0])\n\n    result = app(env, start)\n    try:\n        body = json.loads(b\"\".join(result))\n    finally:\n        if hasattr(result, \"close\"):\n            result.close()\n    return captured[\"status\"], body, errors.getvalue().splitlines()\n\n\nclass ReleaseContract(unittest.TestCase):\n    def setUp(self):\n        folder = TemporaryDirectory()\n        self.addCleanup(folder.cleanup)\n        self.path = Path(folder.name) / \"readings.sqlite3\"\n\n    def test_upgrades_legacy_rows_and_survives_a_restart(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT NOT NULL, charge INTEGER NOT NULL)\")\n            db.execute(\"INSERT INTO readings VALUES (41, 'Old station', 8)\")\n        prior = {\"id\": 41, \"beacon\": \"Old station\", \"charge\": 8}\n        for _ in range(2):\n            app = make_app(self.path)\n            self.assertEqual(request(app, \"/readings\")[:2], (200, {\"readings\": [prior]}))\n            self.assertIn({\"beacon\": \"Old station\", \"count\": 1}, request(app, \"/stations\")[1][\"stations\"])\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 1)\n        status, row, _ = request(app, \"/readings\", \"POST\", b'{\"beacon\":\"New station\",\"charge\":4}')\n        self.assertEqual((status, row[\"id\"]), (201, 42))\n\n    def test_future_version_is_untouched(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"PRAGMA user_version = 9\")\n        with self.assertRaises(RuntimeError):\n            make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 9)\n            self.assertIsNone(db.execute(\"SELECT name FROM sqlite_master WHERE name = 'readings'\").fetchone())\n\n    def test_failed_migration_rolls_back(self):\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"CREATE TABLE stations (unexpected TEXT)\")\n        with self.assertRaises(sqlite3.DatabaseError):\n            make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db:\n            self.assertEqual(db.execute(\"PRAGMA user_version\").fetchone()[0], 0)\n            self.assertIsNone(db.execute(\"SELECT name FROM sqlite_master WHERE name = 'readings'\").fetchone())\n\n    def test_live_during_storage_loss_but_not_ready(self):\n        app = make_app(self.path)\n        self.path.rename(self.path.with_suffix(\".offline\"))\n        self.assertEqual(request(app, \"/live\")[:2], (200, {\"status\": \"alive\"}))\n        self.assertEqual(request(app, \"/ready\")[:2], (503, {\"status\": \"unavailable\"}))\n        self.assertEqual(request(app, \"/readings\")[:2], (503, {\"error\": \"storage unavailable\"}))\n        self.assertFalse(self.path.exists())\n\n    def test_readiness_requires_both_tables(self):\n        app = make_app(self.path)\n        with closing(sqlite3.connect(self.path)) as db, db:\n            db.execute(\"DROP TABLE stations\")\n        self.assertEqual(request(app, \"/ready\")[:2], (503, {\"status\": \"unavailable\"}))\n\n    def test_access_log_omits_query_body_and_unknown_path(self):\n        app = make_app(self.path)\n        status, _, events = request(app, \"/readings\", \"POST\", b\"private-body\", \"secret=private-query\")\n        self.assertEqual(status, 400)\n        self.assertEqual(len(events), 1)\n        record = json.loads(events[0])\n        self.assertEqual(record, {\"method\": \"POST\", \"route\": \"/readings\", \"status\": 400})\n        self.assertNotIn(\"private\", events[0])\n        _, _, events = request(app, \"/private-path\")\n        self.assertEqual(json.loads(events[0])[\"route\"], \"unknown\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+        },
+        "argv": [],
+        "demo": {
+          "module": "api",
+          "factory": "make_app",
+          "requests": [
+            {
+              "path": "/live",
+              "method": "GET"
+            },
+            {
+              "path": "/ready",
+              "method": "GET"
+            },
+            {
+              "path": "/readings",
+              "method": "POST",
+              "body": {
+                "beacon": "West",
+                "charge": 7
+              }
+            },
+            {
+              "path": "/stations",
+              "method": "GET",
+              "reopen": true
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "name": "Fresh instance is live and ready, with two empty stations",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/live",
+                "method": "GET"
+              },
+              {
+                "path": "/ready",
+                "method": "GET"
+              },
+              {
+                "path": "/stations",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 200,
+              "body": {
+                "status": "alive"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "status": "ready"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New and existing stations survive reopening the application",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": " West ",
+                  "charge": 0
+                }
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "North",
+                  "charge": 7
+                }
+              },
+              {
+                "path": "/stations",
+                "method": "GET",
+                "reopen": true
+              },
+              {
+                "path": "/summary",
+                "method": "GET"
+              },
+              {
+                "path": "/readings",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "West",
+                "charge": 0
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 2,
+                "beacon": "North",
+                "charge": 7
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "North",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 0
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": [
+                  {
+                    "beacon": "North",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 1
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "West",
+                    "charge": 0
+                  },
+                  {
+                    "id": 2,
+                    "beacon": "North",
+                    "charge": 7
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid input never adds a station",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/readings",
+                "method": "POST",
+                "raw": "not JSON"
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "Hidden",
+                  "charge": true
+                }
+              },
+              {
+                "path": "/readings",
+                "method": "POST",
+                "body": {
+                  "beacon": "Invalid",
+                  "charge": -1
+                }
+              },
+              {
+                "path": "/stations",
+                "method": "GET"
+              },
+              {
+                "path": "/readings",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "stations": [
+                  {
+                    "beacon": "East",
+                    "count": 0
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 0
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown paths and methods have precise status codes",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "path": "/ready",
+                "method": "POST"
+              },
+              {
+                "path": "/stations",
+                "method": "DELETE"
+              },
+              {
+                "path": "/readings",
+                "method": "PUT"
+              },
+              {
+                "path": "/anything",
+                "method": "GET"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET, POST"
+            },
+            {
+              "status": 404,
+              "body": {
+                "error": "not found"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release checks exercise legacy upgrade, rollback, and outage behavior",
+          "project": {
+            "type": "unittest",
+            "module": "release_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner readiness regression suite passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_release"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression test catches readiness returning 200 during storage loss",
+          "project": {
+            "type": "unittest",
+            "module": "test_release",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nimport sqlite3\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings, station_counts, storage_ready\n\nROUTES = {\"/live\": \"GET\", \"/ready\": \"GET\", \"/stations\": \"GET\", \"/summary\": \"GET\", \"/readings\": \"GET, POST\"}\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef arrival(environ, db_path, method, path):\n    allow = ROUTES.get(path)\n    if allow is None:\n        return 404, {\"error\": \"not found\"}, None\n    if method not in allow.split(\", \"):\n        return 405, {\"error\": \"method not allowed\"}, allow\n    if path == \"/live\":\n        return 200, {\"status\": \"alive\"}, None\n    if path == \"/ready\":\n        if storage_ready(db_path):\n            return 200, {\"status\": \"ready\"}, None\n        return 200, {\"status\": \"ready\"}, None\n    if path == \"/stations\":\n        return 200, {\"stations\": station_counts(db_path)}, None\n    if path == \"/summary\":\n        return 200, {\"beacons\": count_by_beacon(db_path)}, None\n    if method == \"GET\":\n        return 200, {\"readings\": list_readings(db_path)}, None\n    try:\n        beacon, charge = validate(read_json(environ))\n    except ValueError:\n        return 400, {\"error\": \"invalid reading\"}, None\n    return 201, add_reading(db_path, beacon, charge), None\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method, path = environ[\"REQUEST_METHOD\"], environ[\"PATH_INFO\"]\n        try:\n            status, body, allow = arrival(environ, db_path, method, path)\n        except sqlite3.DatabaseError:\n            status, body, allow = 503, {\"error\": \"storage unavailable\"}, None\n        event = {\n            \"method\": method if method in {\"GET\", \"POST\", \"PUT\", \"DELETE\", \"PATCH\", \"HEAD\", \"OPTIONS\"} else \"OTHER\",\n            \"route\": path if path in ROUTES else \"unknown\",\n            \"status\": status,\n        }\n        print(json.dumps(event), file=environ[\"wsgi.errors\"])\n        return respond(start_response, status, body, allow)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run Beacon Ledger locally for development.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document test and deployment commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m unittest -v test_release release_contract",
+              "python smoke.py http://127.0.0.1:8000",
+              "docker build -t beacon-ledger:v1 .",
+              "docker volume create beacon-ledger-data",
+              "docker run -d --name beacon-ledger --restart unless-stopped -p 127.0.0.1:8000:8000 -v beacon-ledger-data:/data beacon-ledger:v1",
+              "docker logs beacon-ledger"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which observation supports both persistence and readiness after a restart?",
+        "choices": [
+          "The previous reading is still returned and /ready reports 200.",
+          "The code always raises an error.",
+          "The process responds to /live while the file is missing.",
+          "The container uses the previous name even though the volume changed."
+        ],
+        "answer": 0,
+        "feedback": "Verify both the dependency check and data that was written before the restart."
+      },
+      "reflectionPrompt": "Explain how a failed migration leaves the previous schema intact. Describe what /live and /ready report during a storage outage, and what you would check before reusing the volume with an older image."
+    }
   }
 ]

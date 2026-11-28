@@ -5725,5 +5725,798 @@
       ]
     },
     "mission": "beacon-ledger-api"
+  },
+  {
+    "id": "watchtower",
+    "version": 1,
+    "title": "The Watchtower",
+    "stage": "Backend Release",
+    "summary": "Upgrade Beacon Ledger without losing readings. Add a station report, operational checks, and a Docker release workflow.",
+    "effect": "A verified release connects the Watchtower to the network.",
+    "prerequisite": "ledger-vault",
+    "cycles": [
+      {
+        "quest": "join-station-readings",
+        "exercises": [
+          "track-schema-revision"
+        ],
+        "reading": {
+          "title": "SQL joins and safe schema changes",
+          "topic": "Teach the service about stations with no measurements and upgrade its existing database in place",
+          "sections": [
+            {
+              "title": "Join a roster to its observations",
+              "text": "A station can exist before it reports a reading. Store station identities separately from observations, which refer to a station by its stable key. An inner join returns only matching pairs. A left join preserves every row in the left table, even when the right side has no match. For a station with two matching readings, the join creates two joined rows. For a station with no readings, the join creates one row with NULL values on the reading side.\n\nIn this example the roster drives the query. Before running it, predict how many output rows West and East produce. Consider why a station-by-station report should start with the roster.",
+              "example": {
+                "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    db.execute(\"CREATE TABLE sites (name TEXT PRIMARY KEY)\")\n    db.execute(\"CREATE TABLE observations (site TEXT, value INTEGER)\")\n    db.executemany(\"INSERT INTO sites VALUES (?)\", [(\"East\",), (\"West\",)])\n    db.executemany(\"INSERT INTO observations VALUES (?, ?)\", [(\"East\", 0), (\"East\", 8)])\n    for name, value in db.execute(\n        \"SELECT s.name, o.value FROM sites AS s LEFT JOIN observations AS o \"\n        \"ON s.name = o.site ORDER BY s.name, o.value\"\n    ):\n        print(name, value)\n"
+              }
+            },
+            {
+              "title": "Count matches and keep zeroes",
+              "text": "In SQL, `COUNT(*)` counts rows, even the row a left join created for a station with no match. `COUNT(o.id)` counts non-NULL IDs and therefore counts actual matched observations. Combine it with `GROUP BY s.name` so each station produces one summary row. A real charge of zero still has an ID and counts as a reading. SQL only promises order if you specify `ORDER BY`.\n\nUse an index on the lookup side where the service repeatedly joins or filters by the key. An index is maintained on every write, so it trades storage and write work for faster lookup. Verify a useful index on realistic data with SQLite’s `EXPLAIN QUERY PLAN`; an index can be unnecessary on a small table."
+            },
+            {
+              "title": "Choose where conditions belong",
+              "text": "The `ON` clause decides which rows match. The `WHERE` clause inspects rows after the join. `WHERE readings.charge >= 3` discards the NULL row for an empty station. The equivalent threshold inside `ON` keeps the outer row and merely changes how many readings count. This difference also matters for stations with every reading below the threshold.\n\nBind a supplied threshold as a SQL parameter and decide whether its boundary is inclusive. Write a case for exactly 3, a site with only low readings, and a site with no readings."
+            },
+            {
+              "title": "Version a schema migration",
+              "text": "A migration changes a database that already contains someone’s work. SQLite’s `PRAGMA user_version` is an application-owned integer. An existing Beacon Ledger database starts at version zero. Test that the new release can open that database, preserve IDs and charges, add its registry, backfill names from the existing readings, and set version one. A second startup at version one should skip the migration. A program that only knows version one should refuse to open a database marked as a later version.\n\nIdempotent means that rerunning an operation leaves the intended result the same. Here it applies to startup, including starting once on an empty file and starting again against the populated database.",
+              "example": {
+                "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    db.execute(\"CREATE TABLE observations (value INTEGER)\")\n    db.execute(\"INSERT INTO observations VALUES (8)\")\nwith db:\n    db.execute(\"BEGIN\")\n    version, = db.execute(\"PRAGMA user_version\").fetchone()\n    if version == 0:\n        db.execute(\"ALTER TABLE observations ADD COLUMN unit TEXT NOT NULL DEFAULT 'volts'\")\n        db.execute(\"PRAGMA user_version = 1\")\nprint(db.execute(\"SELECT * FROM observations\").fetchall())\nprint(db.execute(\"PRAGMA user_version\").fetchone()[0])\n"
+              }
+            },
+            {
+              "title": "Commit once and verify failure",
+              "text": "Put every schema change, data backfill, and version update in one explicit database transaction. With SQLite, `BEGIN IMMEDIATE` reserves the write transaction before the version read, so concurrent startups cannot both decide to apply the same migration. The connection context commits on normal exit and rolls back on an exception. Use individual `execute` calls for this transaction because `executescript` can commit a pending transaction before running its script.\n\nTest a database that already has rows and a deliberate conflict partway through the migration. Verify that a failed migration leaves the version and prior schema intact. Keep a separate backup before trying a change on a database you care about."
+            }
+          ],
+          "run": "roster = [\"East\", \"West\"]\nreadings = {\"East\": [5, 7]}\nfor site in roster:\n    print(site, len(readings.get(site, [])))\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Which join retains a roster station that never reported?",
+                "choices": [
+                  "LEFT JOIN with the roster on the left",
+                  "A filter on reading ID",
+                  "The left side supplies the full roster.",
+                  "INNER JOIN starting at readings"
+                ],
+                "answer": 0,
+                "feedback": "GROUP BY on readings alone",
+                "reference": "join-station-readings",
+                "topic": "Join a roster to its observations"
+              },
+              {
+                "prompt": "A station matches three readings. Before grouping, how many joined rows does it contribute?",
+                "choices": [
+                  "The join produces one row for each match.",
+                  "Three",
+                  "One",
+                  "Zero"
+                ],
+                "answer": 1,
+                "feedback": "Four",
+                "reference": "join-station-readings",
+                "topic": "Join a roster to its observations"
+              },
+              {
+                "prompt": "An empty station yields one NULL-extended row. What does COUNT(readings.id) return for its group?",
+                "choices": [
+                  "NULL",
+                  "COUNT(column) ignores NULL values.",
+                  "1",
+                  "0"
+                ],
+                "answer": 3,
+                "feedback": "An error",
+                "reference": "join-station-readings",
+                "topic": "Count matches and keep zeroes"
+              },
+              {
+                "prompt": "What explicitly promises alphabetical order in a station report?",
+                "choices": [
+                  "COUNT(*)",
+                  "ORDER BY makes result ordering part of the query.",
+                  "ORDER BY stations.beacon",
+                  "The order of INSERT calls"
+                ],
+                "answer": 2,
+                "feedback": "A PRIMARY KEY alone",
+                "reference": "join-station-readings",
+                "topic": "Count matches and keep zeroes"
+              },
+              {
+                "prompt": "Where should a reading threshold go so a station without a qualifying reading stays visible?",
+                "choices": [
+                  "In WHERE after the join",
+                  "In the join’s ON clause",
+                  "In the SELECT list alone",
+                  "The ON clause affects matching and preserves the left-side row."
+                ],
+                "answer": 1,
+                "feedback": "In ORDER BY",
+                "reference": "join-station-readings",
+                "topic": "Choose where conditions belong"
+              },
+              {
+                "prompt": "Which charges meet charge >= 4 from [0, 3, 4, 6]?",
+                "choices": [
+                  "3, 4, and 6",
+                  "6 only",
+                  "4 and 6",
+                  "The comparison includes equality."
+                ],
+                "answer": 2,
+                "feedback": "0 and 3",
+                "reference": "join-station-readings",
+                "topic": "Choose where conditions belong"
+              },
+              {
+                "prompt": "An older release knows version 1 and opens a version 5 database. What should it do?",
+                "choices": [
+                  "Stop and report an unsupported schema.",
+                  "Newer schemas may have requirements this release cannot interpret safely.",
+                  "Set the version back to 1.",
+                  "Delete and recreate the database."
+                ],
+                "answer": 0,
+                "feedback": "Ignore the version and write a test record.",
+                "reference": "join-station-readings",
+                "topic": "Version a schema migration"
+              },
+              {
+                "prompt": "The migration adds a registry for a legacy readings table. What should happen to existing reading IDs?",
+                "choices": [
+                  "They are silently discarded.",
+                  "Identities remain valid across a compatible schema upgrade.",
+                  "They stay unchanged.",
+                  "They are renumbered by station."
+                ],
+                "answer": 2,
+                "feedback": "They are reused for new stations.",
+                "reference": "join-station-readings",
+                "topic": "Version a schema migration"
+              },
+              {
+                "prompt": "At what point should the upgraded schema and new version become durable?",
+                "choices": [
+                  "Together at transaction commit.",
+                  "Immediately after each statement.",
+                  "One commit preserves consistent schema, data, and version.",
+                  "Before starting the backfill."
+                ],
+                "answer": 0,
+                "feedback": "Only after the next service restart.",
+                "reference": "join-station-readings",
+                "topic": "Commit once and verify failure"
+              },
+              {
+                "prompt": "What does a failure before the migration commit test?",
+                "choices": [
+                  "The failure must leave the prior state intact.",
+                  "Whether the transaction rolls back partial changes.",
+                  "Whether an index allows unmatched rows.",
+                  "Whether the HTTP request was authenticated."
+                ],
+                "answer": 1,
+                "feedback": "Whether Docker can build an image.",
+                "reference": "join-station-readings",
+                "topic": "Commit once and verify failure"
+              }
+            ],
+            [
+              {
+                "prompt": "A roster contains 4 sites but only 2 have matching readings. Which operation can report all 4?",
+                "choices": [
+                  "A grouped query on the observations table only.",
+                  "An inner join from the roster.",
+                  "A grouped left join from the roster.",
+                  "The left join retains unmatched sites."
+                ],
+                "answer": 2,
+                "feedback": "Sorting the reading rows.",
+                "reference": "join-station-readings",
+                "topic": "Join a roster to its observations"
+              },
+              {
+                "prompt": "What values appear on the reading side when a left-joined station has no matches?",
+                "choices": [
+                  "NULL values",
+                  "Zero in every column",
+                  "SQL fills the unmatched side with NULL.",
+                  "The station name repeated"
+                ],
+                "answer": 0,
+                "feedback": "Empty strings in every column",
+                "reference": "join-station-readings",
+                "topic": "Join a roster to its observations"
+              },
+              {
+                "prompt": "Why does COUNT(*) produce a misleading 1 for an empty station group?",
+                "choices": [
+                  "It counts the unmatched station row as a row.",
+                  "A left join includes one row even when no reading matches.",
+                  "It secretly applies a minimum count.",
+                  "It converts every NULL into an ID."
+                ],
+                "answer": 0,
+                "feedback": "A GROUP BY clause is ignored.",
+                "reference": "join-station-readings",
+                "topic": "Count matches and keep zeroes"
+              },
+              {
+                "prompt": "What does a beacon index generally trade?",
+                "choices": [
+                  "Extra storage and write work for faster key lookup.",
+                  "Fewer writes for more duplicate station keys.",
+                  "The database maintains each index when its indexed data changes.",
+                  "Higher response times for simpler sorting."
+                ],
+                "answer": 0,
+                "feedback": "A missing schema version for a smaller database.",
+                "reference": "join-station-readings",
+                "topic": "Count matches and keep zeroes"
+              },
+              {
+                "prompt": "If the threshold is in WHERE, what happens to a row whose charge is NULL?",
+                "choices": [
+                  "The row passes the filter automatically.",
+                  "The row gets a zero charge.",
+                  "Comparison with NULL does not evaluate true.",
+                  "The row fails the filter."
+                ],
+                "answer": 3,
+                "feedback": "SQLite creates a replacement reading.",
+                "reference": "join-station-readings",
+                "topic": "Choose where conditions belong"
+              },
+              {
+                "prompt": "A site has charges [1, 2]. A left join matches charges of at least 5 in ON. What aggregate is correct?",
+                "choices": [
+                  "A count of 2 for that site.",
+                  "The site should be absent.",
+                  "A count of 0 for that site.",
+                  "No readings match, so the roster row contributes a zero count."
+                ],
+                "answer": 2,
+                "feedback": "A count of 5.",
+                "reference": "join-station-readings",
+                "topic": "Choose where conditions belong"
+              },
+              {
+                "prompt": "What should a second startup do when the stored and expected schema revision both equal 1?",
+                "choices": [
+                  "Drop and rebuild the readings table.",
+                  "Apply all CREATE statements again.",
+                  "Skip the migration.",
+                  "The version marks the migration as already applied."
+                ],
+                "answer": 2,
+                "feedback": "Downgrade to zero before opening the API.",
+                "reference": "join-station-readings",
+                "topic": "Version a schema migration"
+              },
+              {
+                "prompt": "What value should the upgraded registry take from existing readings?",
+                "choices": [
+                  "The distinct names of observed stations.",
+                  "The most recent charge only.",
+                  "The minimum reading ID only.",
+                  "Backfill preserves a registry entry for every previously observed name."
+                ],
+                "answer": 0,
+                "feedback": "A new name generated for each reading.",
+                "reference": "join-station-readings",
+                "topic": "Version a schema migration"
+              },
+              {
+                "prompt": "Why acquire the write transaction before reading the schema version?",
+                "choices": [
+                  "Beginning the write transaction serializes the migration decision.",
+                  "To keep two starters from both choosing the same pending migration.",
+                  "To make old observations invisible to the migration.",
+                  "To sort version numbers before writing."
+                ],
+                "answer": 1,
+                "feedback": "To convert the version to text.",
+                "reference": "join-station-readings",
+                "topic": "Commit once and verify failure"
+              },
+              {
+                "prompt": "Which artifact lets an operator recover if an already committed destructive change cannot be reversed?",
+                "choices": [
+                  "The original HTTP status code.",
+                  "Check that backup and restore work before relying on them.",
+                  "A rerun of the same change.",
+                  "A verified pre-change database backup."
+                ],
+                "answer": 3,
+                "feedback": "The schema version integer alone.",
+                "reference": "join-station-readings",
+                "topic": "Commit once and verify failure"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "request-log-event",
+        "exercises": [
+          "choose-probe-status"
+        ],
+        "reading": {
+          "title": "Operate and release an API",
+          "topic": "Choose operational responses, record safe logs, and prove that a packaged release runs",
+          "sections": [
+            {
+              "title": "Live, ready, and useful failure signals",
+              "text": "A live check asks whether the process can answer. A ready check asks whether it can serve its work, including reaching dependencies. Beacon Ledger uses `GET /live` for the first question and `GET /ready` for the second. A running process with an unavailable SQLite file can return 200 for liveness and 503 for readiness. Restarting a live process cannot repair every dependency outage.\n\nCheck the database in read-only mode for readiness. A normal SQLite connection may create a missing file, and `SELECT 1` alone can succeed against an empty database. Check that the expected schema is present. Return a safe error response for database failures and keep process diagnosis separate from the HTTP response.",
+              "example": {
+                "code": "disk_ready = False\nlive_status = 200\nready_status = 200 if disk_ready else 503\nprint({\"live\": live_status, \"ready\": ready_status})\n"
+              }
+            },
+            {
+              "title": "Log what an operator needs",
+              "text": "Log one JSON event per request. Include only the allowlisted method, route label, and response code. Raw paths and query strings can contain private identifiers, and bodies can contain credentials or telemetry. Use fixed fallbacks such as `unknown` and `OTHER`. Send request events to the WSGI error stream, which the server can collect. Gunicorn’s deployment uses the app’s JSON request events without enabling general access logs that might record raw request targets.\n\nA summary such as database unavailable explains the client error without publishing disk paths or tracebacks. Look for repeated 503s to identify a dependency problem, then check storage and readiness.",
+              "example": {
+                "code": "import json\n\nevents = [{\"route\": \"/ready\", \"status\": 503}, {\"route\": \"/live\", \"status\": 200}]\nfor event in events:\n    print(json.dumps(event))\n"
+              }
+            },
+            {
+              "title": "Track a change in Git",
+              "text": "Git tracks changes in source. On a newly extracted project, `git init` creates a repository. Commit a known running baseline, then open a branch with `git switch -c release-readiness`. Inspect the change with `git status` and `git diff`. Stage the intended files, review what is staged with `git diff --cached`, make a descriptive commit, and push the branch to a repository you control. Use a pull request to explain the contract changed, how you verified it, and the rollback plan.\n\nCheck `.gitignore` before adding files. Keep the runtime database, virtual environment, credentials, and any private data on the machine that needs them. Once Git tracks a file, adding a matching ignore rule does not remove it from the history."
+            },
+            {
+              "title": "Package the service and keep storage",
+              "text": "A Dockerfile defines the image that contains the program and its runtime dependencies. Running the image starts a container. The project includes Gunicorn as a production-capable WSGI server, a pinned requirements file, an application process with an unprivileged user ID, and one worker for this small SQLite deployment. The service listens on the container’s port 8000. The example publishes it only on the host’s loopback address for safe local operation.\n\nContainer storage is not the database’s long-term home. Mount a named volume at `/data` so replacing a container retains `/data/ledger.sqlite3`. Use the image tag to identify a build. Reusing a mutable tag or accidentally selecting a different volume can make a restart look like it erased the data."
+            },
+            {
+              "title": "Gate a release on tests and smoke checks",
+              "text": "Continuous integration, or CI, runs repeatable commands on a fresh checkout when a change is pushed or proposed. This project runs Python tests, builds the Docker image, and then makes real HTTP requests against a running container. A smoke check is a small check that the built artifact starts and responds at its normal interface. It complements integration tests that probe boundaries, state preservation, and controlled failures.\n\nStart from the first failing check, reproduce its command locally, and make the smallest correction. After deployment, run the smoke check against that instance and record a version tag. Keep the previous image and back up the database beforehand. Rollback of an application image and recovery of an incompatible database schema are separate operations."
+            }
+          ],
+          "run": "import json\n\nevent = {\"route\": \"/ready\", \"status\": 503}\nprint(json.dumps(event))\n"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "A service is running but cannot open its SQLite file. Which statuses match the contract?",
+                "choices": [
+                  "Liveness measures whether the process answers while readiness checks the dependency.",
+                  "/live = 200 and /ready = 503",
+                  "Both 503",
+                  "Both 200"
+                ],
+                "answer": 1,
+                "feedback": "/live = 503 and /ready = 200",
+                "reference": "request-log-event",
+                "topic": "Live, ready, and useful failure signals"
+              },
+              {
+                "prompt": "Why can SELECT 1 alone be a weak SQLite readiness check?",
+                "choices": [
+                  "Check the actual schema needed to serve requests.",
+                  "It can succeed against a new empty database.",
+                  "It always locks the file for writes.",
+                  "It cannot run in SQLite."
+                ],
+                "answer": 1,
+                "feedback": "It counts all rows in every table.",
+                "reference": "request-log-event",
+                "topic": "Live, ready, and useful failure signals"
+              },
+              {
+                "prompt": "Which fields belong in the basic request event?",
+                "choices": [
+                  "The full URL and query string.",
+                  "A known route label, an allowed method, and status.",
+                  "Bounded fields let you count failures without copying private request inputs.",
+                  "The raw body and credentials."
+                ],
+                "answer": 1,
+                "feedback": "All environment variables.",
+                "reference": "request-log-event",
+                "topic": "Log what an operator needs"
+              },
+              {
+                "prompt": "A requested path is outside the route allowlist. What does the application log for its route?",
+                "choices": [
+                  "The query string only.",
+                  "A fixed label avoids including private identifiers or arbitrarily many labels.",
+                  "The first 100 characters of the raw request.",
+                  "The fixed label unknown."
+                ],
+                "answer": 3,
+                "feedback": "The current database path.",
+                "reference": "request-log-event",
+                "topic": "Log what an operator needs"
+              },
+              {
+                "prompt": "Which Git command creates and switches to a branch called release-readiness?",
+                "choices": [
+                  "git add release-readiness",
+                  "git switch -c makes a branch and checks it out.",
+                  "git tag release-readiness",
+                  "git switch -c release-readiness"
+                ],
+                "answer": 3,
+                "feedback": "git status release-readiness",
+                "reference": "request-log-event",
+                "topic": "Track a change in Git"
+              },
+              {
+                "prompt": "Which file should stay outside the learner’s source repository?",
+                "choices": [
+                  "The runtime database containing records.",
+                  "The database is runtime state. Keep the code and instructions in Git.",
+                  "Test code.",
+                  "The Dockerfile."
+                ],
+                "answer": 0,
+                "feedback": "The README.",
+                "reference": "request-log-event",
+                "topic": "Track a change in Git"
+              },
+              {
+                "prompt": "What preserves a SQLite file when a container is replaced?",
+                "choices": [
+                  "Use the same container name without a volume.",
+                  "The volume has a lifecycle separate from an individual container.",
+                  "Mount the same named volume at the database directory.",
+                  "Build the image again with no mounted storage."
+                ],
+                "answer": 2,
+                "feedback": "Set the image tag to latest.",
+                "reference": "request-log-event",
+                "topic": "Package the service and keep storage"
+              },
+              {
+                "prompt": "Which host address limits the example port to the deployment machine?",
+                "choices": [
+                  "0.0.0.0",
+                  "Loopback is reachable from the deployment machine itself.",
+                  "Any public IP",
+                  "127.0.0.1"
+                ],
+                "answer": 3,
+                "feedback": "The name of the Docker image.",
+                "reference": "request-log-event",
+                "topic": "Package the service and keep storage"
+              },
+              {
+                "prompt": "What does the smoke check verify beyond unit tests?",
+                "choices": [
+                  "The packaged runtime, listener, and application must work together.",
+                  "A running image answers requests through actual HTTP.",
+                  "The branch contains no merge commits.",
+                  "Every possible API input works."
+                ],
+                "answer": 1,
+                "feedback": "The host has no logs.",
+                "reference": "request-log-event",
+                "topic": "Gate a release on tests and smoke checks"
+              },
+              {
+                "prompt": "Which evidence belongs in a release record?",
+                "choices": [
+                  "A screenshot of the code without a revision.",
+                  "Only the last terminal line.",
+                  "The tested commit, image version, smoke result, and rollback plan.",
+                  "Those details connect an operating service to a reproducible artifact."
+                ],
+                "answer": 2,
+                "feedback": "A copy of a user’s request body.",
+                "reference": "request-log-event",
+                "topic": "Gate a release on tests and smoke checks"
+              }
+            ],
+            [
+              {
+                "prompt": "Which endpoint should normally stay successful while storage is temporarily unavailable?",
+                "choices": [
+                  "/ready",
+                  "/live",
+                  "/stations",
+                  "The process can be alive while temporarily unable to serve dependent requests."
+                ],
+                "answer": 1,
+                "feedback": "POST /readings",
+                "reference": "request-log-event",
+                "topic": "Live, ready, and useful failure signals"
+              },
+              {
+                "prompt": "How does the readiness probe avoid creating a replacement database when a file goes missing?",
+                "choices": [
+                  "Open a new default connection.",
+                  "Open the database in read-only mode.",
+                  "Create all tables in every probe call.",
+                  "Read-only mode prevents the check from creating or writing state."
+                ],
+                "answer": 1,
+                "feedback": "Check only if the application process is running.",
+                "reference": "request-log-event",
+                "topic": "Live, ready, and useful failure signals"
+              },
+              {
+                "prompt": "What is a suitable application response when storage fails?",
+                "choices": [
+                  "The client sees a dependency outage without internal details.",
+                  "A 200 with a pretend empty report.",
+                  "A 503 with a short public error.",
+                  "A 503 including credentials and the database file path."
+                ],
+                "answer": 2,
+                "feedback": "A successful response containing an exception.",
+                "reference": "request-log-event",
+                "topic": "Log what an operator needs"
+              },
+              {
+                "prompt": "Which design lets an operator parse request records line by line?",
+                "choices": [
+                  "Emit one JSON object per request to the error stream.",
+                  "Concatenate complete raw requests into one string.",
+                  "A JSON record gives each request a bounded structured event.",
+                  "Add a Python traceback to every response."
+                ],
+                "answer": 0,
+                "feedback": "Write query strings to an arbitrary CSV column.",
+                "reference": "request-log-event",
+                "topic": "Log what an operator needs"
+              },
+              {
+                "prompt": "Which command shows staged changes before making a commit?",
+                "choices": [
+                  "git status --ignored",
+                  "--cached compares the staged index with the current commit.",
+                  "git push",
+                  "git diff --cached"
+                ],
+                "answer": 3,
+                "feedback": "git switch -c",
+                "reference": "request-log-event",
+                "topic": "Track a change in Git"
+              },
+              {
+                "prompt": "What should be reviewed in a pull request for a schema change?",
+                "choices": [
+                  "The migration, preserved data, verification, and recovery plan.",
+                  "A schema change affects persistent data and needs evidence and a recovery plan.",
+                  "Only the branch name.",
+                  "The contents of the actual hosted SQLite file."
+                ],
+                "answer": 0,
+                "feedback": "The author’s credentials.",
+                "reference": "request-log-event",
+                "topic": "Track a change in Git"
+              },
+              {
+                "prompt": "Which component describes the instructions for building the image?",
+                "choices": [
+                  "The mounted data volume",
+                  "The process’s current log stream",
+                  "Dockerfile",
+                  "Docker uses the build instructions to assemble the image."
+                ],
+                "answer": 2,
+                "feedback": "The current HTTP response.",
+                "reference": "request-log-event",
+                "topic": "Package the service and keep storage"
+              },
+              {
+                "prompt": "Why is the Gunicorn bind address inside the container separate from the host publish address?",
+                "choices": [
+                  "The internal listener serves the container network. The publish address controls reachability on the host.",
+                  "The two network layers have different roles.",
+                  "The two addresses always have to be identical.",
+                  "Changing one rewrites database permissions."
+                ],
+                "answer": 0,
+                "feedback": "Docker can only run on loopback inside the container.",
+                "reference": "request-log-event",
+                "topic": "Package the service and keep storage"
+              },
+              {
+                "prompt": "CI reports tests passed, image built, smoke failed. What is the safe release decision?",
+                "choices": [
+                  "Stop and diagnose the built service before shipping.",
+                  "Ship, since unit tests override the smoke failure.",
+                  "Delete the earlier image.",
+                  "The packaged service has not proved it can respond."
+                ],
+                "answer": 0,
+                "feedback": "Run lint and treat that as a substitute.",
+                "reference": "request-log-event",
+                "topic": "Gate a release on tests and smoke checks"
+              },
+              {
+                "prompt": "Why can rollback to an earlier image require checking schema compatibility first?",
+                "choices": [
+                  "SQLite version numbers are based on image tags.",
+                  "Docker always erases volumes during rollback.",
+                  "The previous application may not understand the migrated database.",
+                  "The image and database are different artifacts with separate lifecycles."
+                ],
+                "answer": 2,
+                "feedback": "All earlier images require a larger HTTP port.",
+                "reference": "request-log-event",
+                "topic": "Gate a release on tests and smoke checks"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "mission": "beacon-ledger-release",
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "prompt": "A depot has one roster entry and no readings. What does its left join show before aggregation?",
+            "choices": [
+              "One row with NULL reading fields.",
+              "A left join keeps the roster entry and fills the unmatched side with NULL.",
+              "One observation with a charge of zero.",
+              "No rows."
+            ],
+            "answer": 0,
+            "feedback": "One row for every empty field in the table.",
+            "reference": "join-station-readings",
+            "topic": "Join a roster to its observations"
+          },
+          {
+            "prompt": "A farm needs every weather station listed but counts only temperatures over 12. Which rule keeps a station whose readings are all below that mark?",
+            "choices": [
+              "Count only stations whose name sorts first.",
+              "The threshold decides which readings match, preserving every roster station.",
+              "Match the threshold in ON on the observation side.",
+              "Filter only on the right table in WHERE."
+            ],
+            "answer": 2,
+            "feedback": "Sort observations before inserting them.",
+            "reference": "join-station-readings",
+            "topic": "Choose where conditions belong"
+          },
+          {
+            "prompt": "A migration has added a table and hits an error before setting the new version. What should a transaction guarantee?",
+            "choices": [
+              "The version changes while the table is discarded.",
+              "The new table persists even if the version is zero.",
+              "The migration is atomic across the schema changes and version marker.",
+              "Neither the new table nor the version change is committed."
+            ],
+            "answer": 3,
+            "feedback": "The file is replaced with a new empty database.",
+            "reference": "join-station-readings",
+            "topic": "Commit once and verify failure"
+          },
+          {
+            "prompt": "An instance answers /live but loses permission to open its database. Which check can tell a load balancer to hold traffic?",
+            "choices": [
+              "Readiness reflects whether the instance can do useful work now.",
+              "/live with 200.",
+              "/ready with 503.",
+              "A 404 from an unrelated path."
+            ],
+            "answer": 2,
+            "feedback": "The port number in the README.",
+            "reference": "request-log-event",
+            "topic": "Live, ready, and useful failure signals"
+          },
+          {
+            "prompt": "Which single record helps count failures without leaking an incoming request?",
+            "choices": [
+              "{\"route\":\"/any/unfiltered/request/path\",\"status\":400}",
+              "{\"body\":\"the full original request\"}",
+              "A bounded method and route with the outcome leave out the payload.",
+              "{\"method\":\"POST\",\"route\":\"/readings\",\"status\":400}"
+            ],
+            "answer": 3,
+            "feedback": "{\"query\":\"the original query parameters\"}",
+            "reference": "request-log-event",
+            "topic": "Log what an operator needs"
+          },
+          {
+            "prompt": "A tagged container gives 503 on every smoke check. The Python suite is green. What comes next?",
+            "choices": [
+              "A failed health check on the running image is a failed release gate.",
+              "Investigate the packaged runtime and storage before making it the release.",
+              "Approve the release because the integration tests passed.",
+              "Discard the previous tagged image immediately."
+            ],
+            "answer": 1,
+            "feedback": "Disable all health checks so CI can finish.",
+            "reference": "request-log-event",
+            "topic": "Gate a release on tests and smoke checks"
+          }
+        ],
+        [
+          {
+            "prompt": "One matching reading has a charge of zero and a real ID. How does COUNT(readings.id) treat it?",
+            "choices": [
+              "It changes the reading charge to one.",
+              "The count uses the ID to detect a match. Charge does not matter.",
+              "It adds one, because its ID is not NULL.",
+              "It skips it because the charge is zero."
+            ],
+            "answer": 2,
+            "feedback": "It adds two because a left join doubles all rows.",
+            "reference": "join-station-readings",
+            "topic": "Count matches and keep zeroes"
+          },
+          {
+            "prompt": "A startup that already completed version one runs again on the same file. What should you verify?",
+            "choices": [
+              "The startup increments the version every time.",
+              "The readings table is recreated.",
+              "Idempotent startup preserves the result of the successful migration.",
+              "The version and all prior reading IDs and values remain the same."
+            ],
+            "answer": 3,
+            "feedback": "The old rows receive replacement IDs.",
+            "reference": "join-station-readings",
+            "topic": "Version a schema migration"
+          },
+          {
+            "prompt": "Two workers first open a legacy SQLite file at the same time. What prevents both from trying the same schema change?",
+            "choices": [
+              "Begin the write transaction before reading the version.",
+              "Remove the version marker.",
+              "The lock serializes the decision and change.",
+              "Open both files in read-only mode during migration."
+            ],
+            "answer": 0,
+            "feedback": "Add ORDER BY before each DDL statement.",
+            "reference": "join-station-readings",
+            "topic": "Commit once and verify failure"
+          },
+          {
+            "prompt": "A release change includes a new .env file and modified tests. What should go into the pull request?",
+            "choices": [
+              "The test and source changes, plus verification notes.",
+              "Commit the intended source and tests while leaving runtime secrets and data outside Git.",
+              "Only the current database file.",
+              "The .env file with credentials and the tests."
+            ],
+            "answer": 0,
+            "feedback": "The full virtual environment and host logs.",
+            "reference": "request-log-event",
+            "topic": "Track a change in Git"
+          },
+          {
+            "prompt": "A new container starts with an empty stations report after replacing the old one. Where is the first place to check?",
+            "choices": [
+              "Verify it mounted the original data volume at the database path.",
+              "Switch from readiness to liveness.",
+              "Change HTTP methods in the application.",
+              "Persistent state is in the named volume and must be mounted where the app opens the database."
+            ],
+            "answer": 0,
+            "feedback": "Set a different container name and leave storage as is.",
+            "reference": "request-log-event",
+            "topic": "Package the service and keep storage"
+          },
+          {
+            "prompt": "What evidence do you need before rolling back to an older image after a schema migration?",
+            "choices": [
+              "The image tag has the same string length.",
+              "Rollback needs compatible persisted state, independent of the image version.",
+              "The old image can open the upgraded schema, or there is a verified recovery copy.",
+              "Every previous container has the same ID."
+            ],
+            "answer": 2,
+            "feedback": "The old service emitted fewer log lines.",
+            "reference": "request-log-event",
+            "topic": "Gate a release on tests and smoke checks"
+          }
+        ]
+      ]
+    }
   }
 ]
