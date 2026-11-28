@@ -3096,5 +3096,1691 @@
       "answer": 0,
       "feedback": "The CLI owns file access, standard error, and process exit status."
     }
+  },
+  {
+    "id": "reading-schema",
+    "chapter_id": "ledger-vault",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Define the Readings Table",
+    "competency": "Create a table that rejects invalid charges",
+    "story": "The Vault needs a stable place to keep observations before dispatch can begin.",
+    "location": "The Ledger Vault",
+    "effect": "The network can accept and query readings through a durable service.",
+    "task": {
+      "filename": "reading_count.py",
+      "entry": "reading_count",
+      "starter": "import sqlite3\nfrom contextlib import closing\n\ndef reading_count(charges):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        # Create readings(charge) and let the database check the range.\n        pass\n",
+      "objective": "Return the number of nonnegative charges your database accepts.",
+      "rules": [
+        "Create a table named `readings` with a `charge` column and a database constraint for `charge >= 0`.",
+        "Attempt an insert for each integer using a bound parameter. Catch `sqlite3.IntegrityError` and continue.",
+        "Return the value of `SELECT COUNT(*) FROM readings`."
+      ],
+      "cases": [
+        {
+          "name": "Mixed",
+          "args": [
+            [
+              -2,
+              0,
+              8
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "name": "No records",
+          "args": [
+            []
+          ],
+          "expected": 0
+        },
+        {
+          "name": "All negative",
+          "args": [
+            [
+              -1,
+              -2
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Keep repeated readings",
+          "args": [
+            [
+              3,
+              3
+            ]
+          ],
+          "expected": 2
+        }
+      ],
+      "explanation": {
+        "prompt": "Why put a range check on the table?",
+        "choices": [
+          "All writers must obey the same stored-data rule.",
+          "It prevents the need for a table.",
+          "The check automatically sorts rows."
+        ],
+        "answer": 0,
+        "feedback": "Constraints protect the data even when a write comes from a different program."
+      },
+      "packages": [
+        "sqlite3"
+      ]
+    },
+    "hints": [
+      "What condition protects every inserted charge?",
+      "Use CHECK in CREATE TABLE and bind the value in INSERT.",
+      "Catch IntegrityError around each insert. Then count the accepted rows in SQL."
+    ]
+  },
+  {
+    "id": "query-readings",
+    "chapter_id": "ledger-vault",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Query Stored Readings",
+    "competency": "Use bound parameters and stable SQL ordering",
+    "story": "Retrieve the history for one beacon without relying on the order of a report file.",
+    "location": "The Ledger Vault",
+    "effect": "The network can accept and query readings through a durable service.",
+    "task": {
+      "filename": "charges_for.py",
+      "entry": "charges_for",
+      "starter": "import sqlite3\nfrom contextlib import closing\n\ndef charges_for(rows, beacon):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n        db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", rows)\n        # Query the selected beacon. Keep the earliest insert first.\n        pass\n",
+      "objective": "Return the list of charges for the requested beacon, in insertion order.",
+      "rules": [
+        "Use a bound `WHERE beacon = ?` parameter.",
+        "Order by `id` and return a Python list of integers, including zero and duplicates.",
+        "Return an empty list if there are no matching readings."
+      ],
+      "cases": [
+        {
+          "name": "Mixed history",
+          "args": [
+            [
+              [
+                "A",
+                8
+              ],
+              [
+                "B",
+                2
+              ],
+              [
+                "A",
+                0
+              ],
+              [
+                "A",
+                8
+              ]
+            ],
+            "A"
+          ],
+          "expected": [
+            8,
+            0,
+            8
+          ]
+        },
+        {
+          "name": "Text punctuation",
+          "args": [
+            [
+              [
+                "O’Brien",
+                4
+              ],
+              [
+                "O'Brien",
+                7
+              ]
+            ],
+            "O'Brien"
+          ],
+          "expected": [
+            7
+          ]
+        },
+        {
+          "name": "No matching rows",
+          "args": [
+            [
+              [
+                "A",
+                8
+              ]
+            ],
+            "B"
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What should change when querying a different name?",
+        "choices": [
+          "The bound argument value.",
+          "The table name.",
+          "The SQL command structure."
+        ],
+        "answer": 0,
+        "feedback": "The query describes the operation and the parameter carries the input value."
+      },
+      "packages": [
+        "sqlite3"
+      ]
+    },
+    "hints": [
+      "Which column identifies the beacon?",
+      "Bind the name using a one-element tuple and order by id.",
+      "Fetch charge values from the resulting rows. Return [] for no matches."
+    ],
+    "concept": "Use bound parameters and stable SQL ordering",
+    "example": {
+      "code": "print(\"Reading received\")",
+      "note": "A service has a defined result for every supported request."
+    },
+    "prediction": {
+      "prompt": "In the worked query, which record appears first for East?",
+      "choices": [
+        "The later East reading with charge 2.",
+        "The earlier East reading with charge 5.",
+        "The West reading with charge 7."
+      ],
+      "answer": 1,
+      "feedback": "WHERE selects East and ORDER BY id keeps its original insertion sequence."
+    },
+    "transfer": {
+      "filename": "counts_by_beacon.py",
+      "entry": "counts_by_beacon",
+      "starter": "import sqlite3\nfrom contextlib import closing\n\ndef counts_by_beacon(rows):\n    with closing(sqlite3.connect(\":memory:\")) as db:\n        db.execute(\"CREATE TABLE readings (beacon TEXT, charge INTEGER)\")\n        db.executemany(\"INSERT INTO readings VALUES (?, ?)\", rows)\n        pass\n",
+      "objective": "Return one `[name, count]` row per beacon, ordered by name.",
+      "rules": [
+        "Count observations, including zero-valued or repeated charges.",
+        "Use `GROUP BY beacon` and `ORDER BY beacon` to produce predictable rows."
+      ],
+      "cases": [
+        {
+          "name": "Repeated names",
+          "args": [
+            [
+              [
+                "Z",
+                0
+              ],
+              [
+                "A",
+                5
+              ],
+              [
+                "Z",
+                4
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "A",
+              1
+            ],
+            [
+              "Z",
+              2
+            ]
+          ]
+        },
+        {
+          "name": "Single beacon",
+          "args": [
+            [
+              [
+                "A",
+                2
+              ],
+              [
+                "A",
+                2
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              "A",
+              2
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What changes when you add GROUP BY beacon to a count query?",
+        "choices": [
+          "SQL returns a count for each beacon.",
+          "The table deletes duplicates.",
+          "The result has one row per reading."
+        ],
+        "answer": 0,
+        "feedback": "Grouping computes the aggregate separately for each distinct beacon."
+      },
+      "packages": [
+        "sqlite3"
+      ]
+    }
+  },
+  {
+    "id": "validate-json",
+    "chapter_id": "ledger-vault",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Validate a Reading Payload",
+    "competency": "Distinguish a valid JSON value from valid application data",
+    "story": "The intake endpoint must decide what is safe to store before opening a write transaction.",
+    "location": "The Ledger Vault",
+    "effect": "The network can accept and query readings through a durable service.",
+    "task": {
+      "filename": "normalize_reading.py",
+      "entry": "normalize_reading",
+      "starter": "def normalize_reading(payload):\n    # Validate the object and its two fields.\n    pass\n",
+      "objective": "Return a cleaned reading dictionary or `None` for invalid input.",
+      "rules": [
+        "The payload must be an object, with a nonempty string `beacon` after stripping whitespace.",
+        "The charge must be a nonnegative integer. Reject booleans and floats.",
+        "Return a new dictionary with only `beacon` and `charge`."
+      ],
+      "cases": [
+        {
+          "name": "Good zero",
+          "args": [
+            {
+              "beacon": " A ",
+              "charge": 0,
+              "extra": 9
+            }
+          ],
+          "expected": {
+            "beacon": "A",
+            "charge": 0
+          }
+        },
+        {
+          "name": "Boolean charge",
+          "args": [
+            {
+              "beacon": "A",
+              "charge": true
+            }
+          ],
+          "expected": null
+        },
+        {
+          "name": "Floating charge",
+          "args": [
+            {
+              "beacon": "A",
+              "charge": 2.5
+            }
+          ],
+          "expected": null
+        },
+        {
+          "name": "Not an object",
+          "args": [
+            [
+              1,
+              2
+            ]
+          ],
+          "expected": null
+        },
+        {
+          "name": "Empty name",
+          "args": [
+            {
+              "beacon": "  ",
+              "charge": 9
+            }
+          ],
+          "expected": null
+        },
+        {
+          "name": "Missing charge",
+          "args": [
+            {
+              "beacon": "A"
+            }
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why check type(charge) is int?",
+        "choices": [
+          "Booleans are accepted by isinstance(value, int) in Python.",
+          "It converts strings automatically.",
+          "It disallows zero."
+        ],
+        "answer": 0,
+        "feedback": "Python bool is an int subclass. The exact check rejects True and False under this API contract."
+      }
+    },
+    "hints": [
+      "Can all syntactically valid JSON values be readings?",
+      "Check the object before looking up its fields, and check the type before comparing charge.",
+      "Return a two-field dictionary only when both validations pass."
+    ]
+  },
+  {
+    "id": "route-reading",
+    "chapter_id": "ledger-vault",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Choose the HTTP Response",
+    "competency": "Handle resource paths, methods, and response statuses",
+    "story": "The relay clients need consistent feedback when a route or method is wrong.",
+    "location": "The Ledger Vault",
+    "effect": "The network can accept and query readings through a durable service.",
+    "task": {
+      "filename": "route_status.py",
+      "entry": "route_status",
+      "starter": "def route_status(method, path):\n    pass\n",
+      "objective": "Return the status code for a request to the supported routes.",
+      "rules": [
+        "`GET /readings` and `GET /summary` return 200.",
+        "`POST /readings` returns 201 after a successful creation.",
+        "An unsupported method on either known path returns 405. An unknown path returns 404. Paths and methods are case-sensitive."
+      ],
+      "cases": [
+        {
+          "name": "Read readings",
+          "args": [
+            "GET",
+            "/readings"
+          ],
+          "expected": 200
+        },
+        {
+          "name": "Create reading",
+          "args": [
+            "POST",
+            "/readings"
+          ],
+          "expected": 201
+        },
+        {
+          "name": "Read summary",
+          "args": [
+            "GET",
+            "/summary"
+          ],
+          "expected": 200
+        },
+        {
+          "name": "Known route wrong method",
+          "args": [
+            "POST",
+            "/summary"
+          ],
+          "expected": 405
+        },
+        {
+          "name": "Unknown route",
+          "args": [
+            "POST",
+            "/status"
+          ],
+          "expected": 404
+        }
+      ],
+      "explanation": {
+        "prompt": "Why return 405 for an unsupported method on a known path?",
+        "choices": [
+          "It tells the client the resource path exists and that method is unavailable.",
+          "It means the path is missing.",
+          "It means a new row was created."
+        ],
+        "answer": 0,
+        "feedback": "A 404 and a 405 distinguish missing paths from unsupported methods."
+      }
+    },
+    "hints": [
+      "Check whether the path exists before choosing a response for the method.",
+      "Both routes allow GET. Only one allows POST.",
+      "Use 404 for unknown paths, then dispatch supported methods, then use 405."
+    ],
+    "concept": "Handle resource paths, methods, and response statuses",
+    "example": {
+      "code": "print(\"Reading received\")",
+      "note": "A service has a defined result for every supported request."
+    },
+    "prediction": {
+      "prompt": "Which request in the example uses a known path and an unsupported method?",
+      "choices": [
+        "GET /readings",
+        "POST /summary",
+        "GET /unknown"
+      ],
+      "answer": 1,
+      "feedback": "The summary exists but allows only GET. POST there receives 405."
+    },
+    "transfer": {
+      "filename": "reading_response.py",
+      "entry": "reading_response",
+      "starter": "def reading_response(beacon, charge):\n    pass\n",
+      "objective": "Return a response pair `[status, body]` for a lookup that has already run.",
+      "rules": [
+        "`charge` is a nonnegative integer or `None`.",
+        "Use `[404, {\"error\": \"reading not found\"}]` when the lookup found no row.",
+        "Use 200 and a body with the original `beacon` and numeric `charge` when a row exists."
+      ],
+      "cases": [
+        {
+          "name": "Found",
+          "args": [
+            "A",
+            7
+          ],
+          "expected": [
+            200,
+            {
+              "beacon": "A",
+              "charge": 7
+            }
+          ]
+        },
+        {
+          "name": "Missing",
+          "args": [
+            "B",
+            null
+          ],
+          "expected": [
+            404,
+            {
+              "error": "reading not found"
+            }
+          ]
+        },
+        {
+          "name": "Found zero",
+          "args": [
+            "C",
+            0
+          ],
+          "expected": [
+            200,
+            {
+              "beacon": "C",
+              "charge": 0
+            }
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use charge is None instead of not charge?",
+        "choices": [
+          "Zero is a valid charge but is false in a Boolean check.",
+          "None and zero are both nonexistent results.",
+          "The expression converts a string to an integer."
+        ],
+        "answer": 0,
+        "feedback": "The explicit sentinel check preserves the valid zero-measurement case."
+      }
+    }
+  },
+  {
+    "id": "beacon-ledger-api",
+    "chapter_id": "ledger-vault",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Beacon Ledger API",
+    "competency": "Design, test, and reproduce a relational JSON service",
+    "story": "The Vault needs a service that accepts reliable readings and exposes queryable history. Ship the storage, API, tests, and setup instructions together.",
+    "location": "The Ledger Vault",
+    "effect": "The network can accept and query readings through a durable service.",
+    "task": {
+      "filename": "api.py",
+      "starter": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    \"\"\"Return the cleaned (beacon, charge), or raise ValueError.\"\"\"\n    raise NotImplementedError\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        # Dispatch the two paths, validate JSON before writing, and return status + body.\n        raise NotImplementedError\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "packages": [
+        "sqlite3"
+      ],
+      "project": {
+        "archive": "beacon-ledger-api",
+        "argv": [],
+        "demo": {
+          "module": "api",
+          "factory": "make_app",
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/readings",
+              "body": {
+                "beacon": "East",
+                "charge": 0
+              }
+            },
+            {
+              "method": "GET",
+              "path": "/readings",
+              "reopen": true
+            }
+          ]
+        },
+        "files": {
+          "store.py": "import sqlite3\nfrom contextlib import closing\n\n\ndef init_db(path):\n    \"\"\"Create the readings table if it does not exist.\"\"\"\n    raise NotImplementedError\n\n\ndef add_reading(path, beacon, charge):\n    \"\"\"Commit a reading and return its id, beacon, and charge.\"\"\"\n    raise NotImplementedError\n\n\ndef list_readings(path, beacon=None):\n    \"\"\"Return records in id order, optionally filtered by beacon.\"\"\"\n    raise NotImplementedError\n\n\ndef count_by_beacon(path):\n    \"\"\"Return a sorted list of {beacon, count} records.\"\"\"\n    raise NotImplementedError\n",
+          "test_api.py": "import io\nimport json\nfrom pathlib import Path\nimport tempfile\nimport unittest\nfrom wsgiref.util import setup_testing_defaults\n\nfrom api import make_app\n\n\ndef request(app, method, path, body=None):\n    payload = b\"\" if body is None else json.dumps(body).encode(\"utf-8\")\n    env = {}\n    setup_testing_defaults(env)\n    env.update(\n        REQUEST_METHOD=method,\n        PATH_INFO=path,\n        CONTENT_LENGTH=str(len(payload)),\n        CONTENT_TYPE=\"application/json\",\n        **{\"wsgi.input\": io.BytesIO(payload)},\n    )\n    result = []\n\n    def start_response(status, headers):\n        result.append(int(status.split()[0]))\n\n    response_body = json.loads(b\"\".join(app(env, start_response)))\n    return result[0], response_body\n\n\nclass ServiceTests(unittest.TestCase):\n    def setUp(self):\n        directory = tempfile.TemporaryDirectory()\n        self.addCleanup(directory.cleanup)\n        self.path = str(Path(directory.name) / \"test.sqlite3\")\n        self.app = make_app(self.path)\n\n    def test_boolean_charge_is_rejected(self):\n        self.fail(\"Assert the HTTP status and that no reading was added\")\n\n    def test_valid_reading_survives_reopen(self):\n        self.fail(\"Create a reading, reopen the service, and assert the stored result\")\n",
+          "README.md": "# Beacon Ledger API\n\nRequires Python 3.10+ and uses the standard library.\n\n## Start and exercise the service\n\nDocument the command and try the sample requests.\n\n## Run tests\n\nDocument how to run the integration tests.\n\n## Storage and API contract\n\nExplain the table, HTTP status codes, and what happens after a restart.\n"
+        }
+      },
+      "objective": "Build an API that stores and retrieves beacon readings across service restarts.",
+      "rules": [
+        "Use SQLite in `store.py`. The readings table has a generated integer primary key, nonempty beacon text, and a nonnegative charge. Bind values as parameters. Commit writes so they survive rebuilding the app on the same database path.",
+        "`make_app(db_path)` returns a WSGI app. `POST /readings` accepts a JSON object with a nonempty trimmed string `beacon` and a nonnegative exact integer `charge`. Ignore additional fields. Return 201 with `{id, beacon, charge}`.",
+        "Invalid input returns 400 and `{\"error\": \"invalid reading\"}` without writing. Reject malformed JSON, missing fields, blank names, and Boolean or floating-point charges.",
+        "`GET /readings` returns 200 with `{\"readings\": [...]}` in ID order. `GET /summary` returns `{\"beacons\": [...]}` of `{beacon, count}` objects listed by name.",
+        "Use JSON for every response. Unknown paths get 404 with `{\"error\": \"not found\"}`. Unsupported methods get 405 with `{\"error\": \"method not allowed\"}` and the appropriate `Allow` header.",
+        "In `test_api.py`, verify that Boolean charges are rejected without a write, and that a valid reading survives recreating the app with the same database path. Document the run and test commands in the README."
+      ],
+      "cases": [
+        {
+          "name": "Empty database",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "GET",
+                "path": "/readings"
+              },
+              {
+                "method": "GET",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a zero reading and reopen the database",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": " East ",
+                  "charge": 0
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings",
+                "reopen": true
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "East",
+                "charge": 0
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "East",
+                    "charge": 0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep separate observations and group them",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "West",
+                  "charge": 8
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "East",
+                  "charge": 5
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "West",
+                  "charge": 1
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              },
+              {
+                "method": "GET",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "West",
+                "charge": 8
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 2,
+                "beacon": "East",
+                "charge": 5
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 3,
+                "beacon": "West",
+                "charge": 1
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "West",
+                    "charge": 8
+                  },
+                  {
+                    "id": 2,
+                    "beacon": "East",
+                    "charge": 5
+                  },
+                  {
+                    "id": 3,
+                    "beacon": "West",
+                    "charge": 1
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": [
+                  {
+                    "beacon": "East",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad payloads leave stored data unchanged",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": true
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": " ",
+                  "charge": 4
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": -1
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": 3.5
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "raw": "{"
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": [
+                  1
+                ]
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A"
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "charge": 0
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing paths and unsupported methods",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "GET",
+                "path": "/unknown"
+              },
+              {
+                "method": "DELETE",
+                "path": "/readings"
+              },
+              {
+                "method": "POST",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 404,
+              "body": {
+                "error": "not found"
+              }
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET, POST"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            }
+          ]
+        },
+        {
+          "name": "Text with punctuation is stored as data",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "O'Brien",
+                  "charge": 2
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "O'Brien",
+                "charge": 2
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "O'Brien",
+                    "charge": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Your integration tests pass on the working service",
+          "project": {
+            "type": "unittest",
+            "module": "test_api"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your tests catch acceptance of boolean charges",
+          "project": {
+            "type": "unittest",
+            "module": "test_api",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if not isinstance(charge, int) or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        if path == \"/summary\":\n            if method == \"GET\":\n                return respond(start_response, 200, {\"beacons\": count_by_beacon(db_path)})\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET\")\n        if path != \"/readings\":\n            return respond(start_response, 404, {\"error\": \"not found\"})\n        if method == \"GET\":\n            return respond(start_response, 200, {\"readings\": list_readings(db_path)})\n        if method != \"POST\":\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET, POST\")\n        try:\n            beacon, charge = validate(read_json(environ))\n        except ValueError:\n            return respond(start_response, 400, {\"error\": \"invalid reading\"})\n        row = add_reading(db_path, beacon, charge)\n        return respond(start_response, 201, row)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Your tests catch a missing database write",
+          "project": {
+            "type": "unittest",
+            "module": "test_api",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        if path == \"/summary\":\n            if method == \"GET\":\n                return respond(start_response, 200, {\"beacons\": count_by_beacon(db_path)})\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET\")\n        if path != \"/readings\":\n            return respond(start_response, 404, {\"error\": \"not found\"})\n        if method == \"GET\":\n            return respond(start_response, 200, {\"readings\": list_readings(db_path)})\n        if method != \"POST\":\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET, POST\")\n        try:\n            beacon, charge = validate(read_json(environ))\n        except ValueError:\n            return respond(start_response, 400, {\"error\": \"invalid reading\"})\n        row = {\"id\": 1, \"beacon\": beacon, \"charge\": charge}\n        return respond(start_response, 201, row)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "README documents setup and the test command",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python api.py --db readings.sqlite3 --port 8000",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why validate the JSON payload before calling add_reading?",
+        "choices": [
+          "That keeps rejected input out of the database and leaves storage reusable.",
+          "It makes every JSON value a valid observation.",
+          "The database only opens after the response is sent."
+        ],
+        "answer": 0,
+        "feedback": "The HTTP layer enforces the request contract. The storage layer handles durable writes and database constraints."
+      },
+      "reflectionPrompt": "Describe one API contract or tradeoff you chose. Explain how you proved that malformed input leaves state untouched and a good reading persists after reopening."
+    },
+    "hints": [
+      "What should happen to the database when a POST is invalid?",
+      "Implement storage first. Use the supplied JSON response helper and run the sample POST and GET.",
+      "Test the exact charge type before writing. Commit the write, query in stable order, and make one test reopen the app on the same path."
+    ],
+    "concept": "Design, test, and reproduce a relational JSON service",
+    "example": {
+      "code": "print(\"Reading received\")",
+      "note": "A service has a defined result for every supported request."
+    },
+    "prediction": {
+      "prompt": "Which evidence demonstrates a durable write?",
+      "choices": [
+        "The POST prints its input.",
+        "A newly created app on the same database path can return the row.",
+        "The editor displays the file name."
+      ],
+      "answer": 1,
+      "feedback": "Reopening the service rules out a result held only by the old app instance."
+    },
+    "transfer": {
+      "filename": "api.py",
+      "starter": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    \"\"\"Return the cleaned (beacon, charge), or raise ValueError.\"\"\"\n    raise NotImplementedError\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        # Dispatch the two paths, validate JSON before writing, and return status + body.\n        raise NotImplementedError\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "packages": [
+        "sqlite3"
+      ],
+      "project": {
+        "archive": "beacon-ledger-filter",
+        "argv": [],
+        "demo": {
+          "module": "api",
+          "factory": "make_app",
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/readings",
+              "body": {
+                "beacon": "East",
+                "charge": 0
+              }
+            },
+            {
+              "method": "GET",
+              "path": "/readings",
+              "reopen": true
+            }
+          ]
+        },
+        "files": {
+          "store.py": "import sqlite3\nfrom contextlib import closing\n\n\ndef init_db(path):\n    \"\"\"Create the readings table if it does not exist.\"\"\"\n    raise NotImplementedError\n\n\ndef add_reading(path, beacon, charge):\n    \"\"\"Commit a reading and return its id, beacon, and charge.\"\"\"\n    raise NotImplementedError\n\n\ndef list_readings(path, beacon=None):\n    \"\"\"Return records in id order, optionally filtered by beacon.\"\"\"\n    raise NotImplementedError\n\n\ndef count_by_beacon(path):\n    \"\"\"Return a sorted list of {beacon, count} records.\"\"\"\n    raise NotImplementedError\n",
+          "test_api.py": "import io\nimport json\nfrom pathlib import Path\nimport tempfile\nimport unittest\nfrom wsgiref.util import setup_testing_defaults\n\nfrom api import make_app\n\n\ndef request(app, method, path, body=None):\n    payload = b\"\" if body is None else json.dumps(body).encode(\"utf-8\")\n    env = {}\n    setup_testing_defaults(env)\n    env.update(\n        REQUEST_METHOD=method,\n        PATH_INFO=path,\n        CONTENT_LENGTH=str(len(payload)),\n        CONTENT_TYPE=\"application/json\",\n        **{\"wsgi.input\": io.BytesIO(payload)},\n    )\n    result = []\n\n    def start_response(status, headers):\n        result.append(int(status.split()[0]))\n\n    response_body = json.loads(b\"\".join(app(env, start_response)))\n    return result[0], response_body\n\n\nclass ServiceTests(unittest.TestCase):\n    def setUp(self):\n        directory = tempfile.TemporaryDirectory()\n        self.addCleanup(directory.cleanup)\n        self.path = str(Path(directory.name) / \"test.sqlite3\")\n        self.app = make_app(self.path)\n\n    def test_boolean_charge_is_rejected(self):\n        self.fail(\"Assert the HTTP status and that no reading was added\")\n\n    def test_valid_reading_survives_reopen(self):\n        self.fail(\"Create a reading, reopen the service, and assert the stored result\")\n",
+          "README.md": "# Beacon Ledger API\n\nRequires Python 3.10+ and uses the standard library.\n\n## Start and exercise the service\n\nDocument the command and try the sample requests.\n\n## Run tests\n\nDocument how to run the integration tests.\n\n## Storage and API contract\n\nExplain the table, HTTP status codes, and what happens after a restart.\n"
+        }
+      },
+      "objective": "Add an exact beacon filter to a durable JSON service.",
+      "rules": [
+        "Use SQLite in `store.py`. The readings table has a generated integer primary key, nonempty beacon text, and a nonnegative charge. Bind values as parameters. Commit writes so they survive rebuilding the app on the same database path.",
+        "`make_app(db_path)` returns a WSGI app. `POST /readings` accepts a JSON object with a nonempty trimmed string `beacon` and a nonnegative exact integer `charge`. Ignore additional fields. Return 201 with `{id, beacon, charge}`.",
+        "Invalid input returns 400 and `{\"error\": \"invalid reading\"}` without writing. Reject malformed JSON, missing fields, blank names, and Boolean or floating-point charges.",
+        "`GET /readings` returns 200 with `{\"readings\": [...]}` in ID order. `GET /summary` returns `{\"beacons\": [...]}` of `{beacon, count}` objects listed by name.",
+        "Use JSON for every response. Unknown paths get 404 with `{\"error\": \"not found\"}`. Unsupported methods get 405 with `{\"error\": \"method not allowed\"}` and the appropriate `Allow` header.",
+        "In `test_api.py`, verify that Boolean charges are rejected without a write, and that a valid reading survives recreating the app with the same database path. Document the run and test commands in the README.",
+        "Support `GET /readings?beacon=NAME` as an exact, decoded beacon filter. No matches returns an empty list. Unfiltered requests retain normal behavior."
+      ],
+      "cases": [
+        {
+          "name": "Empty database",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "GET",
+                "path": "/readings"
+              },
+              {
+                "method": "GET",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a zero reading and reopen the database",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": " East ",
+                  "charge": 0
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings",
+                "reopen": true
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "East",
+                "charge": 0
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "East",
+                    "charge": 0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep separate observations and group them",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "West",
+                  "charge": 8
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "East",
+                  "charge": 5
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "West",
+                  "charge": 1
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              },
+              {
+                "method": "GET",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "West",
+                "charge": 8
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 2,
+                "beacon": "East",
+                "charge": 5
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 3,
+                "beacon": "West",
+                "charge": 1
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "West",
+                    "charge": 8
+                  },
+                  {
+                    "id": 2,
+                    "beacon": "East",
+                    "charge": 5
+                  },
+                  {
+                    "id": 3,
+                    "beacon": "West",
+                    "charge": 1
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "beacons": [
+                  {
+                    "beacon": "East",
+                    "count": 1
+                  },
+                  {
+                    "beacon": "West",
+                    "count": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad payloads leave stored data unchanged",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": true
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": " ",
+                  "charge": 4
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": -1
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A",
+                  "charge": 3.5
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "raw": "{"
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": [
+                  1
+                ]
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "A"
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "charge": 0
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 400,
+              "body": {
+                "error": "invalid reading"
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing paths and unsupported methods",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "GET",
+                "path": "/unknown"
+              },
+              {
+                "method": "DELETE",
+                "path": "/readings"
+              },
+              {
+                "method": "POST",
+                "path": "/summary"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 404,
+              "body": {
+                "error": "not found"
+              }
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET, POST"
+            },
+            {
+              "status": 405,
+              "body": {
+                "error": "method not allowed"
+              },
+              "allow": "GET"
+            }
+          ]
+        },
+        {
+          "name": "Text with punctuation is stored as data",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "O'Brien",
+                  "charge": 2
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "O'Brien",
+                "charge": 2
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "O'Brien",
+                    "charge": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by an exact beacon name",
+          "project": {
+            "type": "http",
+            "module": "api",
+            "factory": "make_app",
+            "requests": [
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "East",
+                  "charge": 3
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "O'Brien",
+                  "charge": 0
+                }
+              },
+              {
+                "method": "POST",
+                "path": "/readings",
+                "body": {
+                  "beacon": "O'Brien",
+                  "charge": 5
+                }
+              },
+              {
+                "method": "GET",
+                "path": "/readings?beacon=O%27Brien"
+              },
+              {
+                "method": "GET",
+                "path": "/readings?beacon=Missing"
+              },
+              {
+                "method": "GET",
+                "path": "/readings"
+              }
+            ]
+          },
+          "expected": [
+            {
+              "status": 201,
+              "body": {
+                "id": 1,
+                "beacon": "East",
+                "charge": 3
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 2,
+                "beacon": "O'Brien",
+                "charge": 0
+              }
+            },
+            {
+              "status": 201,
+              "body": {
+                "id": 3,
+                "beacon": "O'Brien",
+                "charge": 5
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 2,
+                    "beacon": "O'Brien",
+                    "charge": 0
+                  },
+                  {
+                    "id": 3,
+                    "beacon": "O'Brien",
+                    "charge": 5
+                  }
+                ]
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": []
+              }
+            },
+            {
+              "status": 200,
+              "body": {
+                "readings": [
+                  {
+                    "id": 1,
+                    "beacon": "East",
+                    "charge": 3
+                  },
+                  {
+                    "id": 2,
+                    "beacon": "O'Brien",
+                    "charge": 0
+                  },
+                  {
+                    "id": 3,
+                    "beacon": "O'Brien",
+                    "charge": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Your integration tests pass on the working service",
+          "project": {
+            "type": "unittest",
+            "module": "test_api"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your tests catch acceptance of boolean charges",
+          "project": {
+            "type": "unittest",
+            "module": "test_api",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if not isinstance(charge, int) or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        if path == \"/summary\":\n            if method == \"GET\":\n                return respond(start_response, 200, {\"beacons\": count_by_beacon(db_path)})\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET\")\n        if path != \"/readings\":\n            return respond(start_response, 404, {\"error\": \"not found\"})\n        if method == \"GET\":\n            query = parse_qs(environ.get(\"QUERY_STRING\", \"\"), keep_blank_values=True)\n            beacon = query.get(\"beacon\", [None])[0]\n            return respond(start_response, 200, {\"readings\": list_readings(db_path, beacon)})\n        if method != \"POST\":\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET, POST\")\n        try:\n            beacon, charge = validate(read_json(environ))\n        except ValueError:\n            return respond(start_response, 400, {\"error\": \"invalid reading\"})\n        row = add_reading(db_path, beacon, charge)\n        return respond(start_response, 201, row)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Your tests catch a missing database write",
+          "project": {
+            "type": "unittest",
+            "module": "test_api",
+            "defect": {
+              "api.py": "import argparse\nimport json\nfrom http import HTTPStatus\nfrom urllib.parse import parse_qs\n\nfrom store import add_reading, count_by_beacon, init_db, list_readings\n\n\ndef respond(start_response, status, body, allow=None):\n    data = json.dumps(body).encode(\"utf-8\")\n    headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n    if allow:\n        headers.append((\"Allow\", allow))\n    start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n    return [data]\n\n\ndef read_json(environ):\n    size = int(environ.get(\"CONTENT_LENGTH\") or 0)\n    if not 0 < size <= 65536:\n        raise ValueError(\"invalid JSON body size\")\n    return json.loads(environ[\"wsgi.input\"].read(size).decode(\"utf-8\"))\n\n\ndef validate(payload):\n    if not isinstance(payload, dict):\n        raise ValueError(\"expected an object\")\n    beacon = payload.get(\"beacon\")\n    charge = payload.get(\"charge\")\n    if not isinstance(beacon, str) or not beacon.strip():\n        raise ValueError(\"empty beacon\")\n    if type(charge) is not int or charge < 0:\n        raise ValueError(\"invalid charge\")\n    return beacon.strip(), charge\n\n\ndef make_app(db_path):\n    init_db(db_path)\n\n    def app(environ, start_response):\n        method = environ[\"REQUEST_METHOD\"]\n        path = environ[\"PATH_INFO\"]\n        if path == \"/summary\":\n            if method == \"GET\":\n                return respond(start_response, 200, {\"beacons\": count_by_beacon(db_path)})\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET\")\n        if path != \"/readings\":\n            return respond(start_response, 404, {\"error\": \"not found\"})\n        if method == \"GET\":\n            query = parse_qs(environ.get(\"QUERY_STRING\", \"\"), keep_blank_values=True)\n            beacon = query.get(\"beacon\", [None])[0]\n            return respond(start_response, 200, {\"readings\": list_readings(db_path, beacon)})\n        if method != \"POST\":\n            return respond(start_response, 405, {\"error\": \"method not allowed\"}, \"GET, POST\")\n        try:\n            beacon, charge = validate(read_json(environ))\n        except ValueError:\n            return respond(start_response, 400, {\"error\": \"invalid reading\"})\n        row = {\"id\": 1, \"beacon\": beacon, \"charge\": charge}\n        return respond(start_response, 201, row)\n\n    return app\n\n\ndef main(argv=None):\n    from wsgiref.simple_server import make_server\n\n    parser = argparse.ArgumentParser(description=\"Run the local Beacon Ledger API.\")\n    parser.add_argument(\"--db\", default=\"readings.sqlite3\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args(argv)\n    with make_server(\"127.0.0.1\", args.port, make_app(args.db)) as server:\n        print(f\"Listening at http://127.0.0.1:{args.port}\", flush=True)\n        server.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "README documents setup and the test command",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python api.py --db readings.sqlite3 --port 8000",
+              "python -m unittest -v"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why validate the JSON payload before calling add_reading?",
+        "choices": [
+          "That keeps rejected input out of the database and leaves storage reusable.",
+          "It makes every JSON value a valid observation.",
+          "The database only opens after the response is sent."
+        ],
+        "answer": 0,
+        "feedback": "The HTTP layer enforces the request contract. The storage layer handles durable writes and database constraints."
+      },
+      "reflectionPrompt": "Describe one API contract or tradeoff you chose. Explain how you proved that malformed input leaves state untouched and a good reading persists after reopening."
+    }
   }
 ]

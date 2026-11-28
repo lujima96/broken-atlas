@@ -17,10 +17,20 @@ const pythonFile = z.string().regex(/^[a-z][a-z0-9_]*\.py$/)
 const projectPath = z.string().regex(/^(?:[a-z][a-z0-9_-]*\/)*(?:[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9]*)?|README\.md)$/)
 const editableFile = z.union([pythonFile, z.literal('README.md')])
 const projectFiles = z.record(projectPath, z.string())
+const httpRequest = z.object({
+  method: z.enum(['GET', 'POST', 'PUT', 'DELETE']),
+  path: z.string().startsWith('/'),
+  body: z.json().optional(),
+  raw: z.string().optional(),
+  reopen: z.boolean().optional(),
+}).refine(request => request.body === undefined || request.raw === undefined)
+const httpPlan = z.object({ module: identifier, factory: identifier, requests: z.array(httpRequest).min(1) })
+const httpResponse = z.object({ status: z.number().int().min(100).max(599), body: z.json(), allow: z.string().optional() })
 const projectCase = z.discriminatedUnion('type', [
   z.object({ type: z.literal('command'), argv: z.array(z.string()), fixtures: projectFiles.optional() }),
   z.object({ type: z.literal('unittest'), module: identifier, defect: projectFiles.optional() }),
   z.object({ type: z.literal('readme'), lines: z.array(name).min(1) }),
+  httpPlan.extend({ type: z.literal('http') }),
 ])
 const caseSchema = z.object({
   name, args: z.array(z.json()).optional(), stdin: z.array(z.string()).optional(), expected: z.json(),
@@ -35,11 +45,13 @@ export const taskSchema = z.object({
   objective: name,
   rules: z.array(name).min(1),
   cases: z.array(caseSchema).min(1),
+  packages: z.tuple([z.literal('sqlite3')]).optional(),
   project: z.object({
     archive: slug,
     files: z.record(editableFile, z.string()),
     assets: projectFiles.optional(),
     argv: z.array(z.string()),
+    demo: httpPlan.optional(),
   }).optional(),
   explanation: question,
   reflectionPrompt: name.optional(),
@@ -48,6 +60,7 @@ export const taskSchema = z.object({
     const files = new Set([task.filename, ...Object.keys(task.project.files)])
     if (task.entry || Object.hasOwn(task.project.files, task.filename) ||
         Object.keys(task.project.assets ?? {}).some(file => files.has(file))) return false
+    if (task.project.demo && !files.has(`${task.project.demo.module}.py`)) return false
     return task.cases.every(test => {
       const project = test.project
       if (!project || test.args || test.stdin || test.invoke || test.usesHelper) return false
@@ -56,6 +69,8 @@ export const taskSchema = z.object({
       if (project.type === 'unittest') return files.has(`${project.module}.py`) &&
         Object.keys(project.defect ?? {}).every(file => file !== `${project.module}.py` && files.has(file)) &&
         test.expected === (project.defect ? 'catches defect' : 'passes')
+      if (project.type === 'http') return files.has(`${project.module}.py`) &&
+        z.array(httpResponse).length(project.requests.length).safeParse(test.expected).success
       return files.has('README.md') && test.expected === 'documented'
     })
   }

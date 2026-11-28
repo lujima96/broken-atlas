@@ -79,6 +79,7 @@ function caseExpected(test: Task['cases'][number]) {
     if (expected.stderr) lines.push(`stderr\n${expected.stderr.trimEnd()}`)
     return lines.join('\n')
   }
+  if (test.project?.type === 'http') return JSON.stringify(test.expected, null, 2)
   return test.project ? String(test.expected) : pythonValue(test.expected)
 }
 
@@ -87,6 +88,11 @@ function caseInput(task: Task, test: Task['cases'][number]) {
     const fixtures = Object.entries(test.project.fixtures ?? {}).map(([file, text]) => `${file}\n${text || '(empty file)'}`)
     return [commandText(task.filename, test.project.argv), ...fixtures].join('\n\n')
   }
+  if (test.project?.type === 'http') return test.project.requests.map(request => {
+    const body = request.raw ?? (request.body === undefined ? undefined : JSON.stringify(request.body))
+    const payload = body === undefined ? '' : '\n' + body
+    return `${request.reopen ? 'Reopen the service\n' : ''}${request.method} ${request.path}${payload}`
+  }).join('\n\n')
   if (test.project?.type === 'unittest') return `python -m unittest -v ${test.project.module}`
   if (test.project?.type === 'readme') return test.project.lines.join('\n')
   if (!task.entry) return test.stdin?.length ? test.stdin.join('\n') : 'No input'
@@ -116,7 +122,7 @@ export function Tests({ task, result, busy, jump }: { task: Task; result: Execut
           <summary><span className="test-icon"><Icon size={13} /></span><span className="test-name">{test.name}<small>{status}</small></span><ChevronDown size={13} className="test-chevron" /></summary>
           <div className="test-detail">
             <dl><dt>Input</dt><dd>{caseInput(task, test)}</dd>
-              <dt>{task.entry || test.project ? 'Expected' : 'Expected output'}</dt><dd>{caseExpected(test)}</dd>
+              <dt>{test.project?.type === 'http' ? 'Expected responses' : task.entry || test.project ? 'Expected' : 'Expected output'}</dt><dd>{caseExpected(test)}</dd>
               {item?.actual !== undefined && <><dt>Actual</dt><dd>{item.actual}</dd></>}
             </dl>
             {item?.detail && <pre className="case-detail">{item.detail}</pre>}

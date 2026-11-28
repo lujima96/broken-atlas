@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { before, test } from 'node:test'
 import { loadPyodide } from 'pyodide'
 
@@ -10,6 +11,9 @@ let grade
 
 before(async () => {
   pyodide = await loadPyodide()
+  const lock = JSON.parse(await file('../node_modules/pyodide/pyodide-lock.json'))
+  const packageUrl = new URL(`../vendor/pyodide/${lock.packages.sqlite3.file_name}`, import.meta.url)
+  await pyodide.loadPackage(fileURLToPath(packageUrl))
   pyodide.runPython(await file('../public/runtime/grader.py'))
   grade = pyodide.globals.get('grade')
 })
@@ -120,4 +124,45 @@ test('a green but ineffective learner test suite cannot pass the project', async
   })
   const defects = task.cases.flatMap((item, index) => item.project.defect ? [result.cases[index].status] : [])
   assert.deepEqual(defects, ['fail', 'fail'])
+})
+
+const vault = curriculum.find(quest => quest.id === 'beacon-ledger-api')
+
+test('the browser demo exercises the real API and reopens the SQLite database', async () => {
+  const task = vault.task
+  const files = await projectSolution(vault, 'practice', task)
+  const result = submit(task, task.starter, 'run', files)
+  assert.equal(result.diagnostic, undefined)
+  assert.match(result.stdout, /POST \/readings → 201/)
+  assert.match(result.stdout, /GET \/readings → 200/)
+  assert.match(result.stdout, /"readings": \[\{"id": 1, "beacon": "East", "charge": 0\}\]/)
+})
+
+test('HTTP cases reject a JSON body served with the wrong media type', async () => {
+  const task = vault.task
+  const files = await projectSolution(vault, 'practice', task)
+  files['api.py'] = files['api.py'].replace('application/json', 'text/plain')
+  const result = submit({ ...task, cases: [task.cases[0]] }, task.starter, 'test', files)
+  assert.equal(result.cases[0].status, 'fail')
+  assert.match(result.cases[0].actual, /text\/plain/)
+})
+
+test('recreating the app rejects a persistence claim backed only by module globals', async () => {
+  const task = vault.task
+  const files = await projectSolution(vault, 'practice', task)
+  files['store.py'] = `readings = []
+def init_db(path):
+    pass
+def add_reading(path, beacon, charge):
+    row = {"id": len(readings) + 1, "beacon": beacon, "charge": charge}
+    readings.append(row)
+    return row
+def list_readings(path, beacon=None):
+    return readings
+def count_by_beacon(path):
+    return []
+`
+  const result = submit({ ...task, cases: [task.cases[1]] }, task.starter, 'test', files)
+  assert.equal(result.cases[0].status, 'fail')
+  assert.match(result.cases[0].actual, /"readings": \[\]/)
 })

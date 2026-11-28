@@ -35,6 +35,10 @@ self.onmessage = async ({ data }) => {
     pyodide.setStdout({ batched: output })
     pyodide.setStderr({ batched: output })
     try {
+      if (data.payload.packages?.length) {
+        await pyodide.loadPackage(data.payload.packages)
+        self.postMessage({ type: 'executing' })
+      }
       const result = JSON.parse(grade(JSON.stringify(data.payload)))
       self.postMessage({ type: 'result', result: {
         ...result,

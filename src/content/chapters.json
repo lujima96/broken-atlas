@@ -3338,5 +3338,740 @@
     },
     "mission": "relay-report-cli",
     "stage": "Python Tooling"
+  },
+  {
+    "id": "ledger-vault",
+    "version": 1,
+    "stage": "Backend Engineering",
+    "title": "The Ledger Vault",
+    "summary": "Turn relay observations into a tested SQLite-backed JSON API and a reproducible local project.",
+    "effect": "The Vault stores and serves relay histories across restarts.",
+    "prerequisite": "relayworks",
+    "cycles": [
+      {
+        "quest": "query-readings",
+        "exercises": [
+          "reading-schema"
+        ],
+        "reading": {
+          "title": "Relational tables and durable writes",
+          "topic": "SQLite, constraints, parameters, and transactions",
+          "sections": [
+            {
+              "title": "Model repeated observations",
+              "text": "A relay report keeps one chosen value per beacon. A history API should retain every accepted observation so a later report can decide whether to use the latest reading, compute a count, or train a model. Store one observation per row. A table has named columns and a schema that describes the type and constraints of each value.\n\nStart with `readings(id, beacon, charge)`. Use an `INTEGER PRIMARY KEY` for id and let SQLite assign it when inserting. One beacon can appear in many rows, so its name cannot be the primary key. `NOT NULL` prevents missing values. A `CHECK (charge >= 0)` constraint enforces the range rule at the database boundary. If beacon metadata grows later, it can live in its own table referenced by a key."
+            },
+            {
+              "title": "Choose where state lives",
+              "text": "SQLite is a database engine that can store its data in a local file. A Python list disappears when the program exits. A SQLite file retains committed writes and can be reopened by another process. Connecting to `\":memory:\"` creates a temporary database for that connection, which is useful for quick SQL exercises. Use a temporary file to test persistence across connections.\n\n`CREATE TABLE IF NOT EXISTS` makes setup repeatable. It leaves an existing table and its rows in place. It does not change an old schema. A production schema change needs a migration with a way to verify the result and recover if needed."
+            },
+            {
+              "title": "Bind data instead of building SQL strings",
+              "text": "SQL describes the operation. Parameters supply values. Write `WHERE beacon = ?` and pass a tuple such as `(beacon,)` as the second argument to `execute`. The comma in that tuple matters. A value like the name O’Brien can contain punctuation, and bound parameters let SQLite treat it as a name without rewriting the query.\n\nUse `INSERT INTO readings (beacon, charge) VALUES (?, ?)` for a new row. The cursor exposes `lastrowid` after a successful insert. Use that identifier in the API response so a caller can refer to the saved record.",
+              "example": {
+                "code": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as db:\n    db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n    cursor = db.execute(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\", (\"O'Brien\", 0))\n    print(cursor.lastrowid)\n    print(db.execute(\"SELECT charge FROM readings WHERE beacon = ?\", (\"O'Brien\",)).fetchone())"
+              }
+            },
+            {
+              "title": "Filter, order, and aggregate data",
+              "text": "`SELECT` specifies the columns to read. `WHERE` selects only rows matching a condition. Use `ORDER BY id` when the contract requires the earliest insert first. SQLite does not promise result order without an explicit sort. `fetchone()` can return no row, while a query for a list can produce an empty list. Zero within a returned row is still a measurement.\n\n`COUNT(*)` counts rows. `GROUP BY beacon` calculates one result per beacon. A summary `SELECT beacon, COUNT(*) FROM readings GROUP BY beacon ORDER BY beacon` returns stable names and counts without moving the full history to Python."
+            },
+            {
+              "title": "Commit or roll back a write",
+              "text": "A transaction is a unit of work that either commits its changes or rolls them back. SQLite starts a write transaction for a typical insert. With Python’s default SQLite settings, using the connection as a context manager commits when the block finishes cleanly and rolls back when an exception escapes. That context manager leaves the connection open. Wrap it in `closing(...)` to release the connection and its resources after the work is done.\n\nKeep the payload checks before the write. A database constraint exception can still happen if a caller bypasses application validation. `sqlite3.IntegrityError` signals a constraint failure. An API should only return success after the transaction has committed. A persistence test reopens the same file and reads back data."
+            }
+          ],
+          "run": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as db, db:\n    db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n    db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\",\n                   [(\"East\", 5), (\"West\", 7), (\"East\", 2)])\n    for row in db.execute(\"SELECT charge FROM readings WHERE beacon = ? ORDER BY id\", (\"East\",)):\n        print(row[0])"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "query-readings",
+                "topic": "Model repeated observations",
+                "prompt": "Which value should uniquely identify each observation?",
+                "choices": [
+                  "The beacon name",
+                  "The generated row id",
+                  "The charge"
+                ],
+                "answer": 1,
+                "feedback": "A row id is unique even when names or charges repeat."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Model repeated observations",
+                "prompt": "Which schema rule rejects a negative charge?",
+                "choices": [
+                  "ORDER BY id",
+                  "beacon TEXT",
+                  "CHECK (charge >= 0)"
+                ],
+                "answer": 2,
+                "feedback": "A CHECK constraint enforces a data rule when writing."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Choose where state lives",
+                "prompt": "Which database can retain committed rows after a program exits?",
+                "choices": [
+                  "A local SQLite database file",
+                  "A Python list",
+                  "A new :memory: connection"
+                ],
+                "answer": 0,
+                "feedback": "The file persists on disk."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Choose where state lives",
+                "prompt": "What happens to existing rows when CREATE TABLE IF NOT EXISTS sees the table?",
+                "choices": [
+                  "They are removed.",
+                  "They are left in place.",
+                  "They are all copied to memory."
+                ],
+                "answer": 1,
+                "feedback": "The statement leaves an existing table intact."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Bind data instead of building SQL strings",
+                "prompt": "Which of these supplies a single bound value to execute?",
+                "choices": [
+                  "(beacon,)",
+                  "(beacon)",
+                  "WHERE beacon = beacon"
+                ],
+                "answer": 0,
+                "feedback": "The trailing comma makes a one-element tuple."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Bind data instead of building SQL strings",
+                "prompt": "What can you read immediately from the cursor after an insert?",
+                "choices": [
+                  "The HTTP response",
+                  "The database filename",
+                  "The generated row id"
+                ],
+                "answer": 2,
+                "feedback": "lastrowid tells the caller which row was inserted."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Filter, order, and aggregate data",
+                "prompt": "Which clause ensures rows appear in ID order?",
+                "choices": [
+                  "WHERE id",
+                  "ORDER BY id",
+                  "INTEGER PRIMARY KEY alone"
+                ],
+                "answer": 1,
+                "feedback": "The output order needs an explicit ORDER BY."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Filter, order, and aggregate data",
+                "prompt": "Which expression counts all matching rows, including rows with charge zero?",
+                "choices": [
+                  "COUNT(*)",
+                  "MAX(charge)",
+                  "WHERE charge > 0"
+                ],
+                "answer": 0,
+                "feedback": "COUNT(*) counts rows without inspecting charge values."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Commit or roll back a write",
+                "prompt": "What happens to an uncommitted write if the connection transaction context exits with an exception?",
+                "choices": [
+                  "It is committed anyway.",
+                  "It is rolled back.",
+                  "It becomes an HTTP response."
+                ],
+                "answer": 1,
+                "feedback": "The context manager rolls back on an exception."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Commit or roll back a write",
+                "prompt": "How can a test show that a row survived a completed write?",
+                "choices": [
+                  "Reopen the same file and read the row.",
+                  "Read a Python variable holding the input.",
+                  "Open a new memory database."
+                ],
+                "answer": 0,
+                "feedback": "Durability requires reading through a new connection to the same file."
+              }
+            ],
+            [
+              {
+                "reference": "query-readings",
+                "topic": "Model repeated observations",
+                "prompt": "Why is beacon name a poor primary key for an observation history?",
+                "choices": [
+                  "Names may appear on multiple legitimate rows.",
+                  "SQLite cannot store text.",
+                  "A name automatically generates a number."
+                ],
+                "answer": 0,
+                "feedback": "The history retains many observations for one beacon."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Model repeated observations",
+                "prompt": "Which constraint protects a required value from being NULL?",
+                "choices": [
+                  "GROUP BY",
+                  "NOT NULL",
+                  "WHERE"
+                ],
+                "answer": 1,
+                "feedback": "NOT NULL is part of the stored schema."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Choose where state lives",
+                "prompt": "Which storage option is convenient for disposable exercises on one connection?",
+                "choices": [
+                  "A deployed remote database",
+                  "A read-only JSON report",
+                  "sqlite3.connect(\":memory:\")"
+                ],
+                "answer": 2,
+                "feedback": "The memory database remains private to the connection and lasts only while it is open."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Choose where state lives",
+                "prompt": "Can CREATE TABLE IF NOT EXISTS add a new column to an existing table?",
+                "choices": [
+                  "Yes, it migrates the table.",
+                  "No, it leaves the schema as it is.",
+                  "Only if the database is empty."
+                ],
+                "answer": 1,
+                "feedback": "Changing old schemas needs a migration."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Bind data instead of building SQL strings",
+                "prompt": "Why bind a name such as O’Brien to WHERE beacon = ?",
+                "choices": [
+                  "So the name is treated as a value regardless of punctuation.",
+                  "So the database sorts the letters.",
+                  "So all rows use that name."
+                ],
+                "answer": 0,
+                "feedback": "The text stays data and the SQL operation stays fixed."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Bind data instead of building SQL strings",
+                "prompt": "What gets bound by the first placeholder in VALUES (?, ?) for (beacon, charge)?",
+                "choices": [
+                  "charge",
+                  "The primary key",
+                  "beacon"
+                ],
+                "answer": 2,
+                "feedback": "Tuple values bind to placeholders from left to right."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Filter, order, and aggregate data",
+                "prompt": "Which clause produces one aggregate count per beacon?",
+                "choices": [
+                  "GROUP BY beacon",
+                  "ORDER BY charge",
+                  "WHERE charge IS NULL"
+                ],
+                "answer": 0,
+                "feedback": "Grouping builds a separate aggregate result for each distinct name."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Filter, order, and aggregate data",
+                "prompt": "What should a list query return when there are no matching records?",
+                "choices": [
+                  "[0]",
+                  "[]",
+                  "A manufactured row with the requested name"
+                ],
+                "answer": 1,
+                "feedback": "The empty list represents no results."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Commit or roll back a write",
+                "prompt": "When should the caller report that a write succeeded?",
+                "choices": [
+                  "Before validation",
+                  "After commit",
+                  "As soon as a response string is created"
+                ],
+                "answer": 1,
+                "feedback": "Commit makes the write durable."
+              },
+              {
+                "reference": "query-readings",
+                "topic": "Commit or roll back a write",
+                "prompt": "Which Python helper closes a connection after a managed block?",
+                "choices": [
+                  "closing",
+                  "int",
+                  "fetchone"
+                ],
+                "answer": 0,
+                "feedback": "closing closes the object on exit. The connection transaction context manages commit and rollback."
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "route-reading",
+        "exercises": [
+          "validate-json"
+        ],
+        "reading": {
+          "title": "HTTP contracts and integration tests",
+          "topic": "Methods, JSON validation, status codes, and service evidence",
+          "sections": [
+            {
+              "title": "Read the request and name the resource",
+              "text": "An HTTP request includes a method, a path, headers, and sometimes a body. `GET /readings` asks for the collection and should leave its state unchanged. `POST /readings` submits a new observation. `GET /summary` presents an aggregate view. The path names the resource and the method describes the operation.\n\nQuery parameters follow a question mark in the URL. In `/readings?beacon=East`, the path stays `/readings` and the query string contains a filter. Python’s `parse_qs()` decodes the query string and returns a mapping from keys to lists of values. Use a bound SQL parameter if the filter becomes part of a query."
+            },
+            {
+              "title": "Validate JSON before writing",
+              "text": "JSON can represent an object, an array, a string, a number, a Boolean, or null. Syntax that decodes successfully still might not match the API contract. Check that the payload is an object, the name is a nonempty string after trimming, and the charge is a nonnegative exact integer. In Python, `isinstance(True, int)` is true. `type(value) is int` distinguishes integer measurements from Booleans here.\n\nReject invalid payloads before opening a write transaction. Keep the parser and store as independent functions so each has a small contract. Repeatable validation reduces the chance that a malformed sensor reading becomes a data error in reporting or modeling.",
+              "example": {
+                "code": "import json\n\nfor payload in ['{\"charge\":0}', '{\"charge\":true}', '{\"charge\":2.5}']:\n    charge = json.loads(payload)[\"charge\"]\n    print(type(charge).__name__, type(charge) is int and charge >= 0)"
+              }
+            },
+            {
+              "title": "Choose precise status codes and bodies",
+              "text": "Return 200 for a successful read and 201 when a new row has been created. Return 400 for invalid JSON or a payload that violates the reading contract. An unknown path is 404. A known path with an unsupported method is 405. Include an `Allow` header listing the supported methods on a 405. Send JSON with `Content-Type: application/json`, including for errors in this exercise, so clients can parse successes and errors consistently.\n\nWrite down the response shape and status for each route before implementing it. A real client branches on status codes. Returning a nice error message with 200 still tells the client the command succeeded."
+            },
+            {
+              "title": "Test the application at its HTTP boundary",
+              "text": "WSGI is the standard Python interface between an application and a server. In this chapter the starter supplies the adapter. It reads the method, path, and body from an environment dictionary. The application calls `start_response` with the status and headers and returns response bytes. Keep your solution focused on validation, persistence, and the HTTP contract. Frameworks such as FastAPI provide different adapters around the same core design decisions.\n\nBrowser checks send in-process requests through this same application interface. The downloaded project can also run a loopback HTTP server in a terminal. Test the status and body for a valid create, test that a bad request leaves the database unchanged, and rebuild the application on the same file to test persistence. Test each behavior with its own temporary database."
+            },
+            {
+              "title": "Make the service reproducible",
+              "text": "Extract the project ZIP, enter the project directory, and run `python -m unittest -v`. Start the local service using the README and send a POST and a GET from a second terminal. `curl -i` shows status and headers alongside the response body. Stop the service, start it again with the same database path, and confirm the row still exists.\n\nFor a portfolio walkthrough, explain the table design, one validation edge case, the transaction boundary, and what would change when deploying. The local server is for development. Production adds a framework or server appropriate to the deployment, authentication, observability, and operational safeguards."
+            }
+          ],
+          "run": "def status(method, path):\n    if path not in (\"/readings\", \"/summary\"):\n        return 404\n    if method == \"GET\":\n        return 200\n    if method == \"POST\" and path == \"/readings\":\n        return 201\n    return 405\n\nfor method, path in [(\"GET\", \"/readings\"), (\"POST\", \"/summary\"), (\"GET\", \"/unknown\")]:\n    print(method, path, status(method, path))"
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "reference": "route-reading",
+                "topic": "Read the request and name the resource",
+                "prompt": "Which request creates a new reading?",
+                "choices": [
+                  "GET /summary",
+                  "GET /readings",
+                  "POST /readings"
+                ],
+                "answer": 2,
+                "feedback": "POST submits a new observation to the collection."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Read the request and name the resource",
+                "prompt": "What is the path in /readings?beacon=East?",
+                "choices": [
+                  "/readings",
+                  "beacon=East",
+                  "/summary"
+                ],
+                "answer": 0,
+                "feedback": "The query string follows the question mark."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Validate JSON before writing",
+                "prompt": "Why can syntactically valid JSON still lead to 400?",
+                "choices": [
+                  "The decoded shape or fields can violate the API contract.",
+                  "All JSON must be a number.",
+                  "JSON is only allowed on GET."
+                ],
+                "answer": 0,
+                "feedback": "Parsing and domain validation are distinct."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Validate JSON before writing",
+                "prompt": "Which test rejects Boolean values passed as charge?",
+                "choices": [
+                  "isinstance(charge, int)",
+                  "type(charge) is int",
+                  "charge is not None"
+                ],
+                "answer": 1,
+                "feedback": "Python bool is an int subclass, so check the exact type."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Choose precise status codes and bodies",
+                "prompt": "Which response code represents successful creation?",
+                "choices": [
+                  "200",
+                  "201",
+                  "405"
+                ],
+                "answer": 1,
+                "feedback": "201 means a new resource was created."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Choose precise status codes and bodies",
+                "prompt": "Which header should a 405 include to tell clients the accepted methods?",
+                "choices": [
+                  "Allow",
+                  "Content-Length only",
+                  "A database filename"
+                ],
+                "answer": 0,
+                "feedback": "Allow lists available methods on that path."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Test the application at its HTTP boundary",
+                "prompt": "What should an integration test check after a bad POST?",
+                "choices": [
+                  "Only that the test file exists.",
+                  "That the response signals failure and no row was written.",
+                  "That a success message is printed."
+                ],
+                "answer": 1,
+                "feedback": "The test should verify the HTTP result and its effect on storage."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Test the application at its HTTP boundary",
+                "prompt": "What separates independent test runs from one another?",
+                "choices": [
+                  "A fresh temporary database per test",
+                  "One shared file from the last project",
+                  "Disabling all database constraints"
+                ],
+                "answer": 0,
+                "feedback": "Separate databases reduce hidden dependencies between tests."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Make the service reproducible",
+                "prompt": "Which command shows HTTP status and headers with the response?",
+                "choices": [
+                  "python -m unittest -v",
+                  "ls -i",
+                  "curl -i"
+                ],
+                "answer": 2,
+                "feedback": "The -i flag includes the response headers and status line."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Make the service reproducible",
+                "prompt": "What demonstrates service reproducibility to someone using the ZIP?",
+                "choices": [
+                  "They can start it and run its checks using the README.",
+                  "They see an image of the editor.",
+                  "They manually add invisible data that the author used."
+                ],
+                "answer": 0,
+                "feedback": "The instructions and bundled project must be enough to reproduce the behavior."
+              }
+            ],
+            [
+              {
+                "reference": "route-reading",
+                "topic": "Read the request and name the resource",
+                "prompt": "Which request should leave the readings collection unchanged?",
+                "choices": [
+                  "POST /readings",
+                  "GET /readings",
+                  "A database insert"
+                ],
+                "answer": 1,
+                "feedback": "GET reads a resource without modifying it."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Read the request and name the resource",
+                "prompt": "How should the service interpret beacon=East in a URL query?",
+                "choices": [
+                  "As part of the table name",
+                  "As a body that must be JSON",
+                  "As a filter value"
+                ],
+                "answer": 2,
+                "feedback": "Query parameters can narrow a read without changing its route."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Validate JSON before writing",
+                "prompt": "What should the API do with the JSON payload [1, 2] for a reading?",
+                "choices": [
+                  "Reject it because the contract expects an object.",
+                  "Assume the array is a name.",
+                  "Insert both items as different observations."
+                ],
+                "answer": 0,
+                "feedback": "Arrays are valid JSON but do not match this request schema."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Validate JSON before writing",
+                "prompt": "Which charge is accepted under this chapter’s contract?",
+                "choices": [
+                  "true",
+                  "2.5",
+                  "0"
+                ],
+                "answer": 2,
+                "feedback": "Zero is a valid integer. A Boolean or float is rejected."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Choose precise status codes and bodies",
+                "prompt": "Which status applies when a client requests an unknown path?",
+                "choices": [
+                  "400",
+                  "404",
+                  "405"
+                ],
+                "answer": 1,
+                "feedback": "404 means the requested path is not available."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Choose precise status codes and bodies",
+                "prompt": "Which status applies to DELETE /readings when the path supports only GET and POST?",
+                "choices": [
+                  "201",
+                  "404",
+                  "405"
+                ],
+                "answer": 2,
+                "feedback": "The path exists but the method is unsupported."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Test the application at its HTTP boundary",
+                "prompt": "What evidence checks that the API stores a row across instance creation?",
+                "choices": [
+                  "POST a valid row, rebuild the app with the same database, then GET the row.",
+                  "Check that a Python variable still has the input.",
+                  "Read from a new empty database."
+                ],
+                "answer": 0,
+                "feedback": "The second app must retrieve the committed data from the same file."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Test the application at its HTTP boundary",
+                "prompt": "What does a WSGI app send through start_response?",
+                "choices": [
+                  "Its installed package list",
+                  "The HTTP status and headers",
+                  "Only an SQL statement"
+                ],
+                "answer": 1,
+                "feedback": "The WSGI interface separates status and headers from returned body bytes."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Make the service reproducible",
+                "prompt": "Which command discovers and runs the included test module?",
+                "choices": [
+                  "python -m unittest -v",
+                  "python --version",
+                  "curl -i"
+                ],
+                "answer": 0,
+                "feedback": "unittest discovers the test cases in the project."
+              },
+              {
+                "reference": "route-reading",
+                "topic": "Make the service reproducible",
+                "prompt": "Which extra step supports a portfolio walkthrough of persistence?",
+                "choices": [
+                  "Start over with a blank file before each read.",
+                  "Show creation, restart on the same file, and retrieve the row.",
+                  "Skip instructions about the database location."
+                ],
+                "answer": 1,
+                "feedback": "The same-file restart shows a concrete property of the design."
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 5,
+      "variants": [
+        [
+          {
+            "reference": "query-readings",
+            "topic": "Bind data instead of building SQL strings",
+            "prompt": "Which part of a beacon lookup should vary with the client’s input?",
+            "choices": [
+              "The parameter tuple",
+              "The SQL syntax",
+              "The primary key type"
+            ],
+            "answer": 0,
+            "feedback": "Keep the query fixed and bind the requested value."
+          },
+          {
+            "reference": "query-readings",
+            "topic": "Filter, order, and aggregate data",
+            "prompt": "Three readings share a beacon. How many results does GROUP BY beacon return for those rows?",
+            "choices": [
+              "3",
+              "1",
+              "0"
+            ],
+            "answer": 1,
+            "feedback": "The group represents one distinct beacon."
+          },
+          {
+            "reference": "query-readings",
+            "topic": "Commit or roll back a write",
+            "prompt": "A create response is already formatted but the insert has not committed. What should happen first?",
+            "choices": [
+              "Send a success response now.",
+              "Commit the successful write.",
+              "Discard the assigned row identifier."
+            ],
+            "answer": 1,
+            "feedback": "Only report creation after the write is durable."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Validate JSON before writing",
+            "prompt": "A client sends {\"beacon\":\"East\",\"charge\":false}. What should the service do?",
+            "choices": [
+              "Create a zero reading.",
+              "Return 400 without storing a row.",
+              "Return 404 for the path."
+            ],
+            "answer": 1,
+            "feedback": "A Boolean charge fails validation even though false resembles zero."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Choose precise status codes and bodies",
+            "prompt": "PUT is sent to a known path that accepts only GET. Which response fits?",
+            "choices": [
+              "405 with Allow: GET",
+              "404 with no headers",
+              "200 with an empty body"
+            ],
+            "answer": 0,
+            "feedback": "The path exists and must report the allowed method."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Test the application at its HTTP boundary",
+            "prompt": "A test must prove that a 400 does not mutate storage. Which extra check is necessary?",
+            "choices": [
+              "Inspect the stored collection after the failed request.",
+              "Read the same status twice.",
+              "Add a help message."
+            ],
+            "answer": 0,
+            "feedback": "The response alone does not show whether the database changed."
+          }
+        ],
+        [
+          {
+            "reference": "query-readings",
+            "topic": "Model repeated observations",
+            "prompt": "What prevents repeated records for the same beacon from overwriting one another?",
+            "choices": [
+              "Using its name as the primary key",
+              "Giving each observation its own generated id",
+              "Sorting by charge"
+            ],
+            "answer": 1,
+            "feedback": "Separate IDs let repeated names exist as different rows."
+          },
+          {
+            "reference": "query-readings",
+            "topic": "Filter, order, and aggregate data",
+            "prompt": "Which query selects only East rows while keeping oldest first?",
+            "choices": [
+              "SELECT * FROM readings ORDER BY charge",
+              "SELECT * FROM readings WHERE beacon = ? ORDER BY id",
+              "SELECT COUNT(*) FROM readings GROUP BY beacon"
+            ],
+            "answer": 1,
+            "feedback": "The filter selects the name and ID order preserves insertion order."
+          },
+          {
+            "reference": "query-readings",
+            "topic": "Commit or roll back a write",
+            "prompt": "How can you distinguish a committed database write from a value returned only in memory?",
+            "choices": [
+              "Create a new connection to the same file and query the record.",
+              "Check whether the API returned any JSON.",
+              "Compare two strings in the same function."
+            ],
+            "answer": 0,
+            "feedback": "Reopening the file tests actual persistence."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Validate JSON before writing",
+            "prompt": "Why validate a payload before invoking the SQLite write?",
+            "choices": [
+              "To ensure invalid input cannot change state.",
+              "To make all JSON valid.",
+              "To generate the database schema."
+            ],
+            "answer": 0,
+            "feedback": "Request validation happens before durable side effects."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Choose precise status codes and bodies",
+            "prompt": "Which code should GET /summary return for an empty but working database?",
+            "choices": [
+              "201",
+              "404",
+              "200"
+            ],
+            "answer": 2,
+            "feedback": "An empty aggregate is still a successful read."
+          },
+          {
+            "reference": "route-reading",
+            "topic": "Test the application at its HTTP boundary",
+            "prompt": "A test-suite check passes on both a correct app and one that drops all writes. What behavior is missing from the test?",
+            "choices": [
+              "An actual create followed by reading it back",
+              "A different reason phrase for 200",
+              "More calls to format JSON"
+            ],
+            "answer": 0,
+            "feedback": "The test must exercise the persisted state, not just the initial response."
+          }
+        ]
+      ]
+    },
+    "mission": "beacon-ledger-api"
   }
 ]

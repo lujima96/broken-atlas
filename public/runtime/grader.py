@@ -1,7 +1,10 @@
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
-from io import StringIO
+from importlib import import_module
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+from wsgiref.util import setup_testing_defaults
 import json
 import os
 import runpy
@@ -139,6 +142,63 @@ def _unittest_result(module):
     return actual, output.getvalue()[-1300:]
 
 
+def _http_checks(root, plan):
+    module = import_module(plan["module"])
+    factory = getattr(module, plan["factory"])
+    db_path = str(root / "readings.sqlite3")
+    app = factory(db_path)
+    checks = []
+    for request in plan["requests"]:
+        if request.get("reopen"):
+            for name, module in list(sys.modules.items()):
+                origin = getattr(module, "__file__", None)
+                if origin and str(origin).startswith(str(root) + os.sep):
+                    sys.modules.pop(name, None)
+            factory = getattr(import_module(plan["module"]), plan["factory"])
+            app = factory(db_path)
+        parts = urlsplit(request["path"])
+        raw = request.get("raw")
+        if raw is None and "body" in request:
+            raw = json.dumps(request["body"])
+        data = (raw or "").encode("utf-8")
+        env = {}
+        setup_testing_defaults(env)
+        env.update(
+            REQUEST_METHOD=request["method"],
+            PATH_INFO=parts.path,
+            QUERY_STRING=parts.query,
+            CONTENT_TYPE="application/json" if raw is not None else "",
+            CONTENT_LENGTH=str(len(data)),
+            **{"wsgi.input": BytesIO(data)},
+        )
+        captured = {}
+
+        def start_response(status, headers, exc_info=None):
+            if exc_info and captured:
+                raise exc_info[1].with_traceback(exc_info[2])
+            captured["status"] = int(status.split(" ", 1)[0])
+            captured["headers"] = {key.lower(): value for key, value in headers}
+
+        response = app(env, start_response)
+        try:
+            value = b"".join(response).decode("utf-8")
+        finally:
+            if hasattr(response, "close"):
+                response.close()
+        try:
+            body = json.loads(value)
+        except json.JSONDecodeError:
+            body = value
+        result = {"status": captured["status"], "body": body}
+        headers = captured["headers"]
+        if headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            result["contentType"] = headers.get("content-type")
+        if "allow" in headers:
+            result["allow"] = headers["allow"]
+        checks.append(result)
+    return checks
+
+
 def _project_diagnostic(error, root, files):
     names = {str(root / name): name for name in files if name.endswith(".py")}
     filename = names.get(getattr(error, "filename", None))
@@ -160,6 +220,12 @@ def _grade_project(submitted):
     if submitted["mode"] == "run":
         with _project_directory(source) as root:
             try:
+                if "demo" in project:
+                    plan = project["demo"]
+                    results = _http_checks(root, plan)
+                    lines = [f'{request["method"]} {request["path"]} → {result["status"]}\n{json.dumps(result["body"], ensure_ascii=False)}'
+                             for request, result in zip(plan["requests"], results)]
+                    return {"cases": [], "stdout": "\n\n".join(lines) + "\n"}
                 result = _command(filename, project["argv"])
                 return {"cases": [], **result}
             except (Exception, SystemExit) as error:
@@ -182,12 +248,15 @@ def _grade_project(submitted):
                 try:
                     if kind == "command":
                         actual = _command(filename, check["argv"])
+                    elif kind == "http":
+                        actual = _http_checks(root, check)
                     else:
                         actual, detail = _unittest_result(check["module"])
                 except (Exception, SystemExit) as error:
                     results.append({"status": "error", "diagnostic": _project_diagnostic(error, root, files)})
                     continue
-        item = {"status": "pass" if _same_value(actual, expected) else "fail", "actual": _display(actual)}
+        actual_text = json.dumps(actual, ensure_ascii=False, indent=2)[:6000] if kind == "http" else _display(actual)
+        item = {"status": "pass" if _same_value(actual, expected) else "fail", "actual": actual_text}
         if detail and actual != expected:
             item["detail"] = detail
         results.append(item)

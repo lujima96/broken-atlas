@@ -90,7 +90,10 @@ export async function executePython(task: Task, code: string, mode: RunMode, inp
   try {
     const active = await warmPython()
     return await new Promise((resolve, reject) => {
-      const wait = window.setTimeout(() => fail('This run exceeded five seconds. Check whether your loop can finish, then try again.'), 5000)
+      const executionTimeout = () => window.setTimeout(() => fail('This run exceeded five seconds. Check whether your loop can finish, then try again.'), 5000)
+      let wait = task.packages?.length
+        ? window.setTimeout(() => fail('An optional Python package took too long to load. Try again.'), 20000)
+        : executionTimeout()
       function fail(message: string) {
         window.clearTimeout(wait)
         reset('idle')
@@ -98,7 +101,10 @@ export async function executePython(task: Task, code: string, mode: RunMode, inp
       }
       active.onerror = () => fail('The Python worker stopped. Try another run.')
       active.onmessage = ({ data }) => {
-        if (data.type === 'result') {
+        if (data.type === 'executing') {
+          window.clearTimeout(wait)
+          wait = executionTimeout()
+        } else if (data.type === 'result') {
           window.clearTimeout(wait)
           active.onerror = null
           resolve(data.result)
@@ -108,7 +114,7 @@ export async function executePython(task: Task, code: string, mode: RunMode, inp
       }
       active.postMessage({
         type: 'execute',
-        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input, project: task.project, files },
+        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input, project: task.project, files, packages: task.packages },
       })
     })
   } finally {

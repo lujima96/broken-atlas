@@ -29,6 +29,14 @@ The Relayworks opens after Signal Ridge. Its readings and exercises cover text p
 
 Use **Download project ZIP** in the mission workspace to export the current files. Extract the ZIP, open the project directory in a terminal, and follow the README. Standard Python 3.10+ is sufficient. The sample command is `python relay_report.py samples/readings.csv`. The suite command is `python -m unittest -v`.
 
+## Beacon Ledger API
+
+The Ledger Vault opens after The Relayworks. Build a SQLite-backed service with bound queries, JSON validation, stable response contracts, and integration tests. Browser **Run** sends sample requests to the real Python application without opening a network listener. Browser checks verify that rejected requests leave the database unchanged and that valid readings survive recreating the application.
+
+Download the project ZIP for a local HTTP server and its tests. Run the commands in the project README, restart the server using the same database file, and explain the behavior of one success case and one failure case. The independent variant adds an exact beacon filter.
+
+This is a local backend portfolio checkpoint. Course readiness evidence includes reproducible artifacts and independent work in later data, training, evaluation, and deployment chapters.
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.

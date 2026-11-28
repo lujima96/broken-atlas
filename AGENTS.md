@@ -1,0 +1,34 @@
+# The Broken Atlas
+
+## Product and learning goals
+
+This is a solo, desktop-first Python course for the founder. The beginner route starts at zero. The founder route resumes at 04.b Skyport Courier. Preserve both entries, saved work, and earned credit. Treat broader adoption and community features as deferred unless requested.
+
+Build toward demonstrated industry skills in backend development, AI engineering, and applied ML. Favor work the learner can reproduce locally, explain in an interview, modify independently, and show as a portfolio artifact. Completing the course should provide evidence of those skills. Hiring also depends on the role, market, and interview performance.
+
+Keep the current progression. Each concept has substantive reading, runnable examples, two ten-question quiz variants with an 8/10 pass, and multiple coding opportunities. Required practice includes a fresh problem. A closed-book chapter test comes before the integrated mission. During a test, hide in-app readings, notes, hints, and solutions. A learner can exit and retry immediately. Only passing the required gates unlocks the next region.
+
+Write original scenarios and exercises. Keep fantasy framing short and tie it to engineering work. Teach prerequisites before assessing them. Prefer visible tests for boundaries, malformed input, and failure recovery. Provide progressive hints, versioned worked solutions, and independent variants. Record help as context and preserve course credit.
+
+## Repository layout
+
+- `src/content/chapters.json` defines chapters, prerequisite order, readings, quizzes, and chapter tests.
+- `src/content/ashen-reach.json` defines quests, starter code, cases, hints, and mission rubrics across the campaign. `src/content/schema.mjs` and `scripts/check-content.mjs` validate the content.
+- `src/campaign.ts`, `src/progress.ts`, and `src/App.tsx` derive gates and manage learner state. IndexedDB and a browser storage recovery copy hold local progress.
+- `src/ChapterLearning.tsx`, `src/QuestWorkspace.tsx`, and `src/Editor.tsx` render reading, assessment, and CodeMirror workspaces. `src/projectArchive.mjs` exports project files as ZIP.
+- `src/runner.ts`, `public/runtime/runner.js`, and `public/runtime/grader.py` run trusted learner Python in a Pyodide worker. Browser-visible checks are learning aids. Server-side isolation and private grading need their own design before public submissions.
+- `authoring/solutions/` holds reference solutions. Project solutions use directories with phase suffixes. Practice solutions are revealed only when requested.
+- `tests/` covers progression, the actual Python runtime, and project exports.
+
+## Working rules
+
+Reuse existing chapter gates, editor, runner, and progress contracts. Append new regions after their prerequisites. Version changed assessment or task contracts and retain prior feedback and passes where the skills still count. Keep Python and optional packages lazy. Use synthetic or public data for examples. Keep credentials and browser learner state out of commits, build artifacts, and deployments.
+
+Run `npm test` and `npm run build` before shipping. Validate a new project both in the browser and from a clean download using its README. Test empty, malformed, and boundary inputs and at least one deliberately broken implementation. Verify prerequisite gating and backward compatibility when touching state. Use the existing owner-only Sites project for approved preview updates. Preserve its audience.
+
+## Curriculum direction
+
+- Foundations through The Relayworks establish Python fluency, CLI workflows, modules, file I/O, and regression tests.
+- The backend portfolio path adds relational data, HTTP, validation, persistent state, integration tests, operational basics, and reproducibility.
+- Later chapters should teach reproducible data preparation, honest model evaluation, hands-on training, and serving and monitoring models. Prefer an end-to-end project with documented tradeoffs and an independent follow-up over disconnected demos.
+- Evaluate readiness through observable work. A learner can start from a specification, finish an artifact, show pass and failure evidence, explain design decisions, and adapt it when requirements change.
