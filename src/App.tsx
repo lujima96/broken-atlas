@@ -287,6 +287,11 @@ export function App() {
           </div>
           {quest && <div className="hero-label"><MapPin size={13} />{quest.location}{path.restored ? ' · Restored' : ''}</div>}
         </section>
+        {path.checkpoint && active.id === stepId('reading', founderQuest) && !reading?.finished &&
+          <div className="panel entry-guide">
+            <p>New to programming? Begin with your first Python script at Ember Road.</p>
+            <button className="button subtle" onClick={() => openTrack('beginner')}><BookOpen size={15} /> Start at Python zero</button>
+          </div>}
         {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as ConceptQuest}
           initialPosition={reading?.position ?? 0} targetSection={readingTarget} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
           onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false)} />}

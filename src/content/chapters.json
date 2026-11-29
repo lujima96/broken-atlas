@@ -47,7 +47,7 @@
             },
             {
               "title": "Work with Run, tests, and a provided function",
-              "text": "Run executes your script and shows its output. Run tests compares your result with the task’s expected result. Some beginning tasks compare the exact printed text; capitalization, spaces, and line breaks matter. When a test fails, open the case to see its input and compare the expected and actual results. If Python reports a line with a mistake, start there and check the line immediately before it.\n\nOther tasks supply a function template. A function is a named block of instructions that can accept values. Treat the names inside its parentheses as values the tests supply. A line inside the block starts with four spaces. `return` sends a result back to the caller, whereas `print()` displays text. For those exercises, keep the supplied function header and return the number that was requested. A later reading teaches how to design and call functions yourself."
+              "text": "Run executes your script and shows its output. On a function exercise, Run example calls the function on the sample inputs and shows what the function returned. Run tests compares your result with the task’s expected result. Some beginning tasks compare the exact printed text; capitalization, spaces, and line breaks matter. When a test fails, open the case to see its input and compare the expected and actual results. If Python reports a line with a mistake, start there and check the line immediately before it.\n\nOther tasks supply a function template. A function is a named block of instructions that can accept values. Treat the names inside its parentheses as values the tests supply. A line inside the block starts with four spaces. `return` sends a result back to the caller, whereas `print()` displays text. For those exercises, keep the supplied function header and return the number that was requested. A later reading teaches how to design and call functions yourself.\n\nThe starter may contain pass, a placeholder that does nothing. Replace it with the instructions that compute and return the answer. If you print the right total but see Returned: None, Python showed the value on screen without handing it back. Use Run tests to check other inputs, and then answer the explanation question in Feedback before continuing."
             }
           ],
           "run": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)",
@@ -10759,5 +10759,1674 @@
       ]
     },
     "mission": "before-the-call"
+  },
+  {
+    "id": "split-signal-lab",
+    "version": 1,
+    "title": "The Split Signal Lab",
+    "stage": "Deep Learning",
+    "prerequisite": "trade-archive",
+    "summary": "Trace a neural network in NumPy, check its gradients, and compare learned decision boundaries on held-out signal data.",
+    "effect": "The relay spots opposing signals and verifies that its learned check generalizes to fresh readings from the lab.",
+    "cycles": [
+      {
+        "quest": "run-the-second-layer",
+        "exercises": [
+          "build-a-hidden-batch"
+        ],
+        "reading": {
+          "title": "Trace two layers and an activation",
+          "topic": "Trace one row, then batch the same computations in NumPy",
+          "sections": [
+            {
+              "title": "Start with a boundary a single line cannot draw",
+              "text": "A two-feature logistic model uses one affine score. The zero-score boundary is a line when the weights are nonzero. The fixture makes an outage when the two readings have opposite signs. Mark the four sign combinations on paper. The two positive quadrants sit diagonally, so one line cannot separate both from the other two. Every row still receives a single score from the model. The hidden layer gives the output a transformed view of the same two inputs.",
+              "example": {
+                "code": "for a, b in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:\n    print(a, b, (a > 0) != (b > 0))\n"
+              }
+            },
+            {
+              "title": "Give every dimension a job",
+              "text": "Let n be batch rows, d input features, and h hidden units. X has shape (n,d), W1 has (d,h), and b1 has (h,). The matrix product X @ W1 has shape (n,h). It computes a separate affine score for each row and hidden unit. Add b1 across the columns of every row. This is broadcasting. Write the dimensions beside each value so you know which axis represents cases and which represents units.",
+              "example": {
+                "code": "import numpy as np\n\nx = np.array([[2, 1], [-1, 2]])\nw1 = np.array([[2, -1], [1, 1]])\nb1 = np.array([1, -1])\nprint(x @ w1 + b1)\n"
+              }
+            },
+            {
+              "title": "Clip hidden preactivations with ReLU",
+              "text": "Call the affine first-layer result Z1, or preactivation. ReLU returns max(0, Z1) element by element. NumPy writes np.maximum(0, z1). For [-2, 0, 3], the hidden values are [0, 0, 3]. Positive inputs pass through. Negative inputs become zero. H still has shape (n,h). Keep the unmodified Z1 as well as H so the backward pass can trace which units were active.",
+              "example": {
+                "code": "z = [2, -3]\nhidden = [max(0, value) for value in z]\nprint(z[0] + z[1], hidden[0] + hidden[1])\n"
+              }
+            },
+            {
+              "title": "Return one logit per row",
+              "text": "The output uses w2 with shape (h,) and one scalar bias b2. Compute logits = H @ w2 + b2. With H shaped (n,h) this returns (n,), one score for each input row. If a single hidden row is [2.5,0], w2 is [2,1], and b2 is 0.25, its logit is 5.25. Sigmoid and stable log loss from the Gradient Observatory still apply. A logit at least zero gives a positive decision in this lab."
+            },
+            {
+              "title": "Compare with identity before blaming optimization",
+              "text": "If the hidden transform is identity, H is Z1. Substitute X @ W1 + b1 into the output. The result is X @ (W1 @ w2) + (b1 @ w2 + b2), still one affine score per row. Its fixed zero boundary cannot solve the two diagonally opposite regions. The independent mission changes only the activation and its derivative and keeps the dataset, seed, width, and comparison fixed."
+            }
+          ],
+          "run": "z = [2, -3]\nhidden = [max(0, value) for value in z]\nprint(z[0] + z[1], hidden[0] + hidden[1])\n",
+          "checkpoint": {
+            "prompt": "A batch of 8 two-feature rows uses 3 hidden units. Write the shapes of X, Z1, H, and the final scores.",
+            "reasoning": "X is (8,2), Z1 is (8,3), H remains (8,3) after ReLU, and the scores have shape (8,)."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Which sign pair is positive in the disagreement fixture?",
+                "choices": [
+                  "Two positive readings.",
+                  "Exactly one reading must be positive.",
+                  "Negative first reading and positive second reading.",
+                  "Two negative readings."
+                ],
+                "answer": 2,
+                "feedback": "Both readings positive or both negative.",
+                "reference": "run-the-second-layer",
+                "topic": "Start with a boundary a single line cannot draw",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why can one straight boundary fail on the four sign regions?",
+                "choices": [
+                  "The two positive regions sit diagonally apart.",
+                  "There are too many input columns to read.",
+                  "The disagreement pattern is not linearly separable.",
+                  "The bias lacks a numeric type."
+                ],
+                "answer": 0,
+                "feedback": "Both labels are identical.",
+                "reference": "run-the-second-layer",
+                "topic": "Start with a boundary a single line cannot draw",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "X has shape (8,2) and W1 has (2,6). What shape is X @ W1?",
+                "choices": [
+                  "Keep the outer dimensions and contract the shared feature dimension.",
+                  "(8,6)",
+                  "(2,6)",
+                  "(6,8)"
+                ],
+                "answer": 1,
+                "feedback": "(8,2)",
+                "reference": "run-the-second-layer",
+                "topic": "Give every dimension a job",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Where does a hidden bias vector of length six get added?",
+                "choices": [
+                  "Only to the first training example.",
+                  "Only to the sixth row.",
+                  "To the six hidden values in every row.",
+                  "Broadcast the bias over input rows."
+                ],
+                "answer": 2,
+                "feedback": "To the six labels of one class.",
+                "reference": "run-the-second-layer",
+                "topic": "Give every dimension a job",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does ReLU do to the value −2?",
+                "choices": [
+                  "It becomes zero.",
+                  "It becomes positive two.",
+                  "ReLU clips negative preactivations.",
+                  "It stays negative two."
+                ],
+                "answer": 0,
+                "feedback": "It becomes one half.",
+                "reference": "run-the-second-layer",
+                "topic": "Clip hidden preactivations with ReLU",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why keep Z1 after computing H?",
+                "choices": [
+                  "Backward needs the activation’s inputs.",
+                  "Use the preactivation to find active paths.",
+                  "It stores a new test cutoff.",
+                  "It replaces the training labels."
+                ],
+                "answer": 0,
+                "feedback": "The first layer must be recomputed with held-out rows.",
+                "reference": "run-the-second-layer",
+                "topic": "Clip hidden preactivations with ReLU",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "H has shape (5,4) and w2 has (4,). What is the logit shape?",
+                "choices": [
+                  "(5,)",
+                  "(4,)",
+                  "The dot product produces one output per row.",
+                  "(5,4)"
+                ],
+                "answer": 0,
+                "feedback": "()",
+                "reference": "run-the-second-layer",
+                "topic": "Return one logit per row",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "If a row has hidden values [2,0], w2=[3,1], b2=1, what is its logit?",
+                "choices": [
+                  "6",
+                  "3",
+                  "Multiply corresponding values and add the bias once.",
+                  "7"
+                ],
+                "answer": 3,
+                "feedback": "0",
+                "reference": "run-the-second-layer",
+                "topic": "Return one logit per row",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What does composing two affine score calculations without an activation produce?",
+                "choices": [
+                  "A quadratic mapping automatically.",
+                  "A different label vocabulary.",
+                  "One affine calculation.",
+                  "Combining the matrices and biases leaves one affine map."
+                ],
+                "answer": 2,
+                "feedback": "A new data split.",
+                "reference": "run-the-second-layer",
+                "topic": "Compare with identity before blaming optimization",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which part changes in the independent comparison?",
+                "choices": [
+                  "The seed and row order.",
+                  "The test labels and evaluation threshold.",
+                  "The hidden activation and its derivative.",
+                  "The comparison isolates the activation."
+                ],
+                "answer": 2,
+                "feedback": "Only the output file name.",
+                "reference": "run-the-second-layer",
+                "topic": "Compare with identity before blaming optimization",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What label belongs to a pair of positive sensor signs?",
+                "choices": [
+                  "0",
+                  "Its sign average",
+                  "1",
+                  "Both signs agree, so there is no synthetic outage."
+                ],
+                "answer": 0,
+                "feedback": "Missing",
+                "reference": "run-the-second-layer",
+                "topic": "Start with a boundary a single line cannot draw",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "What does adding a hidden activation allow the model to learn?",
+                "choices": [
+                  "Activations give the output features that a plain affine score lacks.",
+                  "A transformed representation that can yield a nonlinear boundary.",
+                  "The labels from held-out data.",
+                  "A guaranteed prediction for every real sensor."
+                ],
+                "answer": 1,
+                "feedback": "A different fixture definition.",
+                "reference": "run-the-second-layer",
+                "topic": "Start with a boundary a single line cannot draw",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "If there are 2 input features and 4 hidden units, what is W1’s shape?",
+                "choices": [
+                  "(4,2)",
+                  "Each input feature has one weight per hidden unit.",
+                  "(4,4)",
+                  "(2,4)"
+                ],
+                "answer": 3,
+                "feedback": "(2,)",
+                "reference": "run-the-second-layer",
+                "topic": "Give every dimension a job",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which axis counts cases in the first-layer activation matrix?",
+                "choices": [
+                  "Each row follows one training or evaluation case.",
+                  "Rows.",
+                  "The output bias.",
+                  "Columns."
+                ],
+                "answer": 1,
+                "feedback": "Neither dimension.",
+                "reference": "run-the-second-layer",
+                "topic": "Give every dimension a job",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Compute ReLU for [−3,2,0].",
+                "choices": [
+                  "Clip negatives, preserve positives, and leave zero at zero.",
+                  "[0,2,0]",
+                  "[3,2,0]",
+                  "[−3,2,0]"
+                ],
+                "answer": 1,
+                "feedback": "[0,1,0]",
+                "reference": "run-the-second-layer",
+                "topic": "Clip hidden preactivations with ReLU",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What happens to the shape when ReLU is applied element by element?",
+                "choices": [
+                  "It reduces the matrix to one number.",
+                  "It stays the same.",
+                  "Elementwise activation changes values but not dimensions.",
+                  "It drops every inactive column."
+                ],
+                "answer": 1,
+                "feedback": "It adds a test row.",
+                "reference": "run-the-second-layer",
+                "topic": "Clip hidden preactivations with ReLU",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "If H=[0,3], w2=[4,2], and b2=−2, what score is computed?",
+                "choices": [
+                  "10",
+                  "Zero plus six minus two gives four.",
+                  "6",
+                  "4"
+                ],
+                "answer": 3,
+                "feedback": "−2",
+                "reference": "run-the-second-layer",
+                "topic": "Return one logit per row",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "When does the lab’s fixed output rule predict a positive?",
+                "choices": [
+                  "Only when logit is exactly one.",
+                  "Zero logit corresponds to sigmoid probability one half.",
+                  "When the hidden matrix is square.",
+                  "When logit is at least zero."
+                ],
+                "answer": 3,
+                "feedback": "Whenever the label is one.",
+                "reference": "run-the-second-layer",
+                "topic": "Return one logit per row",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "With an identity hidden layer, what is the effective weight vector?",
+                "choices": [
+                  "W1 @ w2.",
+                  "Matrix multiplication can combine both weight layers.",
+                  "b1 alone.",
+                  "w2 minus every row of X."
+                ],
+                "answer": 0,
+                "feedback": "The labels multiplied by w2.",
+                "reference": "run-the-second-layer",
+                "topic": "Compare with identity before blaming optimization",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why avoid changing width at the same time as the activation?",
+                "choices": [
+                  "Width determines the test file extension.",
+                  "Multiple changes would make the cause of a result harder to identify.",
+                  "A controlled comparison isolates one change.",
+                  "A hidden layer always has exactly one unit."
+                ],
+                "answer": 2,
+                "feedback": "Removing the activation changes training labels.",
+                "reference": "run-the-second-layer",
+                "topic": "Compare with identity before blaming optimization",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "route-batch-gradients",
+        "exercises": [
+          "gate-relus-backward"
+        ],
+        "reading": {
+          "title": "Derive and check backpropagation",
+          "topic": "Trace the mean-loss residual through both layers and compare the result with a numerical slope",
+          "sections": [
+            {
+              "title": "Start from the logistic residual",
+              "text": "Backpropagation applies the chain rule in reverse order. Reuse the score derivative from logistic regression. For mean binary log loss, dlogits = (sigmoid(logits) − y) / n. It has shape (n,) and already accounts for averaging. Compute it from the logits and labels of the same training batch. A second division by n would shrink every gradient."
+            },
+            {
+              "title": "Gather output gradients before walking backward",
+              "text": "Each output weight connects one hidden column to the logit. Compute dw2 = H.T @ dlogits and db2 = dlogits.sum(). To send gradients into every hidden unit, write dhidden = dlogits[:, None] * w2. Indexing [:, None] makes dlogits an (n,1) column. NumPy broadcasts it against the (h,) weights to produce an (n,h) matrix. A large output weight can make the loss more sensitive to a change in the connected hidden unit.",
+              "example": {
+                "code": "import numpy as np\n\nhidden = np.array([[2, 0], [1, 3]])\ndlogits = np.array([.2, -.1])\nw2 = np.array([1, -2])\nprint(hidden.T @ dlogits)\nprint(dlogits[:, None] * w2)\n"
+              }
+            },
+            {
+              "title": "Use the saved activation inputs",
+              "text": "ReLU has slope one for z1 > 0 and slope zero for z1 < 0. At zero the corner has no single derivative. This lab chooses zero there. Multiply the incoming hidden gradient by (Z1 > 0). In the identity variant each hidden slope is one, so the incoming gradient passes through unchanged. The preactivation values come from the same forward pass as the residual.",
+              "example": {
+                "code": "incoming = [.5, -.25]\npreactivation = [-3, 4]\nprint([g if z > 0 else 0 for g, z in zip(incoming, preactivation)])\n"
+              }
+            },
+            {
+              "title": "Accumulate the first bias and weight gradients",
+              "text": "Call the masked gradient dZ1. Compute dW1 = X.T @ dZ1 with shape (d,h), and db1 = dZ1.sum(axis=0) with shape (h,). Axis zero is the batch dimension, so the bias sum keeps one result per hidden unit. Check that each gradient matches its parameter’s shape, including b2 as a zero-dimensional NumPy array. Compute all four outputs from the old parameters before applying any update."
+            },
+            {
+              "title": "Test a slope independently of your backward code",
+              "text": "For a chosen parameter, copy it twice. Nudge one copy up by epsilon and the other down by epsilon. Recompute the loss from the same batch for each copy. The centered slope is (loss_plus − loss_minus) / (2×epsilon). Compare that number with the analytic gradient for the same weight. Use epsilon 1e-5 and choose cases away from the ReLU corner so a nudge does not switch the active path. Check multiple parameters and report maximum absolute error. A correct check can catch a sign flip even when a training script prints a number.",
+              "example": {
+                "code": "def loss_at(w):\n    return 3 * w * w + 2\n\nweight, epsilon = 2, 0.001\nprint(round((loss_at(weight + epsilon) - loss_at(weight - epsilon)) / (2 * epsilon), 3))\n"
+              }
+            }
+          ],
+          "run": "incoming = [.5, -.25]\npreactivation = [-3, 4]\nprint([g if z > 0 else 0 for g, z in zip(incoming, preactivation)])\n",
+          "checkpoint": {
+            "prompt": "An incoming hidden gradient is −0.4 at a preactivation of 2 and +0.7 at −3. What passes back to Z1?",
+            "reasoning": "The result is [−0.4, 0]. The mask depends on the forward preactivation, so the negative gradient passes through the positive preactivation."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What is the derivative of mean binary log loss with respect to each logit?",
+                "choices": [
+                  "p + y",
+                  "The logistic score derivative is averaged over the batch.",
+                  "n times p",
+                  "(p − y) / n"
+                ],
+                "answer": 3,
+                "feedback": "ReLU(z1) alone",
+                "reference": "route-batch-gradients",
+                "topic": "Start from the logistic residual",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "If dlogits already includes division by batch size, how often should you divide later?",
+                "choices": [
+                  "The factor for mean loss is already present.",
+                  "Zero more times.",
+                  "Once per feature.",
+                  "Once per layer."
+                ],
+                "answer": 1,
+                "feedback": "Once after every update.",
+                "reference": "route-batch-gradients",
+                "topic": "Start from the logistic residual",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What produces a gradient with one entry per output weight?",
+                "choices": [
+                  "Sum of the labels only.",
+                  "X @ W1.",
+                  "H.T @ dlogits.",
+                  "Accumulate output sensitivity times each hidden feature across rows."
+                ],
+                "answer": 2,
+                "feedback": "dlogits divided by w2.",
+                "reference": "route-batch-gradients",
+                "topic": "Gather output gradients before walking backward",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why use dlogits[:, None] when forming dhidden?",
+                "choices": [
+                  "It drops the batch dimension.",
+                  "It provides an explicit row axis for the broadcast.",
+                  "It sorts the examples.",
+                  "An (n,1) column pairs each row with every output weight."
+                ],
+                "answer": 1,
+                "feedback": "It sets every residual to zero.",
+                "reference": "route-batch-gradients",
+                "topic": "Gather output gradients before walking backward",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What should the ReLU backward mask do at a negative preactivation?",
+                "choices": [
+                  "Change its gradient sign only.",
+                  "Zero its incoming gradient.",
+                  "Double its upstream value.",
+                  "Inactive ReLU paths have slope zero."
+                ],
+                "answer": 1,
+                "feedback": "Return one regardless of input.",
+                "reference": "route-batch-gradients",
+                "topic": "Use the saved activation inputs",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "At exactly zero, which derivative does this lab use?",
+                "choices": [
+                  "The implementation adopts zero at the corner.",
+                  "One.",
+                  "Zero.",
+                  "Always the learning rate."
+                ],
+                "answer": 2,
+                "feedback": "The output logit.",
+                "reference": "route-batch-gradients",
+                "topic": "Use the saved activation inputs",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "For X shaped (9,2) and dZ1 shaped (9,4), what shape has dW1?",
+                "choices": [
+                  "(2,4)",
+                  "(9,4)",
+                  "Transpose X then sum contributions over the nine rows.",
+                  "(4,2)"
+                ],
+                "answer": 0,
+                "feedback": "(9,2)",
+                "reference": "route-batch-gradients",
+                "topic": "Accumulate the first bias and weight gradients",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does dZ1.sum(axis=0) preserve?",
+                "choices": [
+                  "One component per input row.",
+                  "Axis zero collapses the batch dimension.",
+                  "Only the last label.",
+                  "One component per hidden unit."
+                ],
+                "answer": 3,
+                "feedback": "Just one scalar for all hidden units.",
+                "reference": "route-batch-gradients",
+                "topic": "Accumulate the first bias and weight gradients",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "What goes in the numerator of a centered difference?",
+                "choices": [
+                  "Loss at the positive nudge minus loss at the negative nudge.",
+                  "Use the change in loss across the symmetric interval.",
+                  "The sum of the two weights.",
+                  "Only the loss at the old weight."
+                ],
+                "answer": 0,
+                "feedback": "The positive nudge divided by the negative nudge.",
+                "reference": "route-batch-gradients",
+                "topic": "Test a slope independently of your backward code",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Why choose a gradient-check probe away from a ReLU corner?",
+                "choices": [
+                  "The initial bias cannot be checked.",
+                  "The test should always use positive labels only.",
+                  "Both nudges should stay on the same differentiable branch.",
+                  "Crossing a corner makes the difference a poor estimate of a single derivative."
+                ],
+                "answer": 2,
+                "feedback": "ReLU cannot run at zero.",
+                "reference": "route-batch-gradients",
+                "topic": "Test a slope independently of your backward code",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "p=0.7, y=1, and n=3. What is this row’s dlogit?",
+                "choices": [
+                  "−0.1",
+                  "Subtract one from 0.7 and divide by three.",
+                  "0.1",
+                  "−0.3"
+                ],
+                "answer": 0,
+                "feedback": "0.7",
+                "reference": "route-batch-gradients",
+                "topic": "Start from the logistic residual",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which labels belong in the gradient used for training updates?",
+                "choices": [
+                  "The labels for the training batch that produced the logits.",
+                  "The labels from a new test period.",
+                  "Any vector with the same length.",
+                  "Residuals compare corresponding predictions and labels."
+                ],
+                "answer": 0,
+                "feedback": "Labels from a separate validation batch.",
+                "reference": "route-batch-gradients",
+                "topic": "Start from the logistic residual",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which expression gives the output bias gradient?",
+                "choices": [
+                  "H.T plus b2",
+                  "w2.sum()",
+                  "dlogits.sum()",
+                  "The output bias contributes equally to each logit."
+                ],
+                "answer": 2,
+                "feedback": "The first column of X",
+                "reference": "route-batch-gradients",
+                "topic": "Gather output gradients before walking backward",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What shape does dhidden have for n cases and h hidden units?",
+                "choices": [
+                  "(n,h)",
+                  "Each case has one hidden gradient per unit.",
+                  "(h,)",
+                  "(h,n)"
+                ],
+                "answer": 0,
+                "feedback": "(n,)",
+                "reference": "route-batch-gradients",
+                "topic": "Gather output gradients before walking backward",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "For Z1=[−1,2], upstream=[4,5], what does the mask produce?",
+                "choices": [
+                  "[0,5]",
+                  "[4,0]",
+                  "Only the positive preactivation passes its upstream gradient.",
+                  "[4,5]"
+                ],
+                "answer": 0,
+                "feedback": "[0,0]",
+                "reference": "route-batch-gradients",
+                "topic": "Use the saved activation inputs",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What multiplier is used for an identity hidden transform?",
+                "choices": [
+                  "1",
+                  "Identity has derivative one everywhere.",
+                  "The step size.",
+                  "0"
+                ],
+                "answer": 0,
+                "feedback": "The input feature count.",
+                "reference": "route-batch-gradients",
+                "topic": "Use the saved activation inputs",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "If the first-layer bias has six entries, how many does its gradient have?",
+                "choices": [
+                  "Six.",
+                  "Each trainable component has its own matching gradient.",
+                  "One per case.",
+                  "One."
+                ],
+                "answer": 0,
+                "feedback": "The number of output labels.",
+                "reference": "route-batch-gradients",
+                "topic": "Accumulate the first bias and weight gradients",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why compute all gradients before updating any layer?",
+                "choices": [
+                  "Updating removes the need to compute bias.",
+                  "A coherent update uses derivatives of one loss at the old parameters.",
+                  "They need to describe the same forward state.",
+                  "Later data must select each gradient first."
+                ],
+                "answer": 2,
+                "feedback": "Every activation changes the set of labels.",
+                "reference": "route-batch-gradients",
+                "topic": "Accumulate the first bias and weight gradients",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What denominator completes the centered slope with nudges of size epsilon?",
+                "choices": [
+                  "The batch size again",
+                  "epsilon only",
+                  "The two evaluated weights are two epsilon apart.",
+                  "2 × epsilon"
+                ],
+                "answer": 3,
+                "feedback": "2 without epsilon",
+                "reference": "route-batch-gradients",
+                "topic": "Test a slope independently of your backward code",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why copy the weight array before nudging it?",
+                "choices": [
+                  "Copies isolate the comparison from the trained state.",
+                  "Copies always reduce the loss.",
+                  "The numerical check should leave the original parameters unchanged.",
+                  "The labels may not be reused."
+                ],
+                "answer": 2,
+                "feedback": "Arrays can never be changed in NumPy.",
+                "reference": "route-batch-gradients",
+                "topic": "Test a slope independently of your backward code",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "train-the-relay-network",
+        "exercises": [
+          "apply-network-update",
+          "repair-a-stale-loss-trace"
+        ],
+        "reading": {
+          "title": "Train, measure, and debug a network",
+          "topic": "Use one sound update to build a reproducible training loop",
+          "sections": [
+            {
+              "title": "Initialize a repeatable experiment",
+              "text": "Make a generator with np.random.default_rng(seed) and sample small weights with rng.normal. Use different sampled weights for different hidden units, so their starting responses can differ. With a zero first layer and zero bias, ReLU at zero blocks the gradient reaching that layer. A fixed seed makes a reproduction or comparison start from the same weights. A new seed is useful after you have diagnosed one controlled run.",
+              "example": {
+                "code": "import numpy as np\n\nrng = np.random.default_rng(13)\nprint(rng.normal(0, 0.1, size=(2, 3)).shape)\n"
+              }
+            },
+            {
+              "title": "Follow one update from start to finish",
+              "text": "Run forward with the old parameters, save Z1 and H, and measure the old loss. Calculate all four gradients before changing any parameter. Then subtract rate times each gradient and run forward again to measure the new loss. A full-batch training loop reuses all training rows on each step and recomputes its forward values from the current weights. Record a loss before any update and one after every update. With zero steps the trace has one entry.",
+              "example": {
+                "code": "weights = [1.0, 2.0]\ngradient = [0.5, -0.5]\nrate = 0.2\nprint([round(value - rate * g, 2) for value, g in zip(weights, gradient)])\n"
+              }
+            },
+            {
+              "title": "Translate vector formulas to the one-unit exercise",
+              "text": "With one input feature and one hidden unit, use an array of input values x and four scalar parameters. Each row has z1 = x*w1+b1, h = max(0,z1), and logits = h*w2+b2. First compute stable loss with np.logaddexp(0, np.where(y == 1, -logits, logits)).mean(). Its score derivative is (exp(-logaddexp(0,-logits)) − y)/n. Multiplying that derivative by the old w2 and the mask z1 > 0 gives dz1. Sum x*dz1 for dw1, dz1 for db1, h*dlogits for dw2, and dlogits for db2. Update each of the four scalars, then compute the new loss from fresh scores."
+            },
+            {
+              "title": "Diagnose what the loss trace shows",
+              "text": "If loss is flat, inspect the gradient norms, whether zero masks block every hidden unit, and whether the next forward uses the updated parameters. A rising loss with a small step can signal an incorrect sign. Check it against a numerical gradient. If that check passes, try one smaller step from the same starting weights: a correct gradient can still overshoot when the rate is large. Nonfinite values are a numerical failure. Oscillation means the direction of consecutive loss changes can alternate. A trace is a clue, and the smallest repeatable test gives stronger evidence.",
+              "example": {
+                "code": "traces = {\"working\": [0.69, 0.60, 0.55], \"flat\": [0.69, 0.69, 0.69]}\nfor name, losses in traces.items():\n    print(name, losses[-1] - losses[0])\n"
+              }
+            },
+            {
+              "title": "Mission preparation: compare two boundaries on the same data",
+              "text": "Inspect fault_data.py to check row shapes and splits. Use network.py for the model and its finite differences, and test_gradients.py for a first-layer gradient regression. Train the network on training rows. Fit the linear comparison on those same rows with the supplied full-batch update schedule. The validation and test splits are for evaluation with the fixed zero-logit cutoff; a score of exactly zero predicts one. Save fitted parameters and use the supplied report helper for the loss trace, shape and gradient evidence, and both sets of metrics. Run the real notebooks or deployment tools later; here the ZIP runs as a small command-line project. For the fresh version leave the forward hidden value unchanged and pass the incoming gradient through that identity operation."
+            }
+          ],
+          "run": "traces = {\"working\": [0.69, 0.60, 0.55], \"flat\": [0.69, 0.69, 0.69]}\nfor name, losses in traces.items():\n    print(name, losses[-1] - losses[0])\n",
+          "checkpoint": {
+            "prompt": "A loss trace starts [0.69, 0.69, 0.69]. What do you inspect before changing the model width?",
+            "reasoning": "Check whether gradients are zero, whether ReLU masks everything out, and whether the next forward pass uses updated parameters. Reproduce the first step before making a larger architecture change."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does the seed let a second run reproduce?",
+                "choices": [
+                  "An optimal hidden width.",
+                  "The holdout labels from the loss.",
+                  "The fixed generator state repeats the draws.",
+                  "The initial random weights."
+                ],
+                "answer": 3,
+                "feedback": "A proof of generalization.",
+                "reference": "train-the-relay-network",
+                "topic": "Initialize a repeatable experiment",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Why avoid a first layer of zero weights and zero bias here?",
+                "choices": [
+                  "The chosen ReLU derivative at zero is zero.",
+                  "The zero preactivation masks the first-layer gradient.",
+                  "Zero parameters automatically produce infinite loss.",
+                  "Zero arguments make NumPy use integers for every input."
+                ],
+                "answer": 1,
+                "feedback": "A zero bias prevents any output score.",
+                "reference": "train-the-relay-network",
+                "topic": "Initialize a repeatable experiment",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "A rate of 0.5 scales a gradient of 2 for a weight of 3. What is the new weight?",
+                "choices": [
+                  "1",
+                  "Subtract 0.5 × 2 from 3.",
+                  "2",
+                  "4"
+                ],
+                "answer": 2,
+                "feedback": "2.5",
+                "reference": "train-the-relay-network",
+                "topic": "Follow one update from start to finish",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "How many reported loss values follow 4 updates?",
+                "choices": [
+                  "3",
+                  "4",
+                  "Include the loss at the initial parameters.",
+                  "5"
+                ],
+                "answer": 3,
+                "feedback": "8",
+                "reference": "train-the-relay-network",
+                "topic": "Follow one update from start to finish",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What reduces x*dz1 to one gradient for a one-unit w1?",
+                "choices": [
+                  "Sum across the batch rows.",
+                  "Keep only the largest contribution.",
+                  "Each row contributes to the same scalar weight.",
+                  "Multiply by the new w2 first."
+                ],
+                "answer": 0,
+                "feedback": "Take another mean after dlogits already divided by n.",
+                "reference": "train-the-relay-network",
+                "topic": "Translate vector formulas to the one-unit exercise",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "If the old w2 is zero, what derivative first reaches the hidden unit?",
+                "choices": [
+                  "Zero.",
+                  "The chain rule multiplies dlogits by the old output weight.",
+                  "The new output weight.",
+                  "The learning rate."
+                ],
+                "answer": 0,
+                "feedback": "The sum of all labels.",
+                "reference": "train-the-relay-network",
+                "topic": "Translate vector formulas to the one-unit exercise",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Checked gradients still lead to rapidly rising loss at a big rate. What is a useful next comparison?",
+                "choices": [
+                  "Try a smaller rate from identical starting weights.",
+                  "Double the batch-average gradient.",
+                  "Choose a new test split until loss falls.",
+                  "A controlled smaller step isolates overshooting."
+                ],
+                "answer": 0,
+                "feedback": "Omit the initial loss from the trace.",
+                "reference": "train-the-relay-network",
+                "topic": "Diagnose what the loss trace shows",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which check best distinguishes stale forward values from a genuinely small step?",
+                "choices": [
+                  "Inspect the output file name.",
+                  "A fresh forward pass should reflect any changed parameters.",
+                  "Recompute a forward pass from the updated weights and compare its scores.",
+                  "Use a different holdout label order."
+                ],
+                "answer": 2,
+                "feedback": "Increase the row count without resetting weights.",
+                "reference": "train-the-relay-network",
+                "topic": "Diagnose what the loss trace shows",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What rows fit the linear comparison in the mission?",
+                "choices": [
+                  "The same training rows as the network.",
+                  "Using the same fit rows isolates the model choice.",
+                  "The larger of training and test.",
+                  "The validation rows only."
+                ],
+                "answer": 0,
+                "feedback": "All rows that the network predicts incorrectly.",
+                "reference": "train-the-relay-network",
+                "topic": "Mission preparation: compare two boundaries on the same data",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Will a logit of 0.0 predict zero or one in the mission?",
+                "choices": [
+                  "The cutoff includes zero.",
+                  "Zero.",
+                  "One.",
+                  "Neither, it returns None."
+                ],
+                "answer": 2,
+                "feedback": "Whichever class appears more often.",
+                "reference": "train-the-relay-network",
+                "topic": "Mission preparation: compare two boundaries on the same data",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "Why record the seed in a project walkthrough?",
+                "choices": [
+                  "A recorded seed makes the comparison reproducible.",
+                  "Someone can replay the same initialization and inspect the same step.",
+                  "It names the most accurate model.",
+                  "It replaces the gradient check."
+                ],
+                "answer": 1,
+                "feedback": "It removes the need to pin NumPy.",
+                "reference": "train-the-relay-network",
+                "topic": "Initialize a repeatable experiment",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "If two ReLU units start with different weights, what can differ about the same input row?",
+                "choices": [
+                  "Their preactivations and whether they pass a gradient.",
+                  "The number of input features.",
+                  "The label seen by each unit.",
+                  "Their affine scores can fall on different sides of zero."
+                ],
+                "answer": 0,
+                "feedback": "The size of the held-out split.",
+                "reference": "train-the-relay-network",
+                "topic": "Initialize a repeatable experiment",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the next weight for w=2, gradient −4, rate 0.1?",
+                "choices": [
+                  "1.6",
+                  "Subtract a negative step to increase the weight.",
+                  "−2.0",
+                  "2.4"
+                ],
+                "answer": 3,
+                "feedback": "0.4",
+                "reference": "train-the-relay-network",
+                "topic": "Follow one update from start to finish",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "After calculating one update, when do you refresh the cached forward values?",
+                "choices": [
+                  "At the next forward pass using the updated parameters.",
+                  "Only when the input file changes.",
+                  "The next set of gradients must use the new state consistently.",
+                  "After every weight update within the same backward pass."
+                ],
+                "answer": 0,
+                "feedback": "Only when the validation accuracy falls.",
+                "reference": "train-the-relay-network",
+                "topic": "Follow one update from start to finish",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "If h=[3, 0] and dlogits=[−0.2, 0.1], what contribution reaches dw2?",
+                "choices": [
+                  "0.3",
+                  "Sum the two products 3 × −0.2 and 0 × 0.1.",
+                  "−0.6",
+                  "−0.1"
+                ],
+                "answer": 2,
+                "feedback": "0.6",
+                "reference": "train-the-relay-network",
+                "topic": "Translate vector formulas to the one-unit exercise",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the ReLU multiplier on dlogits*w2 for a row with z1 = −2?",
+                "choices": [
+                  "−2",
+                  "0",
+                  "1",
+                  "A negative preactivation blocks the hidden gradient."
+                ],
+                "answer": 1,
+                "feedback": "The label for that row.",
+                "reference": "train-the-relay-network",
+                "topic": "Translate vector formulas to the one-unit exercise",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which trace most directly calls for checking nonfinite results?",
+                "choices": [
+                  "[0.69, 0.69, 0.69]",
+                  "The missing numeric measurement stands for a failed numerical step.",
+                  "[0.69, 0.61, None]",
+                  "[0.69, 0.6, 0.58]"
+                ],
+                "answer": 2,
+                "feedback": "[0.69, 0.8, 0.7]",
+                "reference": "train-the-relay-network",
+                "topic": "Diagnose what the loss trace shows",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "A finite-difference check gives +0.04 and backward returns −0.04. What should you investigate first?",
+                "choices": [
+                  "Why the holdout has a different row count.",
+                  "The directions of the numerical and implemented derivatives disagree.",
+                  "Whether the initial trace was saved.",
+                  "The sign in the backward calculation."
+                ],
+                "answer": 3,
+                "feedback": "Whether the optimizer rate is too small.",
+                "reference": "train-the-relay-network",
+                "topic": "Diagnose what the loss trace shows",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "How does the fresh mission change the hidden backward calculation?",
+                "choices": [
+                  "Mask all incoming gradients.",
+                  "Use the incoming gradient unchanged through the identity activation.",
+                  "The derivative of identity is one.",
+                  "Apply the previous output bias to it."
+                ],
+                "answer": 1,
+                "feedback": "Apply the original ReLU mask to its signs.",
+                "reference": "train-the-relay-network",
+                "topic": "Mission preparation: compare two boundaries on the same data",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "Which file provides the values you should see in the loss chart?",
+                "choices": [
+                  "parameters.json",
+                  "requirements.txt",
+                  "The trace file records the values rendered into the chart.",
+                  "loss.csv"
+                ],
+                "answer": 3,
+                "feedback": "fault_data.py",
+                "reference": "train-the-relay-network",
+                "topic": "Mission preparation: compare two boundaries on the same data",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "Why compare a network and a linear score on this fixture?",
+            "choices": [
+              "A network does not need data labels.",
+              "A single affine boundary cannot separate the two diagonal positive regions.",
+              "The known fixture geometry exposes the effect of the activation.",
+              "The fixture only includes one kind of record."
+            ],
+            "answer": 1,
+            "feedback": "An affine score always returns exactly zero.",
+            "reference": "run-the-second-layer",
+            "topic": "Start with a boundary a single line cannot draw",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "X has shape (7,4) and W1 is (4,2). Which shape holds the unmasked hidden scores?",
+            "choices": [
+              "The result retains the batch rows and has one column per hidden unit.",
+              " (7,2)",
+              "(4,2)",
+              "(7,4)"
+            ],
+            "answer": 1,
+            "feedback": "(2,7)",
+            "reference": "run-the-second-layer",
+            "topic": "Give every dimension a job",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "After ReLU, what are the hidden values for preactivations [−3, 1, 0, 2]?",
+            "choices": [
+              "[−3, 1, 0, 2]",
+              "Clip the negative score at zero and keep the positive scores.",
+              "[0, 1, 0, 2]",
+              "[3, 1, 0, 2]"
+            ],
+            "answer": 2,
+            "feedback": "[0, 0, 0, 0]",
+            "reference": "run-the-second-layer",
+            "topic": "Clip hidden preactivations with ReLU",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "Which ingredients does the chain rule combine on the path from loss back to a hidden weight?",
+            "choices": [
+              "Only the largest derivative in the batch.",
+              "The downstream loss derivative and the derivatives of operations along that path.",
+              "Each local derivative describes the next link in the same computation.",
+              "The held-out accuracy and the learning rate."
+            ],
+            "answer": 1,
+            "feedback": "The hidden bias and the validation labels.",
+            "reference": "route-batch-gradients",
+            "topic": "Start from the logistic residual",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "What shape is X.T @ dZ1 if X is (8,2) and dZ1 is (8,5)?",
+            "choices": [
+              "The product sums row contributions to each feature-weight pair.",
+              "(8,5)",
+              "(2,5)",
+              "(5,2)"
+            ],
+            "answer": 2,
+            "feedback": "(8,2)",
+            "reference": "route-batch-gradients",
+            "topic": "Use the saved activation inputs",
+            "choiceOrder": [
+              2,
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "Why avoid a preactivation of zero when choosing a ReLU gradient-check case?",
+            "choices": [
+              "A perturbation can cross a point where the slope changes suddenly.",
+              "The forward pass cannot handle exact zeros.",
+              "Numerical differences work best away from the corner.",
+              "The gradient is always infinite at every parameter there."
+            ],
+            "answer": 0,
+            "feedback": "Comparing two losses would update the held-out data.",
+            "reference": "route-batch-gradients",
+            "topic": "Test a slope independently of your backward code",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "What is inconsistent about updating w2 and then using it to backpropagate the cached loss?",
+            "choices": [
+              "The hidden array is always all zeros afterward.",
+              "The input shape must have doubled.",
+              "All derivatives for the same step should match the same forward pass.",
+              "The loss came from the old parameter state."
+            ],
+            "answer": 3,
+            "feedback": "The loss must be computed on the test set.",
+            "reference": "train-the-relay-network",
+            "topic": "Follow one update from start to finish",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "The first updated loss is NaN. What does checking one finite forward score and its loss accomplish?",
+            "choices": [
+              "It proves the new model generalizes.",
+              "It selects the best cutoff using the test rows.",
+              "Inspecting separate stages is more diagnostic than changing several settings together.",
+              "It helps locate whether invalid values originate in the score or the loss computation."
+            ],
+            "answer": 3,
+            "feedback": "It guarantees the next step has no error.",
+            "reference": "train-the-relay-network",
+            "topic": "Diagnose what the loss trace shows",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "What can the flat linear result and improving nonlinear result on the controlled fixture establish?",
+            "choices": [
+              "The comparison isolates a representational advantage for the chosen data.",
+              "The network always wins with real data.",
+              "The test rows should be recycled into training.",
+              "The activated model can fit a boundary the affine comparator cannot fit here."
+            ],
+            "answer": 3,
+            "feedback": "The optimizer learns new labels during evaluation.",
+            "reference": "train-the-relay-network",
+            "topic": "Mission preparation: compare two boundaries on the same data",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          }
+        ],
+        [
+          {
+            "prompt": "Which dimension of H identifies the number of input cases?",
+            "choices": [
+              "Its second dimension.",
+              "Its first dimension.",
+              "The number of values in w2 plus one.",
+              "Batch cases occupy rows."
+            ],
+            "answer": 1,
+            "feedback": "The shape of b2.",
+            "reference": "run-the-second-layer",
+            "topic": "Give every dimension a job",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "Using Z1=[−2,4], w2=[3,2], and b2=−1, what score follows ReLU?",
+            "choices": [
+              "The hidden values [0,4] produce 0 × 3 + 4 × 2 − 1.",
+              "8",
+              "7",
+              "1"
+            ],
+            "answer": 2,
+            "feedback": "5",
+            "reference": "run-the-second-layer",
+            "topic": "Clip hidden preactivations with ReLU",
+            "choiceOrder": [
+              2,
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "With no hidden activation, what score family do two affine layers together represent?",
+            "choices": [
+              "The affine transformations can be composed into one affine transform.",
+              "A constant for all parameters.",
+              "Any arbitrary nonlinear function.",
+              "A single affine score."
+            ],
+            "answer": 3,
+            "feedback": "A list of true or false values before scoring.",
+            "reference": "run-the-second-layer",
+            "topic": "Return one logit per row",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "The cached z1 values for two units are [1,−2]. The incoming gradients are [−0.3,+0.8]. What goes to z1?",
+            "choices": [
+              "Mask using the forward preactivation, regardless of the incoming derivative sign.",
+              "[0,+0.8]",
+              "[−0.3,0]",
+              "[0,0]"
+            ],
+            "answer": 2,
+            "feedback": "[−0.3,+0.8]",
+            "reference": "route-batch-gradients",
+            "topic": "Gather output gradients before walking backward",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "What does summing dZ1 over axis 0 compute?",
+            "choices": [
+              "Every case used the same vector of hidden biases.",
+              "A copy of the input weights.",
+              "The loss for each row.",
+              "The gradient for each hidden bias."
+            ],
+            "answer": 3,
+            "feedback": "Exactly one scalar output bias.",
+            "reference": "route-batch-gradients",
+            "topic": "Accumulate the first bias and weight gradients",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "The loss at w+0.001 is 0.5006 and at w−0.001 is 0.4994. What slope do they estimate?",
+            "choices": [
+              "Divide the loss difference 0.0012 by 0.002.",
+              "1.2",
+              "0.6",
+              "0.0012"
+            ],
+            "answer": 2,
+            "feedback": "−0.6",
+            "reference": "route-batch-gradients",
+            "topic": "Test a slope independently of your backward code",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "Why should two network runs use the same seed while diagnosing a sign fix?",
+            "choices": [
+              "Hold the start constant while changing only the suspect behavior.",
+              "So initialization does not confound the before-and-after comparison.",
+              "So the expected gradient can be positive by definition.",
+              "So later splits have to enter training."
+            ],
+            "answer": 1,
+            "feedback": "So changing a derivative always improves the loss.",
+            "reference": "train-the-relay-network",
+            "topic": "Initialize a repeatable experiment",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "For one hidden unit with old output weight −2, if dlogits is 0.1 and z1 is +3, what is dz1?",
+            "choices": [
+              "+0.2",
+              "Multiply by −2 and by the active mask 1.",
+              "0",
+              "−0.2"
+            ],
+            "answer": 3,
+            "feedback": "−0.3",
+            "reference": "train-the-relay-network",
+            "topic": "Translate vector formulas to the one-unit exercise",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "Which information belongs next to a held-out metric in a reproducible discussion?",
+            "choices": [
+              "A newly tuned test cutoff without its history.",
+              "The split, fixed cutoff, fixture limitations, and the comparator.",
+              "Just the count of training steps.",
+              "The conditions under which the metric was obtained make it interpretable."
+            ],
+            "answer": 1,
+            "feedback": "Only the best training batch score.",
+            "reference": "train-the-relay-network",
+            "topic": "Mission preparation: compare two boundaries on the same data",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          }
+        ]
+      ]
+    },
+    "mission": "relay-fault-network"
   }
 ]

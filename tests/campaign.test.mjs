@@ -191,6 +191,12 @@ test('fresh progress requires both assessments in the added chapters', () => {
   assert.equal(step(value, 'mission:before-the-call').state, 'locked')
   value = passChapterTest(value, 'trade-archive')
   assert.equal(step(value, 'mission:before-the-call').state, 'available')
+  assert.equal(step(value, 'reading:run-the-second-layer').state, 'locked')
+  value.records['before-the-call@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:run-the-second-layer').state, 'available')
+  assert.equal(step(value, 'mission:relay-fault-network').state, 'locked')
+  value = passChapterTest(value, 'split-signal-lab')
+  assert.equal(step(value, 'mission:relay-fault-network').state, 'available')
 })
 
 test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {

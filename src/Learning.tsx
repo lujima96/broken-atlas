@@ -46,8 +46,10 @@ export function Brief({ task, mission }: { task: Task; mission: boolean }) {
     <section>
       <h3>Example</h3>
       <pre className="example"><span className="example-comment">{'# Input'}</span>{'\n'}{caseInput(task, sample)}{'\n\n'}<span className="example-comment">{'# Expected'}</span>{'\n'}<span className="example-value">{sample.project ? caseExpected(sample) : task.entry ? pythonValue(sample.expected) : String(sample.expected).trimEnd()}</span></pre>
+      {task.entry && <p>Run example calls your function with these inputs. The console shows any printed output and the returned value.</p>}
       {!task.entry && sample.stdin?.length ? <p>Run uses these sample input lines. Each test supplies its own input.</p> : null}
     </section>
+    {!mission && <p className="feedback-note">Pass the tests, then answer the explanation question to complete this step.</p>}
     {mission && <section className="coding-rubric">
       <h3>Passing rubric</h3>
       <ul className="requirements">

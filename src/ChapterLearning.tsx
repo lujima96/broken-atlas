@@ -15,7 +15,7 @@ function ReadingExample({ task, code, input, label = 'Run example', children }: 
     setRunning(true)
     setOutput('')
     try {
-      const result = await executePython(task, code, 'run', input)
+      const result = await executePython(task, code, 'run', { input })
       setOutput(result.diagnostic?.message ?? (result.stdout.trimEnd() || 'The example finished without printing output.'))
     } catch (error) {
       setOutput(error instanceof Error ? error.message : String(error))

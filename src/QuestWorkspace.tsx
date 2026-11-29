@@ -19,7 +19,7 @@ const tabs = [
 
 type Tab = typeof tabs[number]['name']
 type MobilePane = 'brief' | 'editor' | 'feedback'
-type Modal = 'reset' | 'solution'
+type Modal = 'reset' | 'solution' | 'assets'
 
 interface Props {
   quest: CodingQuest
@@ -36,6 +36,9 @@ interface Props {
 
 export function QuestWorkspace({ quest, record, phase, mission, update, onMap, onReferences, onNext, nextLabel, onVariant }: Props) {
   const task = phase === 'transfer' && quest.kind !== 'exercise' ? quest.transfer : quest.task
+  const assets = task.project?.assets
+  const providedFiles = Object.keys(assets ?? {})
+  const [assetFile, setAssetFile] = useState(providedFiles[0] ?? '')
   const [tab, setTab] = useState<Tab>('Tests')
   const [mobilePane, setMobilePane] = useState<MobilePane>(() => window.matchMedia('(max-width: 980px)').matches ? 'brief' : 'editor')
   const [briefCollapsed, setBriefCollapsed] = useState(false)
@@ -139,7 +142,10 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
       update(item => ({ ...item, attempts: [...(item.attempts ?? []).slice(-19), { ...entry, at: Date.now(), mode, phase }] }))
     }
     try {
-      const result = await executePython(task, submitted[task.filename], mode, undefined, task.project ? submitted : undefined)
+      const result = await executePython(task, submitted[task.filename], mode, {
+        files: task.project ? submitted : undefined,
+        sample: mode === 'run' && Boolean(task.entry),
+      })
       recordAttempt({
         passed: result.cases.filter(test => test.status === 'pass').length,
         total: mode === 'test' ? task.cases.length : 0,
@@ -267,6 +273,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         </div>
         {phase === 'practice' && <p className="story">{quest.story}</p>}
         <div className="workspace-references"><button className="text-button" onClick={onReferences}><FileText size={15} /> Chapter readings and notes</button>
+          {providedFiles.length > 0 && <button className="text-button" onClick={() => setModal('assets')}><FileCode2 size={15} /> View provided files</button>}
           {task.project && <button className="text-button" onClick={() => void download()}><Download size={15} /> Download project ZIP</button>}
           {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
         </div>
@@ -297,7 +304,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         <div className="editor-status"><span><Braces size={13} /> {filename.endsWith('.md') ? 'Markdown' : 'Python'}</span><span>Spaces: 4</span><span>UTF-8</span></div>
         <div className="run-bar">
           <button className="button subtle" onClick={() => { setMobilePane('editor'); setConsoleOpen(!consoleOpen) }} aria-expanded={consoleOpen}><Terminal size={16} /> <span>Console</span>{consoleOpen ? <ChevronDown size={12} /> : <ChevronUp size={12} />}</button>
-          <div className="run-actions"><button className="button subtle" onClick={() => void run('run')} disabled={Boolean(busy)} title="Run program (Ctrl / Cmd + Enter)"><Play size={14} />{busy === 'run' ? 'Running…' : 'Run'}</button>
+          <div className="run-actions"><button className="button subtle" onClick={() => void run('run')} disabled={Boolean(busy)} title="Run (Ctrl / Cmd + Enter)"><Play size={14} />{busy === 'run' ? 'Running…' : task.entry ? 'Run example' : 'Run'}</button>
           <button className="button primary" onClick={() => void run('test')} disabled={Boolean(busy)} title="Run tests (Ctrl / Cmd + Shift + Enter)"><FlaskConical size={15} />{busy === 'test' ? 'Testing…' : 'Run tests'}</button></div>
         </div>
         {consoleOpen && <div className="console" role="region" aria-label="Console output">
@@ -364,6 +371,16 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     {modal === 'solution' && <Dialog title="Worked solution" close={() => setModal(null)}>
       <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted.{quest.kind !== 'exercise' && ' The independent variant is still available after practice.'}</p>
       <button className="button primary" onClick={() => void revealSolution()}>Reveal solution</button></> : <pre className="example">{solution}</pre>}</div>
+    </Dialog>}
+    {modal === 'assets' && assets && <Dialog title="Provided files" close={() => setModal(null)}>
+      <div className="dialog-body">
+        <label className="asset-picker">Read-only project file
+          <select value={assetFile} onChange={event => setAssetFile(event.target.value)}>
+            {providedFiles.map(file => <option key={file}>{file}</option>)}
+          </select>
+        </label>
+        <pre className="example asset-preview" tabIndex={0} aria-label={assetFile}>{assets[assetFile]}</pre>
+      </div>
     </Dialog>}
   </>
 }

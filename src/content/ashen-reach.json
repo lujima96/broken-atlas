@@ -12804,5 +12804,1286 @@
       },
       "reflectionPrompt": "Explain how the 20% validation cap affected selection and compare the realized later workload with the unconstrained run. Discuss one error and one data limitation."
     }
+  },
+  {
+    "id": "build-a-hidden-batch",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Trace a hidden batch",
+    "competency": "Multiply rows by a weight matrix, broadcast bias, and clip negative values.",
+    "story": "Each sensor pair feeds several hidden units at once.",
+    "effect": "The lab can check which units activate for each input.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "hidden_batch",
+      "starter": "def hidden_batch(rows, weights, bias):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the hidden activations h = ReLU(X @ W + b) as lists.",
+      "rules": [
+        "Use NumPy. Inputs are whole numbers. Add bias across hidden columns for each row. ReLU keeps positive values and maps other values to zero.",
+        "Return [] for an empty list of rows. Keep the original row order."
+      ],
+      "cases": [
+        {
+          "name": "Two rows and two units",
+          "args": [
+            [
+              [
+                2,
+                1
+              ],
+              [
+                -1,
+                2
+              ]
+            ],
+            [
+              [
+                2,
+                -1
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          "expected": [
+            [
+              6,
+              0
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "name": "Two rails for one row",
+          "args": [
+            [
+              [
+                3
+              ]
+            ],
+            [
+              [
+                1,
+                -1
+              ]
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "expected": [
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            [
+              [
+                1
+              ]
+            ],
+            [
+              0
+            ]
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which axis does the bias vector align with?",
+        "choices": [
+          "The hidden-unit columns.",
+          "The code always raises an error.",
+          "The observed labels.",
+          "The rows of the batch."
+        ],
+        "answer": 0,
+        "feedback": "Each row gets the same hidden-unit bias vector."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "How many output values should each input row contain?",
+      "Add the vector after multiplying the input and hidden matrix.",
+      "Use np.maximum(0, z) element by element."
+    ]
+  },
+  {
+    "id": "run-the-second-layer",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Compute both layers",
+    "competency": "Run the full forward pass and isolate what the activation changes.",
+    "story": "The same sensor readings can lead to different outputs when hidden units turn off.",
+    "effect": "The lab can trace exactly which component changed the score.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "activated_scores",
+      "starter": "def activated_scores(rows, w1, b1, w2, b2):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return one output score per input row.",
+      "rules": [
+        "Compute Z1 = X @ W1 + b1. Apply ReLU element by element to the first-layer preactivations.",
+        "Compute the final scores with hidden @ w2 + b2. Return list of strings with two decimals. Return [] for no input rows."
+      ],
+      "cases": [
+        {
+          "name": "Both signs and output bias",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                -1,
+                2
+              ]
+            ],
+            [
+              [
+                1,
+                -1
+              ],
+              [
+                0.5,
+                -0.5
+              ]
+            ],
+            [
+              0.5,
+              0.5
+            ],
+            [
+              2,
+              1
+            ],
+            0.25
+          ],
+          "expected": [
+            "5.25",
+            "1.75"
+          ]
+        },
+        {
+          "name": "One row with negative preactivation",
+          "args": [
+            [
+              [
+                2
+              ]
+            ],
+            [
+              [
+                -1
+              ]
+            ],
+            [
+              0
+            ],
+            [
+              3
+            ],
+            1
+          ],
+          "expected": [
+            "1.00"
+          ]
+        },
+        {
+          "name": "Empty batch",
+          "args": [
+            [],
+            [
+              [
+                2
+              ]
+            ],
+            [
+              1
+            ],
+            [
+              3
+            ],
+            4
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why does removing ReLU make two layers equivalent to a single affine score?",
+        "choices": [
+          "The inputs become labels.",
+          "It forces both gradients to zero.",
+          "The two matrix operations and biases can be combined.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Without an activation between them, composing affine functions keeps an affine result."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "What are the preactivation, hidden, and output shapes?",
+      "Finish the hidden layer before multiplying by the output weights.",
+      "Add the output bias after taking each row’s dot product."
+    ],
+    "concept": "A hidden nonlinear activation changes what two affine layers can represent together.",
+    "example": {
+      "code": "z = [2, -3]\nhidden = [max(0, value) for value in z]\nprint(z[0] + z[1], hidden[0] + hidden[1])\n",
+      "note": "An identity hidden layer and ReLU make different input values available to the output."
+    },
+    "prediction": {
+      "prompt": "Which sum follows the ReLU?",
+      "choices": [
+        "5",
+        "The code always raises an error.",
+        "-1",
+        "2"
+      ],
+      "answer": 3,
+      "feedback": "The negative input becomes zero, leaving only 2."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "affine_scores",
+      "starter": "def affine_scores(rows, w1, b1, w2, b2):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return one output score per input row.",
+      "rules": [
+        "Compute Z1 = X @ W1 + b1. Use the first-layer preactivations directly as hidden values.",
+        "Compute the final scores with hidden @ w2 + b2. Return list of strings with two decimals. Return [] for no input rows."
+      ],
+      "cases": [
+        {
+          "name": "Both signs and output bias",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                -1,
+                2
+              ]
+            ],
+            [
+              [
+                1,
+                -1
+              ],
+              [
+                0.5,
+                -0.5
+              ]
+            ],
+            [
+              0.5,
+              0.5
+            ],
+            [
+              2,
+              1
+            ],
+            0.25
+          ],
+          "expected": [
+            "3.75",
+            "1.75"
+          ]
+        },
+        {
+          "name": "One row with negative preactivation",
+          "args": [
+            [
+              [
+                2
+              ]
+            ],
+            [
+              [
+                -1
+              ]
+            ],
+            [
+              0
+            ],
+            [
+              3
+            ],
+            1
+          ],
+          "expected": [
+            "-5.00"
+          ]
+        },
+        {
+          "name": "Empty batch",
+          "args": [
+            [],
+            [
+              [
+                2
+              ]
+            ],
+            [
+              1
+            ],
+            [
+              3
+            ],
+            4
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why does removing ReLU make two layers equivalent to a single affine score?",
+        "choices": [
+          "The inputs become labels.",
+          "The two matrix operations and biases can be combined.",
+          "It forces both gradients to zero.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Without an activation between them, composing affine functions keeps an affine result."
+      },
+      "packages": [
+        "numpy"
+      ]
+    }
+  },
+  {
+    "id": "gate-relus-backward",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Mask a hidden gradient",
+    "competency": "Apply the ReLU derivative element by element.",
+    "story": "The lab needs to explain why a hidden path gets no update.",
+    "effect": "The gradient reaches active units and stops at inactive ones.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "relu_gradient",
+      "starter": "def relu_gradient(z, upstream):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Multiply incoming hidden gradients by the ReLU mask.",
+      "rules": [
+        "Rows in z and upstream align. Return nested lists of integers for the whole-number inputs.",
+        "Keep the upstream value where z > 0. Use zero where z <= 0, including exactly zero."
+      ],
+      "cases": [
+        {
+          "name": "Both sides and the kink",
+          "args": [
+            [
+              [
+                -2,
+                0,
+                3
+              ],
+              [
+                1,
+                -1,
+                2
+              ]
+            ],
+            [
+              [
+                4,
+                9,
+                -2
+              ],
+              [
+                6,
+                7,
+                8
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              -2
+            ],
+            [
+              6,
+              0,
+              8
+            ]
+          ]
+        },
+        {
+          "name": "All active",
+          "args": [
+            [
+              [
+                1,
+                2
+              ]
+            ],
+            [
+              [
+                4,
+                -5
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              4,
+              -5
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What gradient convention do we use at z = 0?",
+        "choices": [
+          "The incoming number minus one.",
+          "One.",
+          "Zero.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "ReLU has a corner at zero. The implementation explicitly uses zero there."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Use the preactivation to decide which positions remain.",
+      "Compare z to zero to build a Boolean mask.",
+      "Multiply the mask by the upstream array with matching shape."
+    ]
+  },
+  {
+    "id": "route-batch-gradients",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Send loss gradients through both layers",
+    "competency": "Trace how output residuals reach the first weight matrix and hidden bias.",
+    "story": "The lab finds that one hidden unit was changed by a gradient flowing through an inactive path.",
+    "effect": "Updates follow the actual forward computation.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "first_layer_gradient",
+      "starter": "def first_layer_gradient(rows, preactivation, output_weights, dlogits):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Compute w1 and b1 gradients from already averaged output-score derivatives.",
+      "rules": [
+        "Compute dhidden = dlogits[:, None] * output_weights, then apply the z > 0 mask.",
+        "Compute w1 = X.T @ dz and b1 = sum of dz down the rows. dlogits already includes the factor 1/n, so do not divide again.",
+        "Return keys w1 and b1 with nested or flat strings formatted to two decimals."
+      ],
+      "cases": [
+        {
+          "name": "Two examples with opposite masks",
+          "args": [
+            [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            [
+              [
+                1,
+                -2
+              ],
+              [
+                -3,
+                4
+              ]
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              0.5,
+              -0.5
+            ]
+          ],
+          "expected": {
+            "w1": [
+              [
+                "1.00",
+                "-3.00"
+              ],
+              [
+                "2.00",
+                "-1.50"
+              ]
+            ],
+            "b1": [
+              "1.00",
+              "-1.50"
+            ]
+          }
+        },
+        {
+          "name": "Inactive unit blocks the gradient",
+          "args": [
+            [
+              [
+                4
+              ]
+            ],
+            [
+              [
+                0
+              ]
+            ],
+            [
+              8
+            ],
+            [
+              0.25
+            ]
+          ],
+          "expected": {
+            "w1": [
+              [
+                "0.00"
+              ]
+            ],
+            "b1": [
+              "0.00"
+            ]
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why keep the forward preactivation for backward?",
+        "choices": [
+          "It contains the final target labels.",
+          "It replaces the output weights.",
+          "The code always raises an error.",
+          "It tells which hidden paths ReLU blocked."
+        ],
+        "answer": 3,
+        "feedback": "The derivative of the hidden activation depends on the input it received."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Which output derivative belongs to each row?",
+      "Reshape dlogits to a column so NumPy pairs each row with every output weight.",
+      "Mask inactive units before accumulating their contributions to w1 and b1."
+    ],
+    "concept": "Backpropagation applies the chain rule through saved intermediate values.",
+    "example": {
+      "code": "incoming = [.5, -.25]\npreactivation = [-3, 4]\nprint([g if z > 0 else 0 for g, z in zip(incoming, preactivation)])\n",
+      "note": "A negative preactivation can block an otherwise nonzero incoming gradient."
+    },
+    "prediction": {
+      "prompt": "What arrives at the first position?",
+      "choices": [
+        "0.5",
+        "-0.25",
+        "0",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The negative preactivation blocks it."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "estimate_slopes",
+      "starter": "def estimate_slopes(weight, epsilon):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return a centered finite-difference estimate of the slope of 3*w*w + 2.",
+      "rules": [
+        "Calculate the function at weight + epsilon and at weight − epsilon. Divide their difference by 2*epsilon.",
+        "Return the slope as text with three decimals. Epsilon is positive."
+      ],
+      "cases": [
+        {
+          "name": "Rising slope",
+          "args": [
+            2,
+            0.001
+          ],
+          "expected": "12.000"
+        },
+        {
+          "name": "Falling slope",
+          "args": [
+            -1,
+            0.01
+          ],
+          "expected": "-6.000"
+        },
+        {
+          "name": "Flat at zero",
+          "args": [
+            0,
+            0.01
+          ],
+          "expected": "0.000"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use a positive and a negative nudge?",
+        "choices": [
+          "A signed step always increases loss.",
+          "Both nudges update the trained model permanently.",
+          "The code always raises an error.",
+          "They estimate the local slope around the same parameter."
+        ],
+        "answer": 3,
+        "feedback": "A centered difference compares two nearby evaluations while leaving the original parameter intact."
+      }
+    }
+  },
+  {
+    "id": "apply-network-update",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Apply a batch update",
+    "competency": "Subtract a scaled gradient without changing the old parameter vector.",
+    "story": "A rehearsal must preserve the old parameters for a before-and-after comparison.",
+    "effect": "Every update can be compared with a fixed starting state.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "updated_values",
+      "starter": "def updated_values(weights, gradient, rate):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return each updated vector entry formatted to two decimals.",
+      "rules": [
+        "Use weights minus rate times gradient. Do not mutate inputs. Return [] for empty vectors."
+      ],
+      "cases": [
+        {
+          "name": "Both directions",
+          "args": [
+            [
+              1,
+              2
+            ],
+            [
+              0.5,
+              -0.5
+            ],
+            0.2
+          ],
+          "expected": [
+            "0.90",
+            "2.10"
+          ]
+        },
+        {
+          "name": "No change",
+          "args": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              0
+            ],
+            0.2
+          ],
+          "expected": [
+            "0.00",
+            "4.00"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            [],
+            0.2
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What happens when the gradient for a weight is negative?",
+        "choices": [
+          "The weight increases for a positive rate.",
+          "The weight decreases by the rate itself.",
+          "The code always raises an error.",
+          "The weight always becomes zero."
+        ],
+        "answer": 0,
+        "feedback": "Subtracting a negative update moves the weight up."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "Which values are fixed before applying the step?",
+      "Multiply the vector of gradients by the rate.",
+      "Return a fresh vector after subtracting the result."
+    ]
+  },
+  {
+    "id": "repair-a-stale-loss-trace",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Repair a stale loss trace",
+    "competency": "Isolate a training-loop defect and verify the first updated loss.",
+    "story": "The calibration log reports old measurements after an adjustment. Check which weight the log reads.",
+    "effect": "The calibration log records the state after each update.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "repair_curve",
+      "starter": "def repair_curve(weight, target, rate, steps):\n    losses = [(weight - target) ** 2]\n    for _ in range(steps):\n        gradient = 2 * (weight - target)\n        next_weight = weight - rate * gradient\n        losses.append((weight - target) ** 2)\n        weight = next_weight\n    return [f\"{loss:.2f}\" for loss in losses]\n",
+      "objective": "Fix the supplied squared-loss loop so each recorded value uses the correct weight.",
+      "rules": [
+        "Keep the initial loss. After each gradient update, append the loss from the updated weight. Keep the update formula and return a list of strings formatted to two decimals.",
+        "Step counts are nonnegative. The first record is the only value when steps is zero."
+      ],
+      "cases": [
+        {
+          "name": "One step closer",
+          "args": [
+            3,
+            1,
+            0.25,
+            1
+          ],
+          "expected": [
+            "4.00",
+            "1.00"
+          ]
+        },
+        {
+          "name": "Multiple steps toward the target",
+          "args": [
+            -3,
+            1,
+            0.25,
+            3
+          ],
+          "expected": [
+            "16.00",
+            "4.00",
+            "1.00",
+            "0.25"
+          ]
+        },
+        {
+          "name": "No update",
+          "args": [
+            1,
+            4,
+            0.25,
+            0
+          ],
+          "expected": [
+            "9.00"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why did the old loop repeat the initial loss after its first step?",
+        "choices": [
+          "It measured the old weight instead of the updated weight.",
+          "The derivative was always zero.",
+          "A formatted string changed the weight.",
+          "The target was updated with the weight."
+        ],
+        "answer": 0,
+        "feedback": "The computed next_weight has the new value. The loss line was still reading weight before the assignment."
+      }
+    },
+    "hints": [
+      "Use the first test to compare the starting loss with the first updated loss.",
+      "Trace weight and next_weight as separate values. Which value has changed when the loss is appended?",
+      "Read next_weight inside the appended squared error, or move the assignment before measuring the loss."
+    ]
+  },
+  {
+    "id": "train-the-relay-network",
+    "chapter_id": "split-signal-lab",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Train and debug one tiny network",
+    "competency": "Use one forward and backward pass to compare how an update changes loss.",
+    "story": "The lab traces the first update before committing to a long training run.",
+    "effect": "The loss exposes whether the update moved the model in the expected direction.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "main.py",
+      "entry": "loss_after_one_step",
+      "starter": "def loss_after_one_step(values, labels, weights, rate):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Report stable loss before and after one update with one hidden unit.",
+      "rules": [
+        "weights is [w1,b1,w2,b2]. Compute z1 = x*w1+b1, h = ReLU(z1), and logits = h*w2+b2. Use stable mean binary log loss.",
+        "Use average dlogits = (sigmoid(logits) − labels) / n. Compute d_hidden_pre = dlogits * w2 * (z1 > 0).",
+        "Update w1 with sum(x*d_hidden_pre), b1 with sum(d_hidden_pre), w2 with sum(h*dlogits), and b2 with sum(dlogits). Use the old four values for every derivative.",
+        "Return both losses as strings with four decimals."
+      ],
+      "cases": [
+        {
+          "name": "Both layers change",
+          "args": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            0.2
+          ],
+          "expected": [
+            "0.7201",
+            "0.6650"
+          ]
+        },
+        {
+          "name": "Inactive hidden path",
+          "args": [
+            [
+              -2,
+              -1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              2,
+              0
+            ],
+            0.4
+          ],
+          "expected": [
+            "0.6931",
+            "0.6931"
+          ]
+        },
+        {
+          "name": "One active source",
+          "args": [
+            [
+              1,
+              -1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            0.5
+          ],
+          "expected": [
+            "0.6931",
+            "0.6629"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why compute all gradients before changing any weights?",
+        "choices": [
+          "The code always raises an error.",
+          "They must describe the same forward calculation.",
+          "Labels are refreshed after every parameter update.",
+          "The network may only update one parameter."
+        ],
+        "answer": 1,
+        "feedback": "Mixing weights from two different forward states makes the update inconsistent."
+      },
+      "packages": [
+        "numpy"
+      ]
+    },
+    "hints": [
+      "First check the loss before any update.",
+      "Store the output derivative and the masked hidden derivative from that forward pass.",
+      "Subtract all four updates, run the forward pass again, and compare stable losses."
+    ],
+    "concept": "A repeatable training loop alternates between one coherent gradient and a newly measured loss.",
+    "example": {
+      "code": "traces = {\"working\": [0.69, 0.60, 0.55], \"flat\": [0.69, 0.69, 0.69]}\nfor name, losses in traces.items():\n    print(name, losses[-1] - losses[0])\n",
+      "note": "An unchanged loss calls for an inspection of the gradients and the update path."
+    },
+    "prediction": {
+      "prompt": "Which trace has zero change?",
+      "choices": [
+        "Both",
+        "The code always raises an error.",
+        "working",
+        "flat"
+      ],
+      "answer": 3,
+      "feedback": "The first and last values match in the flat trace."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "classify_loss_curve",
+      "starter": "def classify_loss_curve(losses):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Classify a training trace using the stated diagnostic rules.",
+      "rules": [
+        "losses has at least two values. None means a failed numerical step. Return nonfinite if any value is None.",
+        "Otherwise return flat if the largest and smallest values differ by less than 0.0001.",
+        "Return rising if the final loss is higher than the first. Otherwise return improved."
+      ],
+      "cases": [
+        {
+          "name": "Bad numeric step",
+          "args": [
+            [
+              0.69,
+              null,
+              0.1
+            ]
+          ],
+          "expected": "nonfinite"
+        },
+        {
+          "name": "Flat",
+          "args": [
+            [
+              0.691,
+              0.691,
+              0.69101
+            ]
+          ],
+          "expected": "flat"
+        },
+        {
+          "name": "Higher final value",
+          "args": [
+            [
+              0.69,
+              0.62,
+              0.74
+            ]
+          ],
+          "expected": "rising"
+        },
+        {
+          "name": "Net improvement",
+          "args": [
+            [
+              0.69,
+              0.73,
+              0.5
+            ]
+          ],
+          "expected": "improved"
+        }
+      ],
+      "explanation": {
+        "prompt": "Can a curve end lower even if one step overshoots?",
+        "choices": [
+          "No. Any rise makes later descent impossible.",
+          "The code always raises an error.",
+          "Yes. Read intermediate values to see the overshoot.",
+          "Only when no gradients were applied."
+        ],
+        "answer": 2,
+        "feedback": "A final value summarizes a trajectory and can hide an unstable step."
+      }
+    }
+  },
+  {
+    "id": "relay-fault-network",
+    "chapter_id": "split-signal-lab",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Relay Fault Network",
+    "competency": "Train a two-layer NumPy model, catch a backpropagation bug, and explain a nonlinear boundary.",
+    "story": "The same individual sensor readings look harmless until the two signs disagree.",
+    "effect": "The lab can check the learned disagreement boundary and show how it formed.",
+    "location": "The Split Signal Lab",
+    "task": {
+      "filename": "compare_faults.py",
+      "starter": "import argparse\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom fault_data import datasets\nfrom network import forward, gradient_error, initialize, loss, sigmoid, train\nfrom report_tools import score, write_losses\n\nSTEPS = 350\nRATE = .18\nSEED = 130\n\n\ndef linear_fit(x, y):\n    \"\"\"The single-layer comparison from the preceding NumPy chapter.\"\"\"\n    w, b = np.zeros(x.shape[1]), 0.\n    for _ in range(STEPS):\n        residual = sigmoid(x @ w + b) - y\n        w -= RATE * (x.T @ residual / len(x))\n        b -= RATE * residual.mean()\n    return w, b\n\n\ndef metrics(logits, y):\n    predicted = logits >= 0\n    return {\"accuracy\": float(np.mean(predicted == y)), \"log_loss\": loss(logits, y),\n            **score(y, predicted)}\n\n\ndef compare(data):\n    x_train, y_train = data[\"train\"]\n    w, b = linear_fit(x_train, y_train)\n    parameters, trajectory = train(x_train, y_train, steps=STEPS, rate=RATE, seed=SEED)\n    # Pick a fixed early probe and verify its pre-activations are away from the ReLU kink.\n    probe_x, probe_y = x_train[:4], y_train[:4]\n    probe_parameters = initialize(x_train.shape[1], 6, SEED)\n    check = gradient_error(probe_x, probe_y, probe_parameters)\n    report = {\n        \"rows\": {name: len(rows) for name, (rows, _) in data.items()},\n        \"shape\": {name: list(value.shape) for name, value in parameters.items()},\n        \"gradient_max_error\": check,\n        \"training\": {\"steps\": STEPS, \"rate\": RATE, \"seed\": SEED},\n    }\n    for name in (\"validation\", \"test\"):\n        x, y = data[name]\n        report[name] = {\"linear\": metrics(x @ w + b, y), \"network\": metrics(forward(x, parameters)[0], y)}\n    return report, parameters, trajectory\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train and compare small synthetic sensor models.\")\n    parser.add_argument(\"--out\", required=True, type=Path)\n    args = parser.parse_args()\n    try:\n        report, parameters, trajectory = compare(datasets())\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"run\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            (staged / \"parameters.json\").write_text(json.dumps(\n                {name: value.tolist() for name, value in parameters.items()}, indent=2\n            ) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, trajectory)\n            staged.rename(args.out)\n    except (OSError, ValueError) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the network, gradient check, loss curve, and held-out comparison.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "numpy"
+      ],
+      "objective": "Fit a two-layer model, verify both layers’ gradients, and explain the held-out comparison.",
+      "rules": [
+        "Keep the provided fixture and comparison CLI. Use the six-unit model, fixed seed 130, 350 full-batch updates, and step size .18 for the report.",
+        "Implement forward to return (logits, preactivation, hidden). X @ w1 + b1 produces preactivation; hidden @ w2 + b2 produces logits. Use ReLU on Z1 and apply the Z1 > 0 mask in backward. Use zero derivative at the corner.",
+        "Implement backward with mean binary log-loss derivatives. Divide sigmoid(logits) − labels by the batch size once. Return w1, b1, w2, and b2 gradients in their parameter shapes.",
+        "Check every weight and bias with centered gradient differences. Use nearby parameter copies and preserve the originals. Return the maximum absolute error.",
+        "Use the supplied seeded initialization. Train only on training data. Reject empty or malformed shapes, nonfinite inputs and rates, nonbinary labels, nonpositive widths or rates, and negative step counts. Record loss before the first update and after each step.",
+        "Keep the existing report, parameter export and loss curve. Compare both models on identical validation and test rows with the same zero-logit threshold.",
+        "Write a regression test comparing a nonzero first-layer gradient with a centered difference on a point away from zero. Include the test and run commands in README.md."
+      ],
+      "project": {
+        "archive": "relay-fault-network",
+        "argv": [
+          "--out",
+          "comparison"
+        ],
+        "assets": {
+          "fault_data.py": "\"\"\"Generate independent, balanced synthetic sensor sets.\"\"\"\nimport numpy as np\n\nQUADRANTS = ((-1, -1), (-1, 1), (1, -1), (1, 1))\n\n\ndef sample(seed, per_quadrant):\n    rng = np.random.default_rng(seed)\n    x = np.concatenate([rng.uniform(.35, 1.5, (per_quadrant, 2)) * signs for signs in QUADRANTS])\n    labels = np.repeat([0., 1., 1., 0.], per_quadrant)\n    order = rng.permutation(len(x))\n    return x[order], labels[order]\n\n\ndef datasets():\n    return {\"train\": sample(1301, 40), \"validation\": sample(1302, 20), \"test\": sample(1303, 20)}\n",
+          "report_tools.py": "\"\"\"Formatting and metrics carried into the risk project.\"\"\"\nimport csv\nfrom itertools import zip_longest\nfrom pathlib import Path\n\n\ndef score(actual, predicted):\n    counts = {\"tp\": 0, \"fp\": 0, \"tn\": 0, \"fn\": 0}\n    for label, alert in zip_longest(actual, predicted):\n        if label is None or alert is None:\n            raise ValueError(\"label and prediction counts differ\")\n        if label:\n            counts[\"tp\" if alert else \"fn\"] += 1\n        else:\n            counts[\"fp\" if alert else \"tn\"] += 1\n    tp, fp, fn = counts[\"tp\"], counts[\"fp\"], counts[\"fn\"]\n    return {\n        **counts,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n    }\n\n\ndef write_losses(output: Path, losses):\n    with (output / \"loss.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"step\", \"training_log_loss\"])\n        writer.writerows(enumerate(losses))\n\n    left, right, top, bottom = 68, 575, 44, 212\n    low, high = min(losses), max(losses)\n    if low == high:\n        low -= 0.01\n        high += 0.01\n    steps = max(1, len(losses) - 1)\n\n    def y(value):\n        return bottom - (value - low) / (high - low) * (bottom - top)\n\n    points = \" \".join(f\"{left + (right - left) * step / steps:.2f},{y(value):.2f}\"\n                      for step, value in enumerate(losses))\n    labels = \"\".join(\n        f'<line x1=\"{left}\" x2=\"{right}\" y1=\"{y(value):.2f}\" y2=\"{y(value):.2f}\" stroke=\"#dae0e4\"/>'\n        f'<text x=\"58\" y=\"{y(value) + 4:.2f}\" text-anchor=\"end\">{value:.3f}</text>'\n        for value in (low, (low + high) / 2, high)\n    )\n    svg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 265\" role=\"img\" aria-labelledby=\"title desc\">\n<title id=\"title\">Training log loss</title>\n<desc id=\"desc\">Log loss over gradient updates, starting at {losses[0]:.4f} and ending at {losses[-1]:.4f}.</desc>\n<rect width=\"600\" height=\"265\" fill=\"#fff\"/>\n<g font-family=\"system-ui, sans-serif\" font-size=\"12\" fill=\"#253345\">\n<text x=\"68\" y=\"28\" font-size=\"16\" font-weight=\"bold\">Training log loss</text>\n{labels}\n<line x1=\"{left}\" x2=\"{left}\" y1=\"{top}\" y2=\"{bottom}\" stroke=\"#678\"/>\n<text x=\"{left}\" y=\"231\">0</text><text x=\"{right}\" y=\"231\" text-anchor=\"end\">{len(losses) - 1}</text>\n<text x=\"321\" y=\"251\" text-anchor=\"middle\">Gradient updates</text>\n</g>\n<polyline points=\"{points}\" fill=\"none\" stroke=\"#175aa8\" stroke-width=\"2.5\"/>\n</svg>'''\n    (output / \"loss.svg\").write_text(svg + \"\\n\", encoding=\"utf-8\")\n",
+          "network_contract.py": "from contextlib import redirect_stdout\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\nfrom xml.etree import ElementTree\n\nimport numpy as np\n\nfrom compare_faults import compare, main\nfrom fault_data import datasets\nfrom network import backward, forward, gradient_error, initialize, loss, train\n\nACTIVATED = True\n\n\nclass NetworkContract(unittest.TestCase):\n    def setUp(self):\n        self.x = np.array([[1., 2.], [-1., 2.]])\n        self.y = np.array([1., 0.])\n        self.parameters = {\"w1\": np.array([[1., -1.], [.5, -.5]]), \"b1\": np.array([.5, .5]),\n                           \"w2\": np.array([2., 1.]), \"b2\": np.array(.25)}\n\n    def test_forward_values_and_shapes(self):\n        scores, preactivation, hidden = forward(self.x, self.parameters)\n        expected = np.array([[2.5, -1.5], [.5, .5]])\n        np.testing.assert_allclose(preactivation, expected)\n        np.testing.assert_allclose(hidden, np.maximum(0, expected) if ACTIVATED else expected)\n        np.testing.assert_allclose(scores, [5.25, 1.75] if ACTIVATED else [3.75, 1.75])\n        self.assertEqual(scores.shape, (2,))\n\n    def test_backward_matches_the_centered_difference_for_all_parameters(self):\n        cache = forward(self.x, self.parameters)\n        analytical = backward(self.x, self.y, self.parameters, cache)\n        for name, gradients in analytical.items():\n            self.assertEqual(gradients.shape, self.parameters[name].shape)\n            for index in np.ndindex(gradients.shape):\n                plus, minus = self.parameters[name].copy(), self.parameters[name].copy()\n                plus[index] += 1e-5\n                minus[index] -= 1e-5\n                left = loss(forward(self.x, {**self.parameters, name: plus})[0], self.y)\n                right = loss(forward(self.x, {**self.parameters, name: minus})[0], self.y)\n                self.assertAlmostEqual(gradients[index], (left - right) / 2e-5, places=7)\n        self.assertLess(gradient_error(self.x, self.y, self.parameters), 1e-7)\n\n    def test_usable_training_steps_and_reproducibility(self):\n        x, y = datasets()[\"train\"]\n        initial, same = initialize(2, 6, 130), initialize(2, 6, 130)\n        self.assertFalse(np.array_equal(initial[\"w1\"][:, 0], initial[\"w1\"][:, 1]))\n        p, curve = train(x, y, steps=2)\n        repeat, curve_repeat = train(x, y, steps=2)\n        for name in initial:\n            np.testing.assert_array_equal(initial[name], same[name])\n            np.testing.assert_array_equal(p[name], repeat[name])\n        self.assertEqual(curve_repeat, curve)\n        self.assertEqual(len(curve), 3)\n        self.assertLess(curve[-1], curve[0])\n        self.assertLess(gradient_error(self.x, self.y, p), 1e-7)\n        self.assertEqual(len(train(x, y, steps=0)[1]), 1)\n        with self.assertRaises(ValueError):\n            train(x[:0], y[:0])\n        with self.assertRaises(ValueError):\n            train(x, y, rate=0)\n\n    def test_holdout_behavior_and_fixed_training(self):\n        data = datasets()\n        report, p, curve = compare(data)\n        self.assertEqual(report[\"rows\"], {\"train\": 160, \"validation\": 80, \"test\": 80})\n        self.assertEqual(report[\"shape\"], {\"w1\": [2, 6], \"b1\": [6], \"w2\": [6], \"b2\": []})\n        self.assertEqual(report[\"training\"], {\"steps\": 350, \"rate\": .18, \"seed\": 130})\n        self.assertEqual(len(curve), 351)\n        self.assertLess(report[\"gradient_max_error\"], 1e-7)\n        self.assertLess(report[\"test\"][\"linear\"][\"accuracy\"], .65)\n        if ACTIVATED:\n            self.assertGreater(report[\"test\"][\"network\"][\"accuracy\"], .95)\n        else:\n            self.assertLess(report[\"test\"][\"network\"][\"accuracy\"], .65)\n        test_x, test_y = data[\"test\"]\n        altered, other, alternate_curve = compare({**data, \"test\": (test_x, 1 - test_y)})\n        self.assertNotEqual(altered[\"test\"][\"network\"][\"log_loss\"], report[\"test\"][\"network\"][\"log_loss\"])\n        for name in p:\n            np.testing.assert_array_equal(p[name], other[name])\n        self.assertEqual(curve, alternate_curve)\n\n    def test_cli_writes_model_and_chart(self):\n        with TemporaryDirectory() as folder:\n            dest = Path(folder) / \"comparison\"\n            with patch(\"sys.argv\", [\"compare_faults.py\", \"--out\", str(dest)]), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            params = json.loads((dest / \"parameters.json\").read_text())\n            self.assertEqual(set(params), {\"w1\", \"b1\", \"w2\", \"b2\"})\n            self.assertIn(\"test\", json.loads((dest / \"report.json\").read_text()))\n            with (dest / \"loss.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                rows = list(csv.DictReader(source))\n            self.assertEqual((rows[0][\"step\"], rows[-1][\"step\"]), (\"0\", \"350\"))\n            plot = ElementTree.parse(dest / \"loss.svg\").getroot()\n            self.assertTrue(plot.find(\"{http://www.w3.org/2000/svg}polyline\").get(\"points\"))\n",
+          "requirements.txt": "numpy==2.0.2\n"
+        },
+        "files": {
+          "network.py": "import numpy as np\n\nPARAMETER_NAMES = (\"w1\", \"b1\", \"w2\", \"b2\")\n\n\ndef initialize(inputs, width, seed):\n    rng = np.random.default_rng(seed)\n    return {\n        \"w1\": rng.normal(0, np.sqrt(2 / inputs), size=(inputs, width)),\n        \"b1\": np.zeros(width),\n        \"w2\": rng.normal(0, 1 / np.sqrt(width), size=width),\n        \"b2\": np.array(0.),\n    }\n\n\ndef sigmoid(logits):\n    return np.exp(-np.logaddexp(0., -np.asarray(logits, dtype=float)))\n\n\ndef loss(logits, labels):\n    return float(np.logaddexp(0., np.where(labels == 1, -logits, logits)).mean())\n\n\ndef forward(x, parameters):\n    \"\"\"Return (logits, preactivation, hidden) using the specified hidden transform.\"\"\"\n    raise NotImplementedError\n\n\ndef backward(x, labels, parameters, cache):\n    \"\"\"Return one gradient per parameter from the same forward pass.\"\"\"\n    raise NotImplementedError\n\n\ndef gradient_error(x, labels, parameters, epsilon=1e-5):\n    \"\"\"Return maximum absolute error between numerical and analytic gradients.\"\"\"\n    raise NotImplementedError\n\n\ndef train(x, labels, width=6, steps=350, rate=.18, seed=130):\n    \"\"\"Return fitted parameters and initial-to-final training loss.\"\"\"\n    raise NotImplementedError\n",
+          "test_gradients.py": "import unittest\n\nimport numpy as np\n\nfrom network import backward, forward, loss\n\n\nclass GradientRegression(unittest.TestCase):\n    # Numerically check a nonzero input-layer weight gradient away from activation corners.\n    pass\n",
+          "README.md": "# Relay Fault Network\n\nDocument setup, the gradient check, the curve, and the held-out comparison.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Train on the fixture and produce the evaluation",
+          "project": {
+            "type": "command",
+            "argv": [
+              "--out",
+              "comparison"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote the network, gradient check, loss curve, and held-out comparison.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify forward shapes, gradients, loss curve, and held-out behavior",
+          "project": {
+            "type": "unittest",
+            "module": "network_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner gradient regression passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_gradients"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches a reversed first-layer gradient",
+          "project": {
+            "type": "unittest",
+            "module": "test_gradients",
+            "defect": {
+              "network.py": "import numpy as np\n\nPARAMETER_NAMES = (\"w1\", \"b1\", \"w2\", \"b2\")\n\n\ndef initialize(inputs, width, seed):\n    rng = np.random.default_rng(seed)\n    return {\n        \"w1\": rng.normal(0, np.sqrt(2 / inputs), size=(inputs, width)),\n        \"b1\": np.zeros(width),\n        \"w2\": rng.normal(0, 1 / np.sqrt(width), size=width),\n        \"b2\": np.array(0.),\n    }\n\n\ndef sigmoid(logits):\n    return np.exp(-np.logaddexp(0., -np.asarray(logits, dtype=float)))\n\n\ndef loss(logits, labels):\n    return float(np.logaddexp(0., np.where(labels == 1, -logits, logits)).mean())\n\n\ndef forward(x, parameters):\n    preactivation = x @ parameters[\"w1\"] + parameters[\"b1\"]\n    hidden = np.maximum(0., preactivation)\n    logits = hidden @ parameters[\"w2\"] + parameters[\"b2\"]\n    return logits, preactivation, hidden\n\n\ndef backward(x, labels, parameters, cache):\n    logits, preactivation, hidden = cache\n    dlogits = (sigmoid(logits) - labels) / len(x)\n    dhidden = dlogits[:, None] * parameters[\"w2\"]\n    dpreactivation = -dhidden * (preactivation > 0)\n    return {\n        \"w1\": x.T @ dpreactivation,\n        \"b1\": dpreactivation.sum(axis=0),\n        \"w2\": hidden.T @ dlogits,\n        \"b2\": np.asarray(dlogits.sum()),\n    }\n\n\ndef gradient_error(x, labels, parameters, epsilon=1e-5):\n    analytic = backward(x, labels, parameters, forward(x, parameters))\n    maximum = 0.\n    for name in PARAMETER_NAMES:\n        for index in np.ndindex(parameters[name].shape):\n            upper = parameters[name].copy()\n            lower = parameters[name].copy()\n            upper[index] += epsilon\n            lower[index] -= epsilon\n            plus = loss(forward(x, {**parameters, name: upper})[0], labels)\n            minus = loss(forward(x, {**parameters, name: lower})[0], labels)\n            numeric = (plus - minus) / (2 * epsilon)\n            maximum = max(maximum, abs(float(analytic[name][index]) - numeric))\n    return maximum\n\n\ndef train(x, labels, width=6, steps=350, rate=.18, seed=130):\n    if x.ndim != 2 or x.shape[0] == 0 or x.shape[1] == 0 or labels.shape != (len(x),):\n        raise ValueError(\"expected nonempty input with one label per row\")\n    if not np.isfinite(x).all() or not np.isin(labels, [0, 1]).all():\n        raise ValueError(\"expected finite features and binary labels\")\n    if width <= 0 or steps < 0 or not np.isfinite(rate) or rate <= 0:\n        raise ValueError(\"expected positive width and rate and nonnegative steps\")\n    parameters = initialize(x.shape[1], width, seed)\n    cache = forward(x, parameters)\n    curve = [loss(cache[0], labels)]\n    for _ in range(steps):\n        gradient = backward(x, labels, parameters, cache)\n        parameters = {name: np.asarray(parameters[name] - rate * gradient[name]) for name in PARAMETER_NAMES}\n        cache = forward(x, parameters)\n        curve.append(loss(cache[0], labels))\n    return parameters, curve\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document reproducible commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_gradients network_contract",
+              "python compare_faults.py --out comparison"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Can a training loss decrease and still leave the model unable to solve the target pattern?",
+        "choices": [
+          "No. Lower training loss guarantees perfect later accuracy.",
+          "Yes. The model can improve on its training objective without representing the required decision boundary.",
+          "Only if the loss reads the validation labels.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Inspect later results and the model class as well as the optimization curve."
+      },
+      "reflectionPrompt": "Trace one row through ReLU and one gradient component backward. Describe what your regression catches and compare the later results with the linear model."
+    },
+    "hints": [
+      "Which outputs of forward do you need to keep to calculate backward?",
+      "Trace a single first-layer weight before running the loop. Compare its derivative against a numerical difference.",
+      "Write the regression first, run the seeded training, and compare both models on exactly the same later rows."
+    ],
+    "concept": "The learned feature transformation and a verified gradient make the two-layer network trainable.",
+    "example": {
+      "code": "for a, b in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:\n    print(a, b, (a > 0) != (b > 0))\n",
+      "note": "The two positive quadrants lie diagonally across the input space."
+    },
+    "prediction": {
+      "prompt": "Which case is positive?",
+      "choices": [
+        "1 and 1",
+        "-1 and -1",
+        "-1 and 1",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The target is true when the signs disagree."
+    },
+    "transfer": {
+      "filename": "compare_faults.py",
+      "starter": "import argparse\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nimport numpy as np\nfrom fault_data import datasets\nfrom network import forward, gradient_error, initialize, loss, sigmoid, train\nfrom report_tools import score, write_losses\n\nSTEPS = 350\nRATE = .18\nSEED = 130\n\n\ndef linear_fit(x, y):\n    \"\"\"The single-layer comparison from the preceding NumPy chapter.\"\"\"\n    w, b = np.zeros(x.shape[1]), 0.\n    for _ in range(STEPS):\n        residual = sigmoid(x @ w + b) - y\n        w -= RATE * (x.T @ residual / len(x))\n        b -= RATE * residual.mean()\n    return w, b\n\n\ndef metrics(logits, y):\n    predicted = logits >= 0\n    return {\"accuracy\": float(np.mean(predicted == y)), \"log_loss\": loss(logits, y),\n            **score(y, predicted)}\n\n\ndef compare(data):\n    x_train, y_train = data[\"train\"]\n    w, b = linear_fit(x_train, y_train)\n    parameters, trajectory = train(x_train, y_train, steps=STEPS, rate=RATE, seed=SEED)\n    # Pick a fixed early probe and verify its pre-activations are away from the ReLU kink.\n    probe_x, probe_y = x_train[:4], y_train[:4]\n    probe_parameters = initialize(x_train.shape[1], 6, SEED)\n    check = gradient_error(probe_x, probe_y, probe_parameters)\n    report = {\n        \"rows\": {name: len(rows) for name, (rows, _) in data.items()},\n        \"shape\": {name: list(value.shape) for name, value in parameters.items()},\n        \"gradient_max_error\": check,\n        \"training\": {\"steps\": STEPS, \"rate\": RATE, \"seed\": SEED},\n    }\n    for name in (\"validation\", \"test\"):\n        x, y = data[name]\n        report[name] = {\"linear\": metrics(x @ w + b, y), \"network\": metrics(forward(x, parameters)[0], y)}\n    return report, parameters, trajectory\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Train and compare small synthetic sensor models.\")\n    parser.add_argument(\"--out\", required=True, type=Path)\n    args = parser.parse_args()\n    try:\n        report, parameters, trajectory = compare(datasets())\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"run\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n            (staged / \"parameters.json\").write_text(json.dumps(\n                {name: value.tolist() for name, value in parameters.items()}, indent=2\n            ) + \"\\n\", encoding=\"utf-8\")\n            write_losses(staged, trajectory)\n            staged.rename(args.out)\n    except (OSError, ValueError) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote the network, gradient check, loss curve, and held-out comparison.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "numpy"
+      ],
+      "objective": "Fit a two-layer model, verify both layers’ gradients, and explain the held-out comparison.",
+      "rules": [
+        "Keep the provided fixture and comparison CLI. Use the six-unit model, fixed seed 130, 350 full-batch updates, and step size .18 for the report.",
+        "Implement forward to return (logits, preactivation, hidden). X @ w1 + b1 produces preactivation; hidden @ w2 + b2 produces logits. Use the identity hidden activation Z1 and send hidden gradients through with derivative 1.",
+        "Implement backward with mean binary log-loss derivatives. Divide sigmoid(logits) − labels by the batch size once. Return w1, b1, w2, and b2 gradients in their parameter shapes.",
+        "Check every weight and bias with centered gradient differences. Use nearby parameter copies and preserve the originals. Return the maximum absolute error.",
+        "Use the supplied seeded initialization. Train only on training data. Reject empty or malformed shapes, nonfinite inputs and rates, nonbinary labels, nonpositive widths or rates, and negative step counts. Record loss before the first update and after each step.",
+        "Keep the existing report, parameter export and loss curve. Compare both models on identical validation and test rows with the same zero-logit threshold.",
+        "Write a regression test comparing a nonzero first-layer gradient with a centered difference on a point away from zero. Include the test and run commands in README.md."
+      ],
+      "project": {
+        "archive": "relay-fault-network-affine",
+        "argv": [
+          "--out",
+          "comparison"
+        ],
+        "assets": {
+          "fault_data.py": "\"\"\"Generate independent, balanced synthetic sensor sets.\"\"\"\nimport numpy as np\n\nQUADRANTS = ((-1, -1), (-1, 1), (1, -1), (1, 1))\n\n\ndef sample(seed, per_quadrant):\n    rng = np.random.default_rng(seed)\n    x = np.concatenate([rng.uniform(.35, 1.5, (per_quadrant, 2)) * signs for signs in QUADRANTS])\n    labels = np.repeat([0., 1., 1., 0.], per_quadrant)\n    order = rng.permutation(len(x))\n    return x[order], labels[order]\n\n\ndef datasets():\n    return {\"train\": sample(1301, 40), \"validation\": sample(1302, 20), \"test\": sample(1303, 20)}\n",
+          "report_tools.py": "\"\"\"Formatting and metrics carried into the risk project.\"\"\"\nimport csv\nfrom itertools import zip_longest\nfrom pathlib import Path\n\n\ndef score(actual, predicted):\n    counts = {\"tp\": 0, \"fp\": 0, \"tn\": 0, \"fn\": 0}\n    for label, alert in zip_longest(actual, predicted):\n        if label is None or alert is None:\n            raise ValueError(\"label and prediction counts differ\")\n        if label:\n            counts[\"tp\" if alert else \"fn\"] += 1\n        else:\n            counts[\"fp\" if alert else \"tn\"] += 1\n    tp, fp, fn = counts[\"tp\"], counts[\"fp\"], counts[\"fn\"]\n    return {\n        **counts,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n    }\n\n\ndef write_losses(output: Path, losses):\n    with (output / \"loss.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n        writer = csv.writer(file, lineterminator=\"\\n\")\n        writer.writerow([\"step\", \"training_log_loss\"])\n        writer.writerows(enumerate(losses))\n\n    left, right, top, bottom = 68, 575, 44, 212\n    low, high = min(losses), max(losses)\n    if low == high:\n        low -= 0.01\n        high += 0.01\n    steps = max(1, len(losses) - 1)\n\n    def y(value):\n        return bottom - (value - low) / (high - low) * (bottom - top)\n\n    points = \" \".join(f\"{left + (right - left) * step / steps:.2f},{y(value):.2f}\"\n                      for step, value in enumerate(losses))\n    labels = \"\".join(\n        f'<line x1=\"{left}\" x2=\"{right}\" y1=\"{y(value):.2f}\" y2=\"{y(value):.2f}\" stroke=\"#dae0e4\"/>'\n        f'<text x=\"58\" y=\"{y(value) + 4:.2f}\" text-anchor=\"end\">{value:.3f}</text>'\n        for value in (low, (low + high) / 2, high)\n    )\n    svg = f'''<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 265\" role=\"img\" aria-labelledby=\"title desc\">\n<title id=\"title\">Training log loss</title>\n<desc id=\"desc\">Log loss over gradient updates, starting at {losses[0]:.4f} and ending at {losses[-1]:.4f}.</desc>\n<rect width=\"600\" height=\"265\" fill=\"#fff\"/>\n<g font-family=\"system-ui, sans-serif\" font-size=\"12\" fill=\"#253345\">\n<text x=\"68\" y=\"28\" font-size=\"16\" font-weight=\"bold\">Training log loss</text>\n{labels}\n<line x1=\"{left}\" x2=\"{left}\" y1=\"{top}\" y2=\"{bottom}\" stroke=\"#678\"/>\n<text x=\"{left}\" y=\"231\">0</text><text x=\"{right}\" y=\"231\" text-anchor=\"end\">{len(losses) - 1}</text>\n<text x=\"321\" y=\"251\" text-anchor=\"middle\">Gradient updates</text>\n</g>\n<polyline points=\"{points}\" fill=\"none\" stroke=\"#175aa8\" stroke-width=\"2.5\"/>\n</svg>'''\n    (output / \"loss.svg\").write_text(svg + \"\\n\", encoding=\"utf-8\")\n",
+          "network_contract.py": "from contextlib import redirect_stdout\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\nfrom xml.etree import ElementTree\n\nimport numpy as np\n\nfrom compare_faults import compare, main\nfrom fault_data import datasets\nfrom network import backward, forward, gradient_error, initialize, loss, train\n\nACTIVATED = False\n\n\nclass NetworkContract(unittest.TestCase):\n    def setUp(self):\n        self.x = np.array([[1., 2.], [-1., 2.]])\n        self.y = np.array([1., 0.])\n        self.parameters = {\"w1\": np.array([[1., -1.], [.5, -.5]]), \"b1\": np.array([.5, .5]),\n                           \"w2\": np.array([2., 1.]), \"b2\": np.array(.25)}\n\n    def test_forward_values_and_shapes(self):\n        scores, preactivation, hidden = forward(self.x, self.parameters)\n        expected = np.array([[2.5, -1.5], [.5, .5]])\n        np.testing.assert_allclose(preactivation, expected)\n        np.testing.assert_allclose(hidden, np.maximum(0, expected) if ACTIVATED else expected)\n        np.testing.assert_allclose(scores, [5.25, 1.75] if ACTIVATED else [3.75, 1.75])\n        self.assertEqual(scores.shape, (2,))\n\n    def test_backward_matches_the_centered_difference_for_all_parameters(self):\n        cache = forward(self.x, self.parameters)\n        analytical = backward(self.x, self.y, self.parameters, cache)\n        for name, gradients in analytical.items():\n            self.assertEqual(gradients.shape, self.parameters[name].shape)\n            for index in np.ndindex(gradients.shape):\n                plus, minus = self.parameters[name].copy(), self.parameters[name].copy()\n                plus[index] += 1e-5\n                minus[index] -= 1e-5\n                left = loss(forward(self.x, {**self.parameters, name: plus})[0], self.y)\n                right = loss(forward(self.x, {**self.parameters, name: minus})[0], self.y)\n                self.assertAlmostEqual(gradients[index], (left - right) / 2e-5, places=7)\n        self.assertLess(gradient_error(self.x, self.y, self.parameters), 1e-7)\n\n    def test_usable_training_steps_and_reproducibility(self):\n        x, y = datasets()[\"train\"]\n        initial, same = initialize(2, 6, 130), initialize(2, 6, 130)\n        self.assertFalse(np.array_equal(initial[\"w1\"][:, 0], initial[\"w1\"][:, 1]))\n        p, curve = train(x, y, steps=2)\n        repeat, curve_repeat = train(x, y, steps=2)\n        for name in initial:\n            np.testing.assert_array_equal(initial[name], same[name])\n            np.testing.assert_array_equal(p[name], repeat[name])\n        self.assertEqual(curve_repeat, curve)\n        self.assertEqual(len(curve), 3)\n        self.assertLess(curve[-1], curve[0])\n        self.assertLess(gradient_error(self.x, self.y, p), 1e-7)\n        self.assertEqual(len(train(x, y, steps=0)[1]), 1)\n        with self.assertRaises(ValueError):\n            train(x[:0], y[:0])\n        with self.assertRaises(ValueError):\n            train(x, y, rate=0)\n\n    def test_holdout_behavior_and_fixed_training(self):\n        data = datasets()\n        report, p, curve = compare(data)\n        self.assertEqual(report[\"rows\"], {\"train\": 160, \"validation\": 80, \"test\": 80})\n        self.assertEqual(report[\"shape\"], {\"w1\": [2, 6], \"b1\": [6], \"w2\": [6], \"b2\": []})\n        self.assertEqual(report[\"training\"], {\"steps\": 350, \"rate\": .18, \"seed\": 130})\n        self.assertEqual(len(curve), 351)\n        self.assertLess(report[\"gradient_max_error\"], 1e-7)\n        self.assertLess(report[\"test\"][\"linear\"][\"accuracy\"], .65)\n        if ACTIVATED:\n            self.assertGreater(report[\"test\"][\"network\"][\"accuracy\"], .95)\n        else:\n            self.assertLess(report[\"test\"][\"network\"][\"accuracy\"], .65)\n        test_x, test_y = data[\"test\"]\n        altered, other, alternate_curve = compare({**data, \"test\": (test_x, 1 - test_y)})\n        self.assertNotEqual(altered[\"test\"][\"network\"][\"log_loss\"], report[\"test\"][\"network\"][\"log_loss\"])\n        for name in p:\n            np.testing.assert_array_equal(p[name], other[name])\n        self.assertEqual(curve, alternate_curve)\n\n    def test_cli_writes_model_and_chart(self):\n        with TemporaryDirectory() as folder:\n            dest = Path(folder) / \"comparison\"\n            with patch(\"sys.argv\", [\"compare_faults.py\", \"--out\", str(dest)]), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            params = json.loads((dest / \"parameters.json\").read_text())\n            self.assertEqual(set(params), {\"w1\", \"b1\", \"w2\", \"b2\"})\n            self.assertIn(\"test\", json.loads((dest / \"report.json\").read_text()))\n            with (dest / \"loss.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                rows = list(csv.DictReader(source))\n            self.assertEqual((rows[0][\"step\"], rows[-1][\"step\"]), (\"0\", \"350\"))\n            plot = ElementTree.parse(dest / \"loss.svg\").getroot()\n            self.assertTrue(plot.find(\"{http://www.w3.org/2000/svg}polyline\").get(\"points\"))\n",
+          "requirements.txt": "numpy==2.0.2\n"
+        },
+        "files": {
+          "network.py": "import numpy as np\n\nPARAMETER_NAMES = (\"w1\", \"b1\", \"w2\", \"b2\")\n\n\ndef initialize(inputs, width, seed):\n    rng = np.random.default_rng(seed)\n    return {\n        \"w1\": rng.normal(0, np.sqrt(2 / inputs), size=(inputs, width)),\n        \"b1\": np.zeros(width),\n        \"w2\": rng.normal(0, 1 / np.sqrt(width), size=width),\n        \"b2\": np.array(0.),\n    }\n\n\ndef sigmoid(logits):\n    return np.exp(-np.logaddexp(0., -np.asarray(logits, dtype=float)))\n\n\ndef loss(logits, labels):\n    return float(np.logaddexp(0., np.where(labels == 1, -logits, logits)).mean())\n\n\ndef forward(x, parameters):\n    \"\"\"Return (logits, preactivation, hidden) using the specified hidden transform.\"\"\"\n    raise NotImplementedError\n\n\ndef backward(x, labels, parameters, cache):\n    \"\"\"Return one gradient per parameter from the same forward pass.\"\"\"\n    raise NotImplementedError\n\n\ndef gradient_error(x, labels, parameters, epsilon=1e-5):\n    \"\"\"Return maximum absolute error between numerical and analytic gradients.\"\"\"\n    raise NotImplementedError\n\n\ndef train(x, labels, width=6, steps=350, rate=.18, seed=130):\n    \"\"\"Return fitted parameters and initial-to-final training loss.\"\"\"\n    raise NotImplementedError\n",
+          "test_gradients.py": "import unittest\n\nimport numpy as np\n\nfrom network import backward, forward, loss\n\n\nclass GradientRegression(unittest.TestCase):\n    # Numerically check a nonzero input-layer weight gradient away from activation corners.\n    pass\n",
+          "README.md": "# Relay Fault Network\n\nDocument setup, the gradient check, the curve, and the held-out comparison.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Train on the fixture and produce the evaluation",
+          "project": {
+            "type": "command",
+            "argv": [
+              "--out",
+              "comparison"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote the network, gradient check, loss curve, and held-out comparison.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify forward shapes, gradients, loss curve, and held-out behavior",
+          "project": {
+            "type": "unittest",
+            "module": "network_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner gradient regression passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_gradients"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner regression catches a reversed first-layer gradient",
+          "project": {
+            "type": "unittest",
+            "module": "test_gradients",
+            "defect": {
+              "network.py": "import numpy as np\n\nPARAMETER_NAMES = (\"w1\", \"b1\", \"w2\", \"b2\")\n\n\ndef initialize(inputs, width, seed):\n    rng = np.random.default_rng(seed)\n    return {\n        \"w1\": rng.normal(0, np.sqrt(2 / inputs), size=(inputs, width)),\n        \"b1\": np.zeros(width),\n        \"w2\": rng.normal(0, 1 / np.sqrt(width), size=width),\n        \"b2\": np.array(0.),\n    }\n\n\ndef sigmoid(logits):\n    return np.exp(-np.logaddexp(0., -np.asarray(logits, dtype=float)))\n\n\ndef loss(logits, labels):\n    return float(np.logaddexp(0., np.where(labels == 1, -logits, logits)).mean())\n\n\ndef forward(x, parameters):\n    preactivation = x @ parameters[\"w1\"] + parameters[\"b1\"]\n    hidden = preactivation\n    logits = hidden @ parameters[\"w2\"] + parameters[\"b2\"]\n    return logits, preactivation, hidden\n\n\ndef backward(x, labels, parameters, cache):\n    logits, preactivation, hidden = cache\n    dlogits = (sigmoid(logits) - labels) / len(x)\n    dhidden = dlogits[:, None] * parameters[\"w2\"]\n    dpreactivation = -dhidden\n    return {\n        \"w1\": x.T @ dpreactivation,\n        \"b1\": dpreactivation.sum(axis=0),\n        \"w2\": hidden.T @ dlogits,\n        \"b2\": np.asarray(dlogits.sum()),\n    }\n\n\ndef gradient_error(x, labels, parameters, epsilon=1e-5):\n    analytic = backward(x, labels, parameters, forward(x, parameters))\n    maximum = 0.\n    for name in PARAMETER_NAMES:\n        for index in np.ndindex(parameters[name].shape):\n            upper = parameters[name].copy()\n            lower = parameters[name].copy()\n            upper[index] += epsilon\n            lower[index] -= epsilon\n            plus = loss(forward(x, {**parameters, name: upper})[0], labels)\n            minus = loss(forward(x, {**parameters, name: lower})[0], labels)\n            numeric = (plus - minus) / (2 * epsilon)\n            maximum = max(maximum, abs(float(analytic[name][index]) - numeric))\n    return maximum\n\n\ndef train(x, labels, width=6, steps=350, rate=.18, seed=130):\n    if x.ndim != 2 or x.shape[0] == 0 or x.shape[1] == 0 or labels.shape != (len(x),):\n        raise ValueError(\"expected nonempty input with one label per row\")\n    if not np.isfinite(x).all() or not np.isin(labels, [0, 1]).all():\n        raise ValueError(\"expected finite features and binary labels\")\n    if width <= 0 or steps < 0 or not np.isfinite(rate) or rate <= 0:\n        raise ValueError(\"expected positive width and rate and nonnegative steps\")\n    parameters = initialize(x.shape[1], width, seed)\n    cache = forward(x, parameters)\n    curve = [loss(cache[0], labels)]\n    for _ in range(steps):\n        gradient = backward(x, labels, parameters, cache)\n        parameters = {name: np.asarray(parameters[name] - rate * gradient[name]) for name in PARAMETER_NAMES}\n        cache = forward(x, parameters)\n        curve.append(loss(cache[0], labels))\n    return parameters, curve\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document reproducible commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_gradients network_contract",
+              "python compare_faults.py --out comparison"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "Can a training loss decrease and still leave the model unable to solve the target pattern?",
+        "choices": [
+          "Yes. The model can improve on its training objective without representing the required decision boundary.",
+          "The code always raises an error.",
+          "No. Lower training loss guarantees perfect later accuracy.",
+          "Only if the loss reads the validation labels."
+        ],
+        "answer": 0,
+        "feedback": "Inspect later results and the model class as well as the optimization curve."
+      },
+      "reflectionPrompt": "Explain how composing two affine layers cancels the representational gain. Compare the two held-out runs and describe your gradient check."
+    }
   }
 ]

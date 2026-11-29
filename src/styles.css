@@ -290,6 +290,11 @@ summary::-webkit-details-marker { display: none; }
 .dialog-heading h2 { font: 700 1.8rem/1 var(--serif); }
 .dialog-body, .settings-body { padding: 14px; color: var(--body); font-size: .86rem; line-height: 1.5; }
 .dialog-body p { margin-bottom: 12px; }
+.asset-picker { display: grid; gap: .45rem; }
+.asset-picker select { max-width: 100%; }
+.asset-preview { margin-top: .8rem; max-height: 50vh; overflow: auto; }
+.entry-guide { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: 12px; padding: .8rem 1rem; }
+.entry-guide p { margin: 0; }
 .dialog-buttons, .setting-row, .shortcut-list > div { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
 .dialog-buttons { justify-content: flex-end; }
 .setting-row { min-height: 42px; border-bottom: 1px solid var(--line); }

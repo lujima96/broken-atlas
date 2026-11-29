@@ -1,6 +1,6 @@
 # The Broken Atlas
 
-The first chapters of a desktop-first Python-to-applied-ML course begin with running a first Python script, printing output, and reading input, then build through values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
+The first chapters of a desktop-first Python-to-applied-ML course begin with running a first Python script, printing output, and reading input, then build through values, Boolean decisions, loops, validation, functions, and collections. The founder entry opens at **04.b Skyport Courier** in The Ashen Reach. Choose **Start at Python zero** from the welcome panel or campaign sidebar, or use `/?start=beginner` in a fresh browser to begin with The Ember Road. The founder checkpoint opens The Ashen Reach without awarding credit for The Ember Road.
 
 ## Run locally
 
@@ -14,6 +14,8 @@ npm run build
 ```
 
 Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime and fetches optional data and ML packages once, verifying their checksums against the Pyodide lock. Python runs in a dedicated worker. The site loads NumPy, pandas, and scikit-learn only as lessons need them. Script tasks use supplied input lines and grade exact console output. Function tasks grade returned values.
+
+**Run example** calls the current function on the first visible sample and shows both printed output and the returned value. In a multi-file mission, **View provided files** opens the read-only starter data, helpers, and configuration from the brief.
 
 ## Learning flow
 
@@ -76,6 +78,12 @@ The downloadable project includes a reproducible 120-day synthetic timeline and 
 The Trade Archive follows The Gradient Observatory. Predict subscription before outreach on the UCI Bank Marketing dataset. Compare a prior baseline, logistic regression, and a shallow decision tree with train-only scikit-learn pipelines. Choose using validation average precision and explain a fixed call policy on later source rows. The independent version adds a validation call-capacity constraint.
 
 The browser runs the models on 412 published sample rows. The exported project downloads the full source by checksum and reports on all 41,188 entries. Use its report and error slices in a walkthrough of the leakage test, fit and split choices, and limits of the evaluation. [UCI dataset and license](https://doi.org/10.24432/C5K306)
+
+## Relay Fault Network
+
+The Split Signal Lab follows The Trade Archive. Trace two affine transformations and a ReLU across a batch, derive the backward pass from cached values, compare it with numerical slopes, and repair a stale loss trace. The mission trains a seeded NumPy network on a synthetic signal-disagreement problem, checks every parameter gradient, and compares the network and a linear baseline on the same held-out rows.
+
+The ZIP contains the fixture, tests, report helpers, and setup directions for Python 3.12. It exports the fitted parameters, a loss chart and its underlying values, and a comparison report. The optional independent version changes ReLU to identity so you can demonstrate what the activation contributed while holding the rest of the experiment fixed.
 
 ## Author a chapter
 

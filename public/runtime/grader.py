@@ -272,8 +272,20 @@ def grade(payload):
     try:
         compiled = compile(submitted["code"], filename, "exec")
         if submitted["mode"] == "run":
+            sample = submitted.get("sample") and submitted.get("entry")
+            namespace = {"__name__": "__atlas_submission__" if sample else "__main__"}
             with _input_lines(submitted.get("input", [])):
-                exec(compiled, {"__name__": "__main__"})
+                exec(compiled, namespace)
+                if sample:
+                    case = submitted["cases"][0]
+                    entry_name = case.get("invoke", submitted["entry"])
+                    entry = namespace.get(entry_name)
+                    if not callable(entry):
+                        raise NameError(f"Define the function {entry_name} to run the example.")
+                    arguments = ", ".join(_display(value) for value in case["args"])
+                    print(f"Example: {entry_name}({arguments})")
+                    actual = entry(*case["args"])
+                    print(f"Returned: {_display(actual)}")
             return json.dumps({"cases": []})
     except (Exception, SystemExit) as error:
         return json.dumps({"cases": [], "diagnostic": _diagnostic(error, filename)})

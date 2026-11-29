@@ -90,6 +90,22 @@ test('Run captures Python stdout', () => {
   assert.deepEqual(lines, ['5'])
 })
 
+test('Run example shows both printed output and the first function case’s return value', () => {
+  const task = curriculum.find(quest => quest.id === 'ember-ledger').task
+  const code = 'def count_fuel(stored_text, delivered):\n    print(int(stored_text) + delivered)'
+  const lines = []
+  pyodide.setStdout({ batched: line => lines.push(line) })
+  assert.deepEqual(submit({ ...task, sample: true }, code, 'run'), { cases: [] })
+  assert.deepEqual(lines, ["Example: count_fuel('7', 3)", '10', 'Returned: None'])
+  lines.length = 0
+  assert.deepEqual(submit({ ...task, sample: true }, code.replace('print(int(stored_text) + delivered)', 'return int(stored_text) + delivered'), 'run'), { cases: [] })
+  assert.deepEqual(lines, ["Example: count_fuel('7', 3)", 'Returned: 10'])
+  assert.equal(submit({ ...task, sample: true }, code.replace('print(int(stored_text) + delivered)', 'return missing'), 'run').diagnostic.line, 2)
+  lines.length = 0
+  assert.deepEqual(submit(task, code, 'run'), { cases: [] })
+  assert.deepEqual(lines, [])
+})
+
 test('script tests provide fresh input and grade exact console output', async () => {
   const register = curriculum.find(quest => quest.id === 'read-the-register').task
   const solution = await file('../authoring/solutions/read-the-register-practice.py')
