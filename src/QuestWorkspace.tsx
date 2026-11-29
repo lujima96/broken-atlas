@@ -301,7 +301,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
           {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
         </div>
         {report && <div className="local-project">
-          <p>Download the ZIP and follow its README to train with Python on your computer. When <code>{report.command}</code> finishes, import <code>{report.filename}</code> and run the browser checks.</p>
+          <p>Download the ZIP and follow its README to run the project on your computer. When <code>{report.command}</code> finishes, import <code>{report.filename}</code> and run the browser checks.</p>
           <label htmlFor="project-run-report">Import local run report</label>
           <input id="project-run-report" type="file" accept=".json,application/json" disabled={Boolean(busy)}
             onChange={event => {

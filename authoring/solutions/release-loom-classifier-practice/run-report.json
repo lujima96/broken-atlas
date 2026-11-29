@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "scenario": "brightness-jump",
+  "checkpoint_sha256": "656d481f73847dc214188b9b3c54d0b079663027e6509f38e1b2d5261f826d1a",
+  "configuration": {
+    "window": 32,
+    "min_samples": 12,
+    "threshold": 0.2,
+    "normalizer": "invert"
+  },
+  "reference": 0.24514962234893958,
+  "empty": {
+    "live": 200,
+    "ready": 503
+  },
+  "failed_artifact_preserved_pointer": true,
+  "starter_canary_max_delta": 0.0,
+  "collecting": "collecting",
+  "bad_requests": [
+    400,
+    415
+  ],
+  "ordinary": {
+    "version": "stable",
+    "requests": 16,
+    "status_counts": {
+      "200": 14,
+      "400": 1,
+      "415": 1
+    },
+    "p95_ms": 0.8656100035295822,
+    "client_error_rate": 0.125,
+    "server_error_rate": 0.0,
+    "drift": {
+      "status": "steady",
+      "observations": 14,
+      "mean": 0.24488866975361573,
+      "change": 0.0002609525953238545
+    }
+  },
+  "shifted": {
+    "version": "stable",
+    "requests": 32,
+    "status_counts": {
+      "200": 32
+    },
+    "p95_ms": 0.7218539976747707,
+    "client_error_rate": 0.0,
+    "server_error_rate": 0.0,
+    "drift": {
+      "status": "shifted",
+      "observations": 32,
+      "mean": 0.7157794367747099,
+      "change": 0.47062981442577034
+    }
+  },
+  "candidate": {
+    "pointer": {
+      "current": "candidate",
+      "previous": "stable"
+    },
+    "ready": 200,
+    "version": "candidate",
+    "canary_delta": 10.285921573638916
+  },
+  "rollback": {
+    "pointer": {
+      "current": "stable",
+      "previous": null
+    },
+    "ready": 200,
+    "version": "stable",
+    "canary_delta": 0.0
+  },
+  "local_checks": 7
+}

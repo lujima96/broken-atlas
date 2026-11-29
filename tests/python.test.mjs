@@ -62,6 +62,20 @@ test('the CPU mission needs the right local report with internally consistent he
   assert.match(check(JSON.stringify(inconsistent)).detail, /accuracy must match the confusion matrix/)
 })
 
+test('the release report needs an observed input shift and verified rollback scores', async () => {
+  const quest = curriculum.find(quest => quest.id === 'release-loom-classifier')
+  const task = quest.task
+  const files = await projectSolution(quest, 'practice', task)
+  const filename = task.project.runReport.filename
+  const check = report => submit(task, task.starter, 'test', { ...files, [filename]: JSON.stringify(report) }).cases[0]
+
+  const report = JSON.parse(files[filename])
+  const missingShift = { ...report, shifted: { ...report.shifted, drift: { ...report.shifted.drift, status: 'steady' } } }
+  assert.match(check(missingShift).detail, /shifted alert must agree/)
+  const falseRecovery = { ...report, rollback: { ...report.rollback, canary_delta: 0.01 } }
+  assert.match(check(falseRecovery).detail, /prove its original scores returned/)
+})
+
 test('chapter reading examples run with the same Python packages and inputs as the browser', async () => {
   pyodide.setStdout({ batched() {} })
   for (const chapter of chapters) {

@@ -93,6 +93,12 @@ Download the mission ZIP and follow its README with Python 3.12 and the pinned C
 
 The optional independent variant adds dropout while keeping the split and training schedule fixed. Use the provided image-inspection command to trace a specific mistake back to its original test row. [Fashion-MNIST source and license](https://github.com/zalandoresearch/fashion-mnist)
 
+## Release the Loom Classifier
+
+The Signal Exchange follows The Loom Foundry. Reuse the selected `mlp.pt` in a native Python service. Verify training-to-serving parity, validate JSON, and report liveness separately from model readiness. Track recent p95 handler latency, client and server failures, and raw input brightness.
+
+The exported project includes a Dockerfile and an operator CLI. The local incident drill measures real loopback HTTP requests, triggers synthetic brightness drift, and rolls back a release that changes scores on a fixed probe. It restarts on the known-good model and confirms those scores return. The browser reviews the generated incident report. The optional variant changes the measurement window, alert threshold, and preprocessing regression.
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.

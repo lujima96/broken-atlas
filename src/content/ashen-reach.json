@@ -15092,5 +15092,921 @@
       },
       "reflectionPrompt": "Explain how you verified dropout was active only in training, and compare the validation curves and one held-out class result with your plain run."
     }
+  },
+  {
+    "id": "check-prediction-envelope",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Check the prediction envelope",
+    "competency": "Reject the wrong media type and limit bytes before decoding.",
+    "story": "A busy exchange checks the parcel label and size before opening it.",
+    "effect": "The service can reject an unsupported or oversized envelope.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "envelope_status",
+      "starter": "def envelope_status(media, length):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the status of the request envelope before JSON decoding.",
+      "rules": [
+        "Take the part of media before the first semicolon, strip spaces, and convert it to lowercase. Return 415 unless it is application/json.",
+        "Next return 413 if the length is over 8192, or 400 if it is zero or negative. Return 200 for any other length.",
+        "A 200 here means the envelope can be decoded. The body still needs its own validation."
+      ],
+      "cases": [
+        {
+          "name": "At the cap",
+          "args": [
+            " application/JSON; charset=utf-8",
+            8192
+          ],
+          "expected": 200
+        },
+        {
+          "name": "One byte too many",
+          "args": [
+            "application/json",
+            8193
+          ],
+          "expected": 413
+        },
+        {
+          "name": "Wrong media first",
+          "args": [
+            "text/plain",
+            9000
+          ],
+          "expected": 415
+        },
+        {
+          "name": "Empty body",
+          "args": [
+            "application/json",
+            0
+          ],
+          "expected": 400
+        }
+      ],
+      "explanation": {
+        "prompt": "Why check the byte length before parsing JSON?",
+        "choices": [
+          "The service can avoid decoding oversized input.",
+          "The code always raises an error.",
+          "This decides which model version to load.",
+          "The client automatically receives predictions."
+        ],
+        "answer": 0,
+        "feedback": "Reject excessive work before doing it."
+      }
+    },
+    "hints": [
+      "Process the media type before checking the length.",
+      "Split the string only at the first semicolon.",
+      "Use a strict > 8192 comparison so the exact limit remains valid."
+    ]
+  },
+  {
+    "id": "scale-inference-pixels",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Match training preprocessing",
+    "competency": "Validate image values and turn bytes into the same input scale as training.",
+    "story": "Old swatches have known index order and byte brightness.",
+    "effect": "The live service and the saved training run interpret bytes consistently.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "normalize_pixels",
+      "starter": "def normalize_pixels(pixels, count):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return normalized pixels as decimal strings, or None when input is invalid.",
+      "rules": [
+        "The input must be a list of count values. Count is positive. Each value must be an integer from 0 through 255, excluding Booleans.",
+        "Divide each valid value by 255 and format it to three decimal places. Preserve order. Return None immediately when the input is invalid."
+      ],
+      "cases": [
+        {
+          "name": "Both limits",
+          "args": [
+            [
+              0,
+              128,
+              255
+            ],
+            3
+          ],
+          "expected": [
+            "0.000",
+            "0.502",
+            "1.000"
+          ]
+        },
+        {
+          "name": "Wrong count",
+          "args": [
+            [
+              0,
+              1
+            ],
+            3
+          ],
+          "expected": null
+        },
+        {
+          "name": "Boolean pixel",
+          "args": [
+            [
+              true
+            ],
+            1
+          ],
+          "expected": null
+        },
+        {
+          "name": "Overshoot",
+          "args": [
+            [
+              256
+            ],
+            1
+          ],
+          "expected": null
+        },
+        {
+          "name": "Object",
+          "args": [
+            {
+              "1": 255
+            },
+            1
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why compare the same raw input through the service and the training loader?",
+        "choices": [
+          "The input comparison changes the saved weights.",
+          "Successful REST requests prove accuracy.",
+          "It can catch a preprocessing mismatch even when the checkpoint loads.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "The output contract can change if bytes produce different tensor values."
+      }
+    },
+    "hints": [
+      "Check the outer list and length before looping over pixels.",
+      "Python considers True an int under isinstance, so check the exact type.",
+      "Apply the scale only after validating the complete input."
+    ],
+    "concept": "A service reproduces the model’s input contract and explains which version returned the result.",
+    "example": {
+      "code": "pixels = [0, 128, 255]\nprint([f\"{value / 255:.3f}\" for value in pixels])\n",
+      "note": "Each byte is normalized by the same scale as the training project."
+    },
+    "prediction": {
+      "prompt": "How does the last byte print?",
+      "choices": [
+        "255.000",
+        "The code always raises an error.",
+        "0.255",
+        "1.000"
+      ],
+      "answer": 3,
+      "feedback": "255 divided by 255 is one."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "format_choice",
+      "starter": "def format_choice(scores, version):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the selected class and release version.",
+      "rules": [
+        "Scores are a list of finite logits in class order. Return {\"version\": version, \"class_id\": index} for the largest score.",
+        "Ties choose the smaller index. Return None if the score list is empty."
+      ],
+      "cases": [
+        {
+          "name": "Tie",
+          "args": [
+            [
+              2,
+              4,
+              4
+            ],
+            "beta"
+          ],
+          "expected": {
+            "version": "beta",
+            "class_id": 1
+          }
+        },
+        {
+          "name": "All negative",
+          "args": [
+            [
+              -7,
+              -4
+            ],
+            "stable"
+          ],
+          "expected": {
+            "version": "stable",
+            "class_id": 1
+          }
+        },
+        {
+          "name": "No outputs",
+          "args": [
+            [],
+            "stable"
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why return a served version with the predicted class?",
+        "choices": [
+          "It changes the class score order.",
+          "It connects observed behavior to the release that actually answered.",
+          "It is a replacement for model validation.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Operators need traceability when comparing traffic before and after an update."
+      }
+    }
+  },
+  {
+    "id": "rank-inference-latency",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Measure p95 latency",
+    "competency": "Calculate the nearest-rank percentile without confusing it with the mean.",
+    "story": "The exchange wants to know how slow the tail of recent predictions gets.",
+    "effect": "The service can report the tail of its timings.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "p95_latency",
+      "starter": "def p95_latency(samples):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the nearest-rank p95 of the given latency values in milliseconds.",
+      "rules": [
+        "Sort the values. Choose their 1-based rank ceil(0.95 × n). Keep the input unchanged. Return None for an empty list."
+      ],
+      "cases": [
+        {
+          "name": "Largest of three",
+          "args": [
+            [
+              3,
+              1,
+              2
+            ]
+          ],
+          "expected": 3
+        },
+        {
+          "name": "One slow outlier",
+          "args": [
+            [
+              19,
+              18,
+              17,
+              16,
+              15,
+              14,
+              13,
+              12,
+              11,
+              10,
+              9,
+              8,
+              7,
+              6,
+              5,
+              4,
+              3,
+              2,
+              1,
+              95
+            ]
+          ],
+          "expected": 19
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why use a monotonic timer for request latency?",
+        "choices": [
+          "It counts only successful requests.",
+          "It makes all model calls faster.",
+          "Elapsed time remains valid if the wall clock adjusts.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "A monotonic clock tracks durations."
+      }
+    },
+    "hints": [
+      "Sort a copy so callers keep their original sample order.",
+      "The mathematical rank starts at 1.",
+      "Use ceil before subtracting 1 for Python indexing."
+    ]
+  },
+  {
+    "id": "detect-a-brightness-shift",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Detect an input shift",
+    "competency": "Wait for enough successful observations, then compare mean brightness with a fixed baseline.",
+    "story": "The operator suspects that recent sensors are transmitting brighter images.",
+    "effect": "The monitor can distinguish a stable window from a shifted one.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "shift_state",
+      "starter": "def shift_state(values, reference, minimum, threshold):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Classify a rolling brightness window.",
+      "rules": [
+        "Values and reference express brightness in points on a 0–100 scale. Values includes only valid observations, and minimum is positive.",
+        "Return \"collecting\" when fewer than minimum values are present. Otherwise use the absolute difference between their mean and reference.",
+        "Return \"shifted\" when the difference is at least threshold, or \"steady\" if it is smaller."
+      ],
+      "cases": [
+        {
+          "name": "Exactly at threshold",
+          "args": [
+            [
+              40,
+              60
+            ],
+            30,
+            2,
+            20
+          ],
+          "expected": "shifted"
+        },
+        {
+          "name": "Lower drift",
+          "args": [
+            [
+              15,
+              25
+            ],
+            40,
+            2,
+            20
+          ],
+          "expected": "shifted"
+        },
+        {
+          "name": "Small change",
+          "args": [
+            [
+              23,
+              27
+            ],
+            30,
+            2,
+            12
+          ],
+          "expected": "steady"
+        },
+        {
+          "name": "No samples",
+          "args": [
+            [],
+            30,
+            1,
+            10
+          ],
+          "expected": "collecting"
+        },
+        {
+          "name": "Waiting for more",
+          "args": [
+            [
+              95
+            ],
+            20,
+            3,
+            10
+          ],
+          "expected": "collecting"
+        }
+      ],
+      "explanation": {
+        "prompt": "What can you conclude immediately when the brightness monitor alerts?",
+        "choices": [
+          "The model accuracy dropped by the same amount.",
+          "The newest release must be broken.",
+          "The code always raises an error.",
+          "This measured input property differs from the reference."
+        ],
+        "answer": 3,
+        "feedback": "A distribution alert is evidence to investigate. Labels or separate checks are needed to measure accuracy."
+      }
+    },
+    "hints": [
+      "Can you calculate a useful window statistic before enough samples arrive?",
+      "Compute the average successful brightness before finding the difference.",
+      "Take the absolute difference to catch shifts in either direction."
+    ],
+    "concept": "Traffic drift, request failures, and model correctness are different measurements.",
+    "example": {
+      "code": "reference = 25\nrecent = [46, 50, 54]\nchange = abs(sum(recent) / len(recent) - reference)\nprint(change >= 20)\n",
+      "note": "The mean rises from 25 to 50, which crosses the threshold of 20."
+    },
+    "prediction": {
+      "prompt": "What does the monitor print?",
+      "choices": [
+        "False",
+        "25",
+        "True",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The change is 25 points and the comparison is inclusive."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "summarize_failures",
+      "starter": "def summarize_failures(statuses):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return separate percentage strings for client and server errors.",
+      "rules": [
+        "Use every request in the window as the denominator. Statuses 400–499 are client errors and 500–599 are server errors.",
+        "Return [client, server] with one decimal place and no percent signs. An empty window returns two \"0.0\" entries."
+      ],
+      "cases": [
+        {
+          "name": "Client and server failures",
+          "args": [
+            [
+              200,
+              400,
+              503,
+              503,
+              200
+            ]
+          ],
+          "expected": [
+            "20.0",
+            "40.0"
+          ]
+        },
+        {
+          "name": "Nonerror redirects",
+          "args": [
+            [
+              302,
+              200
+            ]
+          ],
+          "expected": [
+            "0.0",
+            "0.0"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": [
+            "0.0",
+            "0.0"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why keep separate series for 4xx and 5xx?",
+        "choices": [
+          "They always have the same denominator but must never be measured together.",
+          "A 4xx guarantees the model changed.",
+          "The code always raises an error.",
+          "They direct the operator to different classes of problems."
+        ],
+        "answer": 3,
+        "feedback": "A schema problem and an inference failure call for different investigations."
+      }
+    }
+  },
+  {
+    "id": "screen-a-release-artifact",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Screen a release artifact",
+    "competency": "Compare a recorded digest and require a successful model load.",
+    "story": "The exchange checks the registry before changing its active release.",
+    "effect": "A damaged checkpoint cannot advance.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "ready_candidate",
+      "starter": "def ready_candidate(expected, observed, load_ok):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Decide whether a candidate may enter a local canary.",
+      "rules": [
+        "Expected and observed are digest strings. Return True only when expected is nonempty, the strings match exactly, and load_ok is True.",
+        "This checks permission to attempt a canary. The canary itself still has to check outputs."
+      ],
+      "cases": [
+        {
+          "name": "All preconditions",
+          "args": [
+            "abc",
+            "abc",
+            true
+          ],
+          "expected": true
+        },
+        {
+          "name": "Difference",
+          "args": [
+            "abc",
+            "abd",
+            true
+          ],
+          "expected": false
+        },
+        {
+          "name": "Failed reload",
+          "args": [
+            "abc",
+            "abc",
+            false
+          ],
+          "expected": false
+        },
+        {
+          "name": "No digest",
+          "args": [
+            "",
+            "",
+            true
+          ],
+          "expected": false
+        }
+      ],
+      "explanation": {
+        "prompt": "Does a matching digest prove the release predicts correctly?",
+        "choices": [
+          "No. It verifies the observed bytes match the manifest.",
+          "Yes, if the version string is short.",
+          "The code always raises an error.",
+          "Yes, because the digest contains the labels."
+        ],
+        "answer": 0,
+        "feedback": "A correct artifact can be wired to incorrect preprocessing."
+      }
+    },
+    "hints": [
+      "Which three checks must all pass?",
+      "Two empty strings compare equal, so check the expected value separately.",
+      "Return a Boolean even if a failed operand is an empty string."
+    ]
+  },
+  {
+    "id": "write-a-version-transition",
+    "chapter_id": "signal-exchange",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Track a release transition",
+    "competency": "Update the pointer only after validation and keep the active version for rollback.",
+    "story": "A new release is ready to receive an isolated probe.",
+    "effect": "The update records where the operator can safely return.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "main.py",
+      "entry": "activate_version",
+      "starter": "def activate_version(current, previous, candidate, valid):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the pointer after a proposed activation.",
+      "rules": [
+        "Current and previous are version names or None. Candidate is a version name.",
+        "On failed validation or selection of the current version, leave both values exactly as they are.",
+        "On a valid new selection, set current to the candidate and previous to the former current. Return a dictionary."
+      ],
+      "cases": [
+        {
+          "name": "New canary",
+          "args": [
+            "stable",
+            "older",
+            "candidate",
+            true
+          ],
+          "expected": {
+            "current": "candidate",
+            "previous": "stable"
+          }
+        },
+        {
+          "name": "Validation fails",
+          "args": [
+            "stable",
+            "older",
+            "candidate",
+            false
+          ],
+          "expected": {
+            "current": "stable",
+            "previous": "older"
+          }
+        },
+        {
+          "name": "Idempotent",
+          "args": [
+            "stable",
+            "older",
+            "stable",
+            true
+          ],
+          "expected": {
+            "current": "stable",
+            "previous": "older"
+          }
+        },
+        {
+          "name": "First release",
+          "args": [
+            null,
+            null,
+            "stable",
+            true
+          ],
+          "expected": {
+            "current": "stable",
+            "previous": null
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why write the pointer in one atomic replacement?",
+        "choices": [
+          "The code always raises an error.",
+          "A reader should see one complete state before or after the change.",
+          "It calculates a new checkpoint hash.",
+          "It activates every staged version."
+        ],
+        "answer": 1,
+        "feedback": "Writing two independent values could expose an inconsistent deployment state."
+      }
+    },
+    "hints": [
+      "Handle validation failure and no-op activation before changing data.",
+      "The rollback target is the current version that is being replaced.",
+      "Return both pointer fields together."
+    ],
+    "concept": "Health, canary correctness, and rollback must each have their own proof.",
+    "example": {
+      "code": "stable = [2.0, -1.0]\ncandidate = [2.5, -.8]\nprint(max(abs(a - b) for a, b in zip(stable, candidate)) > .1)\n",
+      "note": "The same-input score vector changed enough for the canary to reject it."
+    },
+    "prediction": {
+      "prompt": "Does the score check raise an alert?",
+      "choices": [
+        "Only if the candidate is unhealthy",
+        "The code always raises an error.",
+        "False",
+        "True"
+      ],
+      "answer": 3,
+      "feedback": "The largest score difference is .5, which is above .1."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "roll_back",
+      "starter": "def roll_back(current, previous, available):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the pointer after an attempted rollback.",
+      "rules": [
+        "If previous is None or its artifact is unavailable, leave both fields unchanged.",
+        "Otherwise set current to previous and set previous to None. The failed release must not become an automatic rollback target."
+      ],
+      "cases": [
+        {
+          "name": "Restore known good",
+          "args": [
+            "candidate",
+            "stable",
+            true
+          ],
+          "expected": {
+            "current": "stable",
+            "previous": null
+          }
+        },
+        {
+          "name": "Damaged previous",
+          "args": [
+            "candidate",
+            "stable",
+            false
+          ],
+          "expected": {
+            "current": "candidate",
+            "previous": "stable"
+          }
+        },
+        {
+          "name": "No history",
+          "args": [
+            "stable",
+            null,
+            true
+          ],
+          "expected": {
+            "current": "stable",
+            "previous": null
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "What evidence should follow a rollback?",
+        "choices": [
+          "Read only the file creation time.",
+          "The code always raises an error.",
+          "Check the reported version and rerun the same inference probe.",
+          "Assume HTTP 200 means the old scores returned."
+        ],
+        "answer": 2,
+        "feedback": "The pointer is intended state. Requests confirm actually served behavior."
+      }
+    }
+  },
+  {
+    "id": "release-loom-classifier",
+    "chapter_id": "signal-exchange",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Release the Loom Classifier",
+    "competency": "Deploy a versioned classifier, measure it, and recover from a failed model release.",
+    "story": "The exchange is open. Its sensors and release pipeline can fail in different ways.",
+    "effect": "Operators can identify and recover from a bad release without losing the working checkpoint.",
+    "location": "The Signal Exchange",
+    "task": {
+      "filename": "review_run.py",
+      "starter": "\"\"\"Check the incident evidence collected over local HTTP.\"\"\"\n\nimport json\nfrom math import isclose, isfinite\nfrom pathlib import Path\nimport re\n\nimport settings\n\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef number(value, low=0., high=None):\n    return type(value) in (int, float) and isfinite(value) and value >= low and (\n        high is None or value <= high\n    )\n\n\ndef read_report():\n    path = Path(\"run-report.json\")\n    require(path.is_file(), \"Run the local incident drill, then import results/run-report.json.\")\n    try:\n        data = json.loads(path.read_text(encoding=\"utf-8\"))\n    except json.JSONDecodeError as error:\n        raise ValueError(\"Import the original JSON emitted by the drill.\") from error\n    require(isinstance(data, dict), \"Use the JSON object emitted by the drill.\")\n    return data\n\n\ndef review_inputs(report):\n    expected = {\"window\": settings.WINDOW, \"min_samples\": settings.MIN_SAMPLES,\n                \"threshold\": settings.THRESHOLD, \"normalizer\": settings.CANDIDATE_NORMALIZER}\n    require(report.get(\"format\") == 1 and report.get(\"scenario\") == settings.SCENARIO\n            and report.get(\"configuration\") == expected, \"The report is for a different incident configuration.\")\n    digest = report.get(\"checkpoint_sha256\")\n    require(isinstance(digest, str) and re.fullmatch(\"[0-9a-f]{64}\", digest)\n            and report.get(\"local_checks\") == 7, \"Run all seven local checks with the Loom checkpoint.\")\n    require(report.get(\"empty\") == {\"live\": 200, \"ready\": 503},\n            \"Show that the service is live but unavailable for predictions before loading a release.\")\n    require(report.get(\"bad_requests\") == [400, 415],\n            \"Record both malformed JSON-field and incorrect content-type responses.\")\n    require(report.get(\"failed_artifact_preserved_pointer\") is True,\n            \"Reject the damaged artifact without changing the active pointer.\")\n    require(number(report.get(\"starter_canary_max_delta\"), high=1e-6),\n            \"Stable predictions must reproduce the original checkpoint scores on the same probe.\")\n\n\ndef review_traffic(report):\n    reference = report.get(\"reference\")\n    require(number(reference, high=1.) and report.get(\"collecting\") == \"collecting\",\n            \"Record a bounded baseline and wait for enough valid observations before classifying a window.\")\n    ordinary = settings.MIN_SAMPLES + 2\n    for key, count, failures, status in [\n        (\"ordinary\", ordinary, {\"400\": 1, \"415\": 1}, \"steady\"),\n        (\"shifted\", settings.WINDOW, {}, \"shifted\"),\n    ]:\n        row = report.get(key)\n        total = count + sum(failures.values())\n        require(isinstance(row, dict) and row.get(\"version\") == \"stable\"\n                and row.get(\"requests\") == total and row.get(\"status_counts\") == {\"200\": count, **failures}\n                and number(row.get(\"p95_ms\")), f\"Record version, status counts, and finite p95 for the {key} window.\")\n        client_rate = row.get(\"client_error_rate\")\n        require(number(client_rate, high=1.) and isclose(client_rate, sum(failures.values()) / total)\n                and row.get(\"server_error_rate\") == 0., f\"Calculate separate client and server error rates for {key}.\")\n        drift = row.get(\"drift\")\n        require(isinstance(drift, dict) and drift.get(\"observations\") == count\n                and number(drift.get(\"mean\"), high=1.) and number(drift.get(\"change\"), high=1.),\n                f\"Use only successful raw inputs in the {key} brightness window.\")\n        delta = abs(drift[\"mean\"] - reference)\n        require(drift.get(\"status\") == status and isclose(drift[\"change\"], delta)\n                and (delta >= settings.THRESHOLD) == (status == \"shifted\"),\n                f\"The {key} alert must agree with the recorded baseline and threshold.\")\n\n\ndef review_release(report):\n    trial = report.get(\"candidate\")\n    require(isinstance(trial, dict) and trial.get(\"ready\") == 200 and trial.get(\"version\") == \"candidate\"\n            and trial.get(\"pointer\") == {\"current\": \"candidate\", \"previous\": \"stable\"}\n            and number(trial.get(\"canary_delta\"), 0.) and trial[\"canary_delta\"] > 1e-5,\n            \"Show that a ready candidate can still fail the same-input canary.\")\n    recovered = report.get(\"rollback\")\n    require(isinstance(recovered, dict) and recovered.get(\"ready\") == 200 and recovered.get(\"version\") == \"stable\"\n            and recovered.get(\"pointer\") == {\"current\": \"stable\", \"previous\": None}\n            and number(recovered.get(\"canary_delta\"), high=1e-6),\n            \"Restart on the saved stable release and prove its original scores returned.\")\n\n\nif __name__ == \"__main__\":\n    report = read_report()\n    review_inputs(report)\n    review_traffic(report)\n    review_release(report)\n    for name in (\"ordinary\", \"shifted\"):\n        row = report[name]\n        print(f\"{name}: {row['drift']['status']}, p95 {row['p95_ms']:.3f} ms, client errors {row['client_error_rate']:.1%}\")\n    print(f\"Canary caught candidate score drift. Restarted on {report['rollback']['version']}.\")\n",
+      "objective": "Serve your Loom checkpoint over HTTP, monitor it, and restore the previous working release.",
+      "rules": [
+        "Download the local Python 3.12 project and use your selected mlp.pt from The Loom Foundry. Keep the service on loopback for the drill.",
+        "Require one JSON pixels field and exactly 784 integers from 0 through 255. Reject Booleans. Reshape a CPU float32 tensor to (1,1,28,28) and divide by 255.",
+        "Under inference mode return version, class_id, confidence, and all 10 logits. Apply the selected manifest normalizer. The intentionally faulty invert is 1 − x, and half is 0.5 × x after scaling.",
+        "Report nearest-rank p95 over recent prediction attempts, separate 4xx and 5xx rates, and monitor raw successful input brightness. Use the larger brightness shift, window 32, minimum 12 successes, threshold 0.20, and inverted-input candidate.",
+        "Validate and load a candidate before updating current and previous together. Re-activating the current version leaves history intact. Rollback validates and restores previous and clears it.",
+        "Run the supplied seven native checks and complete the loopback drill. Import run-report.json. Preserve the real measurements, and explain what changed after the restart."
+      ],
+      "project": {
+        "archive": "loom-classifier-service",
+        "files": {
+          "signal_api.py": "\"\"\"A loopback WSGI image classifier with a narrow versioned JSON contract.\"\"\"\n\nfrom http import HTTPStatus\nimport json\nimport logging\nimport pickle\nfrom time import perf_counter\n\nimport torch\n\nfrom releases import load_release, read_pointer\nimport settings\nfrom telemetry import Telemetry\n\n\nMAX_BYTES = 8192\nLOGGER = logging.getLogger(\"loom.inference\")\n\n\nclass InvalidRequest(ValueError):\n    def __init__(self, status, message):\n        self.status = status\n        super().__init__(message)\n\n\ndef validate_pixels(body):\n    # A JSON bool must fail this check even though Python has bool as an int subclass.\n    raise NotImplementedError(\"Validate the single pixels field, exact count, type, and limits.\")\n\n\ndef parse_request(environ):\n    media_type = environ.get(\"CONTENT_TYPE\", \"\").split(\";\", 1)[0].strip().lower()\n    if media_type != \"application/json\":\n        raise InvalidRequest(415, \"Send Content-Type application/json.\")\n    try:\n        length = int(environ.get(\"CONTENT_LENGTH\", \"\"))\n    except ValueError as error:\n        raise InvalidRequest(400, \"Send a valid JSON body length.\") from error\n    if length > MAX_BYTES:\n        raise InvalidRequest(413, \"Prediction body exceeds 8192 bytes.\")\n    if length <= 0:\n        raise InvalidRequest(400, \"Send a JSON body.\")\n    try:\n        body = json.loads(environ[\"wsgi.input\"].read(length))\n    except (UnicodeError, ValueError, RecursionError) as error:\n        raise InvalidRequest(400, \"The body is not valid JSON.\") from error\n    return validate_pixels(body)\n\n\ndef predict(release, pixels):\n    # Match the trained input dtype, shape, row-major order, and scale.\n    raise NotImplementedError(\"Return version, class ID, confidence, and the ten scores.\")\n\n\ndef create_app(registry, baseline):\n    telemetry = Telemetry(settings.WINDOW, settings.MIN_SAMPLES, settings.THRESHOLD, baseline)\n    release = None\n    try:\n        release = load_release(registry, read_pointer(registry)[\"current\"])\n    except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError,\n            pickle.UnpicklingError, EOFError) as error:\n        LOGGER.warning(\"Release load failed: %s\", type(error).__name__)\n    version = release.name if release else None\n\n    def app(environ, start_response):\n        def reply(status, payload, allow=None):\n            data = json.dumps(payload, allow_nan=False).encode(\"utf-8\")\n            headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n            if allow:\n                headers.append((\"Allow\", allow))\n            start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n            return [data]\n\n        path = environ.get(\"PATH_INFO\")\n        methods = {\"/healthz\": \"GET\", \"/readyz\": \"GET\", \"/metrics\": \"GET\", \"/predict\": \"POST\"}\n        if path not in methods:\n            return reply(404, {\"error\": \"Unknown endpoint.\"})\n        if environ.get(\"REQUEST_METHOD\") != methods[path]:\n            return reply(405, {\"error\": \"Method not allowed.\"}, methods[path])\n        if path == \"/healthz\":\n            return reply(200, {\"live\": True})\n        if path == \"/readyz\":\n            return reply(200 if release else 503, {\"ready\": bool(release), \"version\": version})\n        if path == \"/metrics\":\n            return reply(200, {\"version\": version, **telemetry.snapshot()})\n\n        start = perf_counter()\n        brightness = None\n        try:\n            pixels = parse_request(environ)\n            if release is None:\n                raise InvalidRequest(503, \"No model is ready.\")\n            result = predict(release, pixels)\n            status = 200\n            brightness = sum(pixels) / (255 * len(pixels))\n        except InvalidRequest as error:\n            status, result = error.status, {\"error\": str(error)}\n        except (RuntimeError, ValueError) as error:\n            status, result = 500, {\"error\": \"Prediction failed.\"}\n            LOGGER.warning(\"Prediction failed: %s\", type(error).__name__)\n        elapsed = 1000 * (perf_counter() - start)\n        telemetry.record(status, elapsed, brightness)\n        LOGGER.info(json.dumps({\"event\": \"prediction\", \"version\": version,\n                                \"status\": status, \"latency_ms\": round(elapsed, 3)}))\n        return reply(status, result)\n    return app\n",
+          "telemetry.py": "\"\"\"Bounded service measurements over recent prediction attempts.\"\"\"\n\nfrom collections import Counter, deque\nfrom math import ceil\nfrom threading import Lock\n\n\ndef nearest_rank(samples, fraction):\n    raise NotImplementedError(\"Use a nearest-rank percentile, or None for an empty sample.\")\n\n\ndef brightness_window(values, reference, min_samples, threshold):\n    raise NotImplementedError(\"Return the observation count, state, mean, and absolute change.\")\n\n\nclass Telemetry:\n    def __init__(self, window, min_samples, threshold, reference):\n        self.rows = deque(maxlen=window)\n        self.min_samples = min_samples\n        self.threshold = threshold\n        self.reference = reference\n        self.lock = Lock()\n\n    def record(self, status, elapsed_ms, brightness=None):\n        with self.lock:\n            self.rows.append((status, elapsed_ms, brightness if status == 200 else None))\n\n    def snapshot(self):\n        with self.lock:\n            rows = list(self.rows)\n        total = len(rows)\n        statuses = Counter(str(status) for status, _, _ in rows)\n        return {\n            \"requests\": total,\n            \"status_counts\": dict(statuses),\n            \"p95_ms\": nearest_rank([elapsed for _, elapsed, _ in rows], .95),\n            \"client_error_rate\": sum(count for key, count in statuses.items() if key.startswith(\"4\")) / total if total else 0.,\n            \"server_error_rate\": sum(count for key, count in statuses.items() if key.startswith(\"5\")) / total if total else 0.,\n            \"drift\": brightness_window([value for _, _, value in rows if value is not None],\n                                       self.reference, self.min_samples, self.threshold),\n        }\n",
+          "releases.py": "\"\"\"Validate immutable release manifests and select a version durably.\"\"\"\n\nfrom dataclasses import dataclass\nimport hashlib\nfrom io import BytesIO\nimport json\nimport os\nfrom pathlib import Path\nimport re\nfrom tempfile import NamedTemporaryFile\n\nimport torch\n\nfrom loom_model import build_model\n\n\n@dataclass(frozen=True)\nclass Release:\n    name: str\n    model: torch.nn.Module\n    normalizer: str\n    sha256: str\n\n\ndef valid_name(name):\n    return isinstance(name, str) and re.fullmatch(r\"[a-z][a-z0-9-]{0,31}\", name) is not None\n\n\ndef load_release(registry, name):\n    if not valid_name(name):\n        raise ValueError(\"Use a version name with letters, numbers, and hyphens.\")\n    directory = registry / name\n    manifest = json.loads((directory / \"manifest.json\").read_text(encoding=\"utf-8\"))\n    if (manifest.get(\"version\") != name or manifest.get(\"format\") != 1\n            or manifest.get(\"normalizer\") not in {\"scale\", \"invert\", \"half\"}):\n        raise ValueError(\"The release manifest is inconsistent.\")\n    weights = (directory / \"weights.pt\").read_bytes()\n    digest = hashlib.sha256(weights).hexdigest()\n    if digest != manifest.get(\"sha256\"):\n        raise ValueError(\"The stored checkpoint failed its SHA-256 check.\")\n    saved = torch.load(BytesIO(weights), weights_only=True, map_location=\"cpu\")\n    if (saved.get(\"format\") != 1 or saved.get(\"kind\") != \"mlp\" or saved.get(\"width\") != 64\n            or saved.get(\"dropout\") not in {0, .25}):\n        raise ValueError(\"Use the selected MLP checkpoint from The Loom Foundry.\")\n    model = build_model(saved[\"kind\"], saved[\"width\"], saved[\"dropout\"])\n    model.load_state_dict(saved[\"state_dict\"])\n    model.eval()\n    return Release(name, model, manifest[\"normalizer\"], digest)\n\n\ndef read_pointer(registry):\n    status = json.loads((registry / \"active.json\").read_text(encoding=\"utf-8\"))\n    current, previous = status.get(\"current\"), status.get(\"previous\")\n    if not valid_name(current) or (previous is not None and (not valid_name(previous) or previous == current)):\n        raise ValueError(\"The active release pointer is invalid.\")\n    return {\"current\": current, \"previous\": previous}\n\n\ndef write_pointer(registry, current, previous):\n    root = Path(registry)\n    temp = None\n    try:\n        with NamedTemporaryFile(mode=\"w\", dir=root, prefix=\"pointer-\", encoding=\"utf-8\", delete=False) as handle:\n            temp = Path(handle.name)\n            json.dump({\"current\": current, \"previous\": previous}, handle)\n            handle.write(\"\\n\")\n            handle.flush()\n            os.fsync(handle.fileno())\n        temp.replace(root / \"active.json\")\n    finally:\n        if temp is not None:\n            temp.unlink(missing_ok=True)\n\n\ndef activate(registry, name):\n    # Verify the candidate before changing the active file.\n    raise NotImplementedError(\"Validate and write the active pointer.\")\n\n\ndef rollback(registry):\n    raise NotImplementedError(\"Restore the recorded release and clear its rollback pointer.\")\n",
+          "README.md": "# Release the Loom Classifier\n\nServe your selected Loom Foundry model with a versioned local HTTP contract.\nMeasure a real loopback service, detect a synthetic change in incoming pixel\nbrightness, and recover when a release changes the model's scores.\nThe synthetic traffic is an incident fixture with no accuracy labels.\n\n## Setup and implement\n\nUse Python 3.12. Extract this ZIP and open a terminal in the project folder.\nCreate an environment with `python -m venv .venv`, then activate it with\n`source .venv/bin/activate` or `.venv\\Scripts\\Activate.ps1` on Windows.\n\n```sh\npython -m pip install -r requirements.txt\n```\n\nThe Linux and Windows x86-64 pins use CPU PyTorch. On Apple Silicon, use\n`python -m pip install numpy==2.2.6 torch==2.8.0`. Copy the\n`mlp.pt` selected in your completed Loom Foundry run into this folder or\npass its existing path with `--weights`. If you changed how your previous\n`build_model` names its layers, copy its implementation from your Loom\nFoundry `model.py` into `loom_model.py`. The saved state and the builder\nmust agree. The drill needs no additional image download.\n\nImplement request validation and prediction in `signal_api.py`,\nmeasurement in `telemetry.py`, and activation and rollback in\n`releases.py`. The provided tests exercise a fresh service, the serialized\ncheckpoint, malformed bodies, metrics, and an invalid release. Set the\nterminal's working directory to this project. Run these after editing:\n\n```sh\npython -m unittest -v test_service\npython run_incident.py --weights mlp.pt --out results\n```\n\nUse a new output directory for each drill. Inspect\n`results/run-report.json` for the stable prediction probe, actual p95\nin milliseconds, client error rates, alert state, candidate score delta,\nand the rollback result. Import that JSON file in the course.\nThe measured times depend on your machine and are scoped to this local drill.\n\n## Inspect and operate the service\n\nThe drill leaves `results/releases/active.json` pointing to `stable`.\nRead the `reference` field in the report. For manual exercises, substitute\nthe reported value for the baseline in the example below.\n\n```sh\npython server.py --registry results/releases --baseline 0.245\ncurl http://127.0.0.1:8000/healthz\ncurl http://127.0.0.1:8000/readyz\ncurl http://127.0.0.1:8000/metrics\npython probe_service.py\n```\n\nUse a second terminal for the curl commands. Alternatively serve the same\nregistry through the supplied Docker build on Linux x86-64:\n\n```sh\ndocker build -t loom-classifier .\ndocker run --rm --user \"$(id -u):$(id -g)\" -p 127.0.0.1:8000:8000 \\\n  -v \"$(pwd)/results/releases:/releases:ro\" loom-classifier --registry /releases --baseline 0.245\n```\n\nOn a stopped service, use the below operator commands one at a time.\nRestart after changing the pointer. Check readiness and repeat the same\nprediction probe after each restart. The report script performs these\nchecks over HTTP. Inspect the pointer to see the rollback clear the failed\ncandidate from the available rollback history.\n\n```sh\npython manage_release.py --registry results/releases show\npython manage_release.py --registry results/releases activate candidate\npython manage_release.py --registry results/releases rollback\n```\n\nThis project binds to loopback by default and keeps release changes in the\noperator CLI. Use only the previous project’s trusted checkpoint. Its digest\nchecks that loaded bytes match the manifest. For a public service, discuss\nwhat you would add for authenticated access, secrets and environment\nconfiguration, request deadlines, and centralized monitoring.\n"
+        },
+        "assets": {
+          "Dockerfile": "FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nCOPY --chmod=0444 server.py signal_api.py telemetry.py releases.py loom_model.py settings.py ./\nRUN --mount=type=secret,id=pip_ca \\\n    if [ -r /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \\\n    && python -m pip install --no-cache-dir -r requirements.txt\nUSER 10001:10001\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \\\n    CMD python -c \"from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()\"\nENTRYPOINT [\"python\", \"server.py\", \"--host\", \"0.0.0.0\"]\n",
+          ".dockerignore": ".venv/\n__pycache__/\nresults*/\n*.pt\n",
+          "loom_model.py": "\"\"\"The inference architecture from the Loom Foundry reference project.\"\"\"\n\nfrom torch import nn\n\n\ndef build_model(kind, width, dropout):\n    if kind != \"mlp\":\n        raise ValueError(\"The service requires the two-layer Loom classifier.\")\n    layers = [nn.Flatten(), nn.Linear(784, width), nn.ReLU()]\n    if dropout:\n        layers.append(nn.Dropout(dropout))\n    layers.append(nn.Linear(width, 10))\n    return nn.Sequential(*layers)\n",
+          "requirements.txt": "--extra-index-url https://download.pytorch.org/whl/cpu\ntorch==2.8.0+cpu\nnumpy==2.2.6\n",
+          "settings.py": "\"\"\"The fixed measurement settings for the incident drill.\"\"\"\n\nSCENARIO = \"brightness-jump\"\nWINDOW = 32\nMIN_SAMPLES = 12\nTHRESHOLD = 0.20\nSHIFT = 120\nCANDIDATE_NORMALIZER = \"invert\"\n",
+          "server.py": "\"\"\"Run the local inference service with an explicit registry and baseline.\"\"\"\n\nimport argparse\nimport logging\nfrom pathlib import Path\nfrom wsgiref.simple_server import WSGIRequestHandler, make_server\n\nimport torch\n\nfrom signal_api import create_app\n\n\nclass RequestHandler(WSGIRequestHandler):\n    def log_message(self, format, *args):\n        pass  # The application writes structured prediction logs.\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--registry\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=float, required=True)\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n    if not 0 <= args.baseline <= 1:\n        parser.error(\"Baseline must be within [0, 1].\")\n    torch.set_num_threads(1)\n    logging.basicConfig(level=logging.INFO, format=\"%(message)s\")\n    with make_server(args.host, args.port, create_app(args.registry, args.baseline),\n                     handler_class=RequestHandler) as httpd:\n        print(f\"Serving on {args.host}:{httpd.server_port}\", flush=True)\n        httpd.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "test_service.py": "\"\"\"Small native tests for request contracts, monitoring, and release safety.\"\"\"\n\nfrom io import BytesIO\nimport hashlib\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nfrom unittest import TestCase\nfrom unittest.mock import patch\nfrom wsgiref.util import setup_testing_defaults\n\nimport torch\n\nfrom fixture_traffic import image, reference_mean\nfrom loom_model import build_model\nfrom releases import activate, read_pointer, rollback\nfrom run_incident import known_logits, stage\nfrom signal_api import create_app\nfrom telemetry import Telemetry, brightness_window, nearest_rank\n\n\ndef request(app, path, data=None, media=\"application/json\", method=None):\n    body = b\"\" if data is None else data\n    environ = {\n        \"PATH_INFO\": path, \"REQUEST_METHOD\": method or (\"GET\" if data is None else \"POST\"),\n        \"CONTENT_TYPE\": media, \"CONTENT_LENGTH\": str(len(body)), \"wsgi.input\": BytesIO(body),\n    }\n    setup_testing_defaults(environ)\n    captured = {}\n\n    def start(status, headers):\n        captured[\"status\"] = int(status.split()[0])\n        captured[\"headers\"] = dict(headers)\n\n    payload = json.loads(b\"\".join(app(environ, start)))\n    return captured[\"status\"], payload, captured[\"headers\"]\n\n\ndef payload(pixels):\n    return json.dumps({\"pixels\": pixels}).encode()\n\n\nclass ServiceTests(TestCase):\n    def setUp(self):\n        self.registry = Path(self.enterContext(TemporaryDirectory()))\n        torch.manual_seed(7)\n        model = build_model(\"mlp\", 64, 0.)\n        self.checkpoint = self.registry / \"test.pt\"\n        torch.save({\"format\": 1, \"kind\": \"mlp\", \"width\": 64, \"dropout\": 0.,\n                    \"state_dict\": model.state_dict(), \"epoch\": 2}, self.checkpoint)\n        weights = self.checkpoint.read_bytes()\n        digest = hashlib.sha256(weights).hexdigest()\n        stage(self.registry, weights, \"stable\", \"scale\", digest)\n        stage(self.registry, weights, \"candidate\", \"invert\", digest)\n        stage(self.registry, weights, \"bad\", \"scale\", \"0\" * 64)\n\n    def open_stable(self):\n        activate(self.registry, \"stable\")\n        return create_app(self.registry, reference_mean())\n\n    def test_valid_image_preserves_logits_and_reports_the_served_version(self):\n        app = self.open_stable()\n        pixels = image(1)\n        status, data, headers = request(app, \"/predict\", payload(pixels), \"application/json; charset=utf-8\")\n        self.assertEqual((status, data[\"version\"], headers[\"Content-Type\"]), (200, \"stable\", \"application/json\"))\n        expected = known_logits(self.checkpoint, pixels)\n        self.assertEqual(len(data[\"scores\"]), 10)\n        for score, target in zip(data[\"scores\"], expected):\n            self.assertAlmostEqual(score, target, places=6)\n        self.assertEqual(data[\"class_id\"], max(range(10), key=expected.__getitem__))\n        self.assertLessEqual(data[\"confidence\"], 1.)\n\n    def test_malformed_oversize_and_wrong_media_inputs(self):\n        app = self.open_stable()\n        wrong_shape = [0] * 783\n        for pixels in (wrong_shape, [True] * 784, [2.0] * 784, [-1] + [0] * 783, [256] + [0] * 783):\n            self.assertEqual(request(app, \"/predict\", payload(pixels))[0], 400)\n        self.assertEqual(request(app, \"/predict\", b\"{\")[0], 400)\n        self.assertEqual(request(app, \"/predict\", b\"x\" * 8193)[0], 413)\n        self.assertEqual(request(app, \"/predict\", b\"{}\", \"text/plain\")[0], 415)\n        status, _, headers = request(app, \"/predict\", method=\"GET\")\n        self.assertEqual((status, headers[\"Allow\"]), (405, \"POST\"))\n        self.assertEqual(request(app, \"/metrics\")[1][\"status_counts\"], {\"400\": 6, \"413\": 1, \"415\": 1})\n\n    def test_liveness_and_readiness_have_different_conditions(self):\n        app = create_app(self.registry, reference_mean())\n        self.assertEqual(request(app, \"/healthz\")[:2], (200, {\"live\": True}))\n        self.assertEqual(request(app, \"/readyz\")[:2], (503, {\"ready\": False, \"version\": None}))\n        self.assertEqual(request(app, \"/predict\", payload(image(0)))[0], 503)\n        self.assertEqual(request(app, \"/metrics\")[1][\"server_error_rate\"], 1.)\n        ready_app = self.open_stable()\n        self.assertEqual(request(ready_app, \"/readyz\")[:2], (200, {\"ready\": True, \"version\": \"stable\"}))\n\n    def test_latency_uses_nearest_rank(self):\n        self.assertIsNone(nearest_rank([], .95))\n        self.assertEqual(nearest_rank(list(range(20, 0, -1)), .95), 19)\n\n    def test_monitored_windows_are_bounded_and_failure_rows_do_not_affect_brightness(self):\n        monitor = Telemetry(window=4, min_samples=2, threshold=.25, reference=.25)\n        self.assertEqual(monitor.snapshot()[\"drift\"][\"status\"], \"collecting\")\n        monitor.record(400, 4., 1.)\n        monitor.record(200, 1., .5)\n        self.assertEqual(monitor.snapshot()[\"drift\"][\"observations\"], 1)\n        monitor.record(200, 3., .5)\n        monitor.record(500, 2.)\n        monitor.record(200, 2., .5)\n        measured = monitor.snapshot()\n        self.assertEqual(measured[\"status_counts\"], {\"200\": 3, \"500\": 1})\n        self.assertEqual(measured[\"p95_ms\"], 3.)\n        self.assertEqual(measured[\"server_error_rate\"], .25)\n        self.assertEqual(measured[\"client_error_rate\"], 0.)\n        self.assertEqual(measured[\"drift\"][\"status\"], \"shifted\")\n        self.assertEqual(brightness_window([0., .25], .25, 2, .25)[\"status\"], \"steady\")\n\n    def test_invalid_activation_and_rollback_preserve_checkpoint_lineage(self):\n        activate(self.registry, \"stable\")\n        before = read_pointer(self.registry)\n        with self.assertRaisesRegex(ValueError, \"SHA-256\"):\n            activate(self.registry, \"bad\")\n        self.assertEqual(read_pointer(self.registry), before)\n        activate(self.registry, \"candidate\")\n        activate(self.registry, \"candidate\")\n        candidate = {\"current\": \"candidate\", \"previous\": \"stable\"}\n        self.assertEqual(read_pointer(self.registry), candidate)\n        prior_file = self.registry / \"stable\" / \"weights.pt\"\n        prior_file.write_bytes(b\"damaged\")\n        with self.assertRaisesRegex(ValueError, \"SHA-256\"):\n            rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), candidate)\n        prior_file.write_bytes(self.checkpoint.read_bytes())\n        rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), {\"current\": \"stable\", \"previous\": None})\n        with self.assertRaisesRegex(ValueError, \"No earlier release\"):\n            rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), before)\n\n    def test_inference_failure_is_counted_without_logging_pixels_or_internal_details(self):\n        app = self.open_stable()\n        with self.assertLogs(\"loom.inference\", level=\"INFO\") as logs:\n            with patch(\"signal_api.predict\", side_effect=RuntimeError(\"internal model error text\")):\n                status, body, _ = request(app, \"/predict\", payload(image(0)))\n        self.assertEqual((status, body), (500, {\"error\": \"Prediction failed.\"}))\n        self.assertNotIn(\"internal model error text\", \"\\n\".join(logs.output))\n        self.assertNotIn(\"pixels\", \"\\n\".join(logs.output))\n        self.assertEqual(request(app, \"/metrics\")[1][\"status_counts\"], {\"500\": 1})\n",
+          "manage_release.py": "\"\"\"Inspect or change the release pointer before restarting the service.\"\"\"\n\nimport argparse\nimport json\nfrom pathlib import Path\nimport pickle\n\nfrom releases import activate, read_pointer, rollback\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--registry\", type=Path, required=True)\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    activate_arg = commands.add_parser(\"activate\")\n    activate_arg.add_argument(\"version\")\n    commands.add_parser(\"rollback\")\n    commands.add_parser(\"show\")\n    args = parser.parse_args()\n    try:\n        if args.command == \"activate\":\n            activate(args.registry, args.version)\n        elif args.command == \"rollback\":\n            rollback(args.registry)\n        print(json.dumps(read_pointer(args.registry)))\n    except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError,\n            pickle.UnpicklingError, EOFError) as error:\n        parser.exit(1, f\"Release operation failed: {error}\\n\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "run_incident.py": "\"\"\"Exercise the deployed checkpoint and rollback over real loopback HTTP.\"\"\"\n\nimport argparse\nfrom contextlib import contextmanager\nimport hashlib\nimport json\nimport logging\nfrom pathlib import Path\nfrom threading import Thread\nimport unittest\nfrom urllib.error import HTTPError\nfrom urllib.request import Request, urlopen\nfrom wsgiref.simple_server import make_server\n\nimport torch\n\nfrom fixture_traffic import image, reference_mean, shifted_image\nfrom loom_model import build_model\nfrom releases import activate, read_pointer, rollback\nfrom server import RequestHandler\nimport settings\nfrom signal_api import create_app\n\n\n@contextmanager\ndef serve(registry, baseline):\n    with make_server(\"127.0.0.1\", 0, create_app(registry, baseline), handler_class=RequestHandler) as server:\n        thread = Thread(target=server.serve_forever, kwargs={\"poll_interval\": .02}, daemon=True)\n        thread.start()\n        try:\n            yield f\"http://127.0.0.1:{server.server_port}\"\n        finally:\n            server.shutdown()\n            thread.join()\n\n\ndef request(base, path, data=None, media=\"application/json\"):\n    headers = {\"Content-Type\": media} if data is not None else {}\n    req = Request(base + path, data=data, headers=headers)\n    try:\n        response = urlopen(req, timeout=5)\n    except HTTPError as error:\n        response = error\n    with response:\n        if response.headers.get_content_type() != \"application/json\":\n            raise ValueError(\"The service reply must be JSON.\")\n        return response.status, json.load(response)\n\n\ndef prediction(base, pixels):\n    status, body = request(base, \"/predict\", json.dumps({\"pixels\": pixels}).encode())\n    if status != 200:\n        raise ValueError(f\"Prediction should succeed. Received {status}: {body}\")\n    return body\n\n\ndef stage(registry, weights, name, normalizer, recorded_digest):\n    release = registry / name\n    release.mkdir()\n    (release / \"weights.pt\").write_bytes(weights)\n    manifest = {\"format\": 1, \"version\": name, \"sha256\": recorded_digest, \"normalizer\": normalizer}\n    (release / \"manifest.json\").write_text(json.dumps(manifest) + \"\\n\", encoding=\"utf-8\")\n\n\ndef known_logits(model_file, pixels):\n    saved = torch.load(model_file, weights_only=True, map_location=\"cpu\")\n    model = build_model(saved[\"kind\"], saved[\"width\"], saved[\"dropout\"])\n    model.load_state_dict(saved[\"state_dict\"])\n    model.eval()\n    with torch.inference_mode():\n        return model(torch.tensor(pixels, dtype=torch.float32).reshape(1, 1, 28, 28) / 255)[0].tolist()\n\n\ndef distance(first, second):\n    return max(abs(a - b) for a, b in zip(first, second, strict=True))\n\n\ndef incident(weights_path, output):\n    output.mkdir(parents=True)\n    registry = output / \"releases\"\n    registry.mkdir()\n    baseline = reference_mean()\n    with serve(registry, baseline) as base:\n        empty = {\"live\": request(base, \"/healthz\")[0], \"ready\": request(base, \"/readyz\")[0]}\n\n    weights = weights_path.read_bytes()\n    digest = hashlib.sha256(weights).hexdigest()\n    stage(registry, weights, \"stable\", \"scale\", digest)\n    stage(registry, weights, \"candidate\", settings.CANDIDATE_NORMALIZER, digest)\n    stage(registry, weights, \"damaged\", \"scale\", \"0\" * 64)\n    activate(registry, \"stable\")\n    initial = read_pointer(registry)\n    blocked = False\n    try:\n        activate(registry, \"damaged\")\n    except ValueError:\n        blocked = read_pointer(registry) == initial\n    if not blocked:\n        raise ValueError(\"A damaged artifact must leave the active pointer unchanged.\")\n\n    probe = image(0)\n    prior_scores = known_logits(weights_path, probe)\n    with serve(registry, baseline) as base:\n        champion = prediction(base, probe)\n        collecting = request(base, \"/metrics\")[1][\"drift\"][\"status\"]\n        for index in range(1, settings.MIN_SAMPLES + 2):\n            prediction(base, image(index))\n        malformed = request(base, \"/predict\", b'{\"pixels\":[0]}')[0]\n        wrong_media = request(base, \"/predict\", b'{}', \"text/plain\")[0]\n        normal = request(base, \"/metrics\")[1]\n        for index in range(settings.WINDOW):\n            prediction(base, shifted_image(index))\n        shifted = request(base, \"/metrics\")[1]\n\n    activate(registry, \"candidate\")\n    promoted = read_pointer(registry)\n    with serve(registry, baseline) as base:\n        candidate_ready = request(base, \"/readyz\")[0]\n        candidate = prediction(base, probe)\n    candidate_delta = distance(champion[\"scores\"], candidate[\"scores\"])\n    if candidate_delta <= 1e-5:\n        raise ValueError(\"Canary should detect the changed preprocessing before expanding traffic.\")\n    rollback(registry)\n    restored_pointer = read_pointer(registry)\n    with serve(registry, baseline) as base:\n        restored_ready = request(base, \"/readyz\")[0]\n        restored = prediction(base, probe)\n\n    return {\n        \"format\": 1, \"scenario\": settings.SCENARIO, \"checkpoint_sha256\": digest,\n        \"configuration\": {\"window\": settings.WINDOW, \"min_samples\": settings.MIN_SAMPLES,\n                          \"threshold\": settings.THRESHOLD, \"normalizer\": settings.CANDIDATE_NORMALIZER},\n        \"reference\": baseline, \"empty\": empty, \"failed_artifact_preserved_pointer\": blocked,\n        \"starter_canary_max_delta\": distance(prior_scores, champion[\"scores\"]),\n        \"collecting\": collecting, \"bad_requests\": [malformed, wrong_media],\n        \"ordinary\": normal, \"shifted\": shifted,\n        \"candidate\": {\"pointer\": promoted, \"ready\": candidate_ready,\n                      \"version\": candidate[\"version\"], \"canary_delta\": candidate_delta},\n        \"rollback\": {\"pointer\": restored_pointer, \"ready\": restored_ready,\n                     \"version\": restored[\"version\"],\n                     \"canary_delta\": distance(champion[\"scores\"], restored[\"scores\"])},\n    }\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--weights\", type=Path, required=True, help=\"Your Loom Foundry mlp.pt\")\n    parser.add_argument(\"--out\", type=Path, default=Path(\"results\"))\n    args = parser.parse_args()\n    torch.set_num_threads(1)\n    logging.basicConfig(level=logging.INFO, format=\"%(message)s\")\n    checks = unittest.defaultTestLoader.loadTestsFromName(\"test_service\")\n    result = unittest.TextTestRunner(verbosity=1).run(checks)\n    if not result.wasSuccessful():\n        raise SystemExit(\"Fix the local API, telemetry, and release checks first.\")\n    report = incident(args.weights, args.out)\n    report[\"local_checks\"] = result.testsRun\n    (args.out / \"run-report.json\").write_text(json.dumps(report, indent=2, allow_nan=False) + \"\\n\", encoding=\"utf-8\")\n    print(f\"Import {args.out / 'run-report.json'} in the lesson. Keep the registry and your checkpoint.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "fixture_traffic.py": "\"\"\"Make repeatable sensor input for the monitoring and canary drills.\"\"\"\n\nimport settings\n\n\ndef image(number, offset=0):\n    return [24 + (row * 3 + col * 2 + number * 7) % 78 + offset\n            for row in range(28) for col in range(28)]\n\n\ndef reference_mean():\n    samples = [image(index) for index in range(32, 64)]\n    return sum(sum(pixels) for pixels in samples) / (len(samples) * 784 * 255)\n\n\ndef shifted_image(number):\n    return image(number, settings.SHIFT)\n",
+          "report_checks.py": "\"\"\"Visible browser checks for the local HTTP drill report.\"\"\"\n\nimport unittest\n\nfrom review_run import read_report, review_inputs, review_release, review_traffic\n\n\nclass ReportChecks(unittest.TestCase):\n    def test_input_artifact_and_health_evidence(self):\n        review_inputs(read_report())\n\n    def test_observed_latency_errors_and_input_shift(self):\n        review_traffic(read_report())\n\n    def test_release_and_restart_after_rollback(self):\n        review_release(read_report())\n",
+          "probe_service.py": "\"\"\"Check readiness and send the same image after each service restart.\"\"\"\n\nimport argparse\nimport json\n\nfrom fixture_traffic import image\nfrom run_incident import prediction, request\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n    base = f\"http://127.0.0.1:{args.port}\"\n    print(json.dumps({\"ready\": request(base, \"/readyz\"),\n                      \"prediction\": prediction(base, image(0))}, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          ".gitignore": ".venv/\n__pycache__/\nresults*/\n*.pt\n"
+        },
+        "argv": [],
+        "runReport": {
+          "filename": "run-report.json",
+          "command": "python run_incident.py --weights mlp.pt --out results"
+        }
+      },
+      "cases": [
+        {
+          "name": "Review HTTP, telemetry, drift, canary and rollback evidence",
+          "project": {
+            "type": "unittest",
+            "module": "report_checks"
+          },
+          "expected": "passes"
+        }
+      ],
+      "explanation": {
+        "prompt": "What identifies a release bug even when readiness is green?",
+        "choices": [
+          "A successful load alone.",
+          "The candidate changes scores on the same trusted probe while the stable version matches it.",
+          "A brightness change while the stable release is unchanged.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Holding the input fixed separates model and preprocessing changes from a change in traffic."
+      },
+      "reflectionPrompt": "Cite measured p95 and an error rate. Explain why the brightness shift and failed release required different responses. Show the version and score evidence after rollback."
+    },
+    "hints": [
+      "Use the small native checks first. Compare model scores on the same pixels before watching the monitor.",
+      "Separate raw-input brightness from post-preprocessing model behavior. Record which version generated each response.",
+      "Validate the previous artifact and restart on it, then repeat the same probe to verify restored scores."
+    ],
+    "concept": "A healthy process can serve bad predictions. Operational recovery needs evidence beyond liveness.",
+    "example": {
+      "code": "states = [\"stable\", \"candidate\", \"stable\"]\nprint(states[-1])\n",
+      "note": "After rollback the active version is stable again. A prediction probe still verifies behavior."
+    },
+    "prediction": {
+      "prompt": "Which version is active at the end?",
+      "choices": [
+        "no release",
+        "candidate",
+        "stable",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The last state is the restored release."
+    },
+    "transfer": {
+      "filename": "review_run.py",
+      "starter": "\"\"\"Check the incident evidence collected over local HTTP.\"\"\"\n\nimport json\nfrom math import isclose, isfinite\nfrom pathlib import Path\nimport re\n\nimport settings\n\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef number(value, low=0., high=None):\n    return type(value) in (int, float) and isfinite(value) and value >= low and (\n        high is None or value <= high\n    )\n\n\ndef read_report():\n    path = Path(\"run-report.json\")\n    require(path.is_file(), \"Run the local incident drill, then import results/run-report.json.\")\n    try:\n        data = json.loads(path.read_text(encoding=\"utf-8\"))\n    except json.JSONDecodeError as error:\n        raise ValueError(\"Import the original JSON emitted by the drill.\") from error\n    require(isinstance(data, dict), \"Use the JSON object emitted by the drill.\")\n    return data\n\n\ndef review_inputs(report):\n    expected = {\"window\": settings.WINDOW, \"min_samples\": settings.MIN_SAMPLES,\n                \"threshold\": settings.THRESHOLD, \"normalizer\": settings.CANDIDATE_NORMALIZER}\n    require(report.get(\"format\") == 1 and report.get(\"scenario\") == settings.SCENARIO\n            and report.get(\"configuration\") == expected, \"The report is for a different incident configuration.\")\n    digest = report.get(\"checkpoint_sha256\")\n    require(isinstance(digest, str) and re.fullmatch(\"[0-9a-f]{64}\", digest)\n            and report.get(\"local_checks\") == 7, \"Run all seven local checks with the Loom checkpoint.\")\n    require(report.get(\"empty\") == {\"live\": 200, \"ready\": 503},\n            \"Show that the service is live but unavailable for predictions before loading a release.\")\n    require(report.get(\"bad_requests\") == [400, 415],\n            \"Record both malformed JSON-field and incorrect content-type responses.\")\n    require(report.get(\"failed_artifact_preserved_pointer\") is True,\n            \"Reject the damaged artifact without changing the active pointer.\")\n    require(number(report.get(\"starter_canary_max_delta\"), high=1e-6),\n            \"Stable predictions must reproduce the original checkpoint scores on the same probe.\")\n\n\ndef review_traffic(report):\n    reference = report.get(\"reference\")\n    require(number(reference, high=1.) and report.get(\"collecting\") == \"collecting\",\n            \"Record a bounded baseline and wait for enough valid observations before classifying a window.\")\n    ordinary = settings.MIN_SAMPLES + 2\n    for key, count, failures, status in [\n        (\"ordinary\", ordinary, {\"400\": 1, \"415\": 1}, \"steady\"),\n        (\"shifted\", settings.WINDOW, {}, \"shifted\"),\n    ]:\n        row = report.get(key)\n        total = count + sum(failures.values())\n        require(isinstance(row, dict) and row.get(\"version\") == \"stable\"\n                and row.get(\"requests\") == total and row.get(\"status_counts\") == {\"200\": count, **failures}\n                and number(row.get(\"p95_ms\")), f\"Record version, status counts, and finite p95 for the {key} window.\")\n        client_rate = row.get(\"client_error_rate\")\n        require(number(client_rate, high=1.) and isclose(client_rate, sum(failures.values()) / total)\n                and row.get(\"server_error_rate\") == 0., f\"Calculate separate client and server error rates for {key}.\")\n        drift = row.get(\"drift\")\n        require(isinstance(drift, dict) and drift.get(\"observations\") == count\n                and number(drift.get(\"mean\"), high=1.) and number(drift.get(\"change\"), high=1.),\n                f\"Use only successful raw inputs in the {key} brightness window.\")\n        delta = abs(drift[\"mean\"] - reference)\n        require(drift.get(\"status\") == status and isclose(drift[\"change\"], delta)\n                and (delta >= settings.THRESHOLD) == (status == \"shifted\"),\n                f\"The {key} alert must agree with the recorded baseline and threshold.\")\n\n\ndef review_release(report):\n    trial = report.get(\"candidate\")\n    require(isinstance(trial, dict) and trial.get(\"ready\") == 200 and trial.get(\"version\") == \"candidate\"\n            and trial.get(\"pointer\") == {\"current\": \"candidate\", \"previous\": \"stable\"}\n            and number(trial.get(\"canary_delta\"), 0.) and trial[\"canary_delta\"] > 1e-5,\n            \"Show that a ready candidate can still fail the same-input canary.\")\n    recovered = report.get(\"rollback\")\n    require(isinstance(recovered, dict) and recovered.get(\"ready\") == 200 and recovered.get(\"version\") == \"stable\"\n            and recovered.get(\"pointer\") == {\"current\": \"stable\", \"previous\": None}\n            and number(recovered.get(\"canary_delta\"), high=1e-6),\n            \"Restart on the saved stable release and prove its original scores returned.\")\n\n\nif __name__ == \"__main__\":\n    report = read_report()\n    review_inputs(report)\n    review_traffic(report)\n    review_release(report)\n    for name in (\"ordinary\", \"shifted\"):\n        row = report[name]\n        print(f\"{name}: {row['drift']['status']}, p95 {row['p95_ms']:.3f} ms, client errors {row['client_error_rate']:.1%}\")\n    print(f\"Canary caught candidate score drift. Restarted on {report['rollback']['version']}.\")\n",
+      "objective": "Repeat the service drill with a more sensitive monitor and a different preprocessing regression.",
+      "rules": [
+        "Download the local Python 3.12 project and use your selected mlp.pt from The Loom Foundry. Keep the service on loopback for the drill.",
+        "Require one JSON pixels field and exactly 784 integers from 0 through 255. Reject Booleans. Reshape a CPU float32 tensor to (1,1,28,28) and divide by 255.",
+        "Under inference mode return version, class_id, confidence, and all 10 logits. Apply the selected manifest normalizer. The intentionally faulty invert is 1 − x, and half is 0.5 × x after scaling.",
+        "Report nearest-rank p95 over recent prediction attempts, separate 4xx and 5xx rates, and monitor raw successful input brightness. Use the smaller brightness shift, window 16, minimum 8 successes, threshold 0.12, and halved-input candidate.",
+        "Validate and load a candidate before updating current and previous together. Re-activating the current version leaves history intact. Rollback validates and restores previous and clears it.",
+        "Run the supplied seven native checks and complete the loopback drill. Import run-report.json. Preserve the real measurements, and explain what changed after the restart."
+      ],
+      "project": {
+        "archive": "loom-classifier-service-sensitive",
+        "files": {
+          "signal_api.py": "\"\"\"A loopback WSGI image classifier with a narrow versioned JSON contract.\"\"\"\n\nfrom http import HTTPStatus\nimport json\nimport logging\nimport pickle\nfrom time import perf_counter\n\nimport torch\n\nfrom releases import load_release, read_pointer\nimport settings\nfrom telemetry import Telemetry\n\n\nMAX_BYTES = 8192\nLOGGER = logging.getLogger(\"loom.inference\")\n\n\nclass InvalidRequest(ValueError):\n    def __init__(self, status, message):\n        self.status = status\n        super().__init__(message)\n\n\ndef validate_pixels(body):\n    # A JSON bool must fail this check even though Python has bool as an int subclass.\n    raise NotImplementedError(\"Validate the single pixels field, exact count, type, and limits.\")\n\n\ndef parse_request(environ):\n    media_type = environ.get(\"CONTENT_TYPE\", \"\").split(\";\", 1)[0].strip().lower()\n    if media_type != \"application/json\":\n        raise InvalidRequest(415, \"Send Content-Type application/json.\")\n    try:\n        length = int(environ.get(\"CONTENT_LENGTH\", \"\"))\n    except ValueError as error:\n        raise InvalidRequest(400, \"Send a valid JSON body length.\") from error\n    if length > MAX_BYTES:\n        raise InvalidRequest(413, \"Prediction body exceeds 8192 bytes.\")\n    if length <= 0:\n        raise InvalidRequest(400, \"Send a JSON body.\")\n    try:\n        body = json.loads(environ[\"wsgi.input\"].read(length))\n    except (UnicodeError, ValueError, RecursionError) as error:\n        raise InvalidRequest(400, \"The body is not valid JSON.\") from error\n    return validate_pixels(body)\n\n\ndef predict(release, pixels):\n    # Match the trained input dtype, shape, row-major order, and scale.\n    raise NotImplementedError(\"Return version, class ID, confidence, and the ten scores.\")\n\n\ndef create_app(registry, baseline):\n    telemetry = Telemetry(settings.WINDOW, settings.MIN_SAMPLES, settings.THRESHOLD, baseline)\n    release = None\n    try:\n        release = load_release(registry, read_pointer(registry)[\"current\"])\n    except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError,\n            pickle.UnpicklingError, EOFError) as error:\n        LOGGER.warning(\"Release load failed: %s\", type(error).__name__)\n    version = release.name if release else None\n\n    def app(environ, start_response):\n        def reply(status, payload, allow=None):\n            data = json.dumps(payload, allow_nan=False).encode(\"utf-8\")\n            headers = [(\"Content-Type\", \"application/json\"), (\"Content-Length\", str(len(data)))]\n            if allow:\n                headers.append((\"Allow\", allow))\n            start_response(f\"{status} {HTTPStatus(status).phrase}\", headers)\n            return [data]\n\n        path = environ.get(\"PATH_INFO\")\n        methods = {\"/healthz\": \"GET\", \"/readyz\": \"GET\", \"/metrics\": \"GET\", \"/predict\": \"POST\"}\n        if path not in methods:\n            return reply(404, {\"error\": \"Unknown endpoint.\"})\n        if environ.get(\"REQUEST_METHOD\") != methods[path]:\n            return reply(405, {\"error\": \"Method not allowed.\"}, methods[path])\n        if path == \"/healthz\":\n            return reply(200, {\"live\": True})\n        if path == \"/readyz\":\n            return reply(200 if release else 503, {\"ready\": bool(release), \"version\": version})\n        if path == \"/metrics\":\n            return reply(200, {\"version\": version, **telemetry.snapshot()})\n\n        start = perf_counter()\n        brightness = None\n        try:\n            pixels = parse_request(environ)\n            if release is None:\n                raise InvalidRequest(503, \"No model is ready.\")\n            result = predict(release, pixels)\n            status = 200\n            brightness = sum(pixels) / (255 * len(pixels))\n        except InvalidRequest as error:\n            status, result = error.status, {\"error\": str(error)}\n        except (RuntimeError, ValueError) as error:\n            status, result = 500, {\"error\": \"Prediction failed.\"}\n            LOGGER.warning(\"Prediction failed: %s\", type(error).__name__)\n        elapsed = 1000 * (perf_counter() - start)\n        telemetry.record(status, elapsed, brightness)\n        LOGGER.info(json.dumps({\"event\": \"prediction\", \"version\": version,\n                                \"status\": status, \"latency_ms\": round(elapsed, 3)}))\n        return reply(status, result)\n    return app\n",
+          "telemetry.py": "\"\"\"Bounded service measurements over recent prediction attempts.\"\"\"\n\nfrom collections import Counter, deque\nfrom math import ceil\nfrom threading import Lock\n\n\ndef nearest_rank(samples, fraction):\n    raise NotImplementedError(\"Use a nearest-rank percentile, or None for an empty sample.\")\n\n\ndef brightness_window(values, reference, min_samples, threshold):\n    raise NotImplementedError(\"Return the observation count, state, mean, and absolute change.\")\n\n\nclass Telemetry:\n    def __init__(self, window, min_samples, threshold, reference):\n        self.rows = deque(maxlen=window)\n        self.min_samples = min_samples\n        self.threshold = threshold\n        self.reference = reference\n        self.lock = Lock()\n\n    def record(self, status, elapsed_ms, brightness=None):\n        with self.lock:\n            self.rows.append((status, elapsed_ms, brightness if status == 200 else None))\n\n    def snapshot(self):\n        with self.lock:\n            rows = list(self.rows)\n        total = len(rows)\n        statuses = Counter(str(status) for status, _, _ in rows)\n        return {\n            \"requests\": total,\n            \"status_counts\": dict(statuses),\n            \"p95_ms\": nearest_rank([elapsed for _, elapsed, _ in rows], .95),\n            \"client_error_rate\": sum(count for key, count in statuses.items() if key.startswith(\"4\")) / total if total else 0.,\n            \"server_error_rate\": sum(count for key, count in statuses.items() if key.startswith(\"5\")) / total if total else 0.,\n            \"drift\": brightness_window([value for _, _, value in rows if value is not None],\n                                       self.reference, self.min_samples, self.threshold),\n        }\n",
+          "releases.py": "\"\"\"Validate immutable release manifests and select a version durably.\"\"\"\n\nfrom dataclasses import dataclass\nimport hashlib\nfrom io import BytesIO\nimport json\nimport os\nfrom pathlib import Path\nimport re\nfrom tempfile import NamedTemporaryFile\n\nimport torch\n\nfrom loom_model import build_model\n\n\n@dataclass(frozen=True)\nclass Release:\n    name: str\n    model: torch.nn.Module\n    normalizer: str\n    sha256: str\n\n\ndef valid_name(name):\n    return isinstance(name, str) and re.fullmatch(r\"[a-z][a-z0-9-]{0,31}\", name) is not None\n\n\ndef load_release(registry, name):\n    if not valid_name(name):\n        raise ValueError(\"Use a version name with letters, numbers, and hyphens.\")\n    directory = registry / name\n    manifest = json.loads((directory / \"manifest.json\").read_text(encoding=\"utf-8\"))\n    if (manifest.get(\"version\") != name or manifest.get(\"format\") != 1\n            or manifest.get(\"normalizer\") not in {\"scale\", \"invert\", \"half\"}):\n        raise ValueError(\"The release manifest is inconsistent.\")\n    weights = (directory / \"weights.pt\").read_bytes()\n    digest = hashlib.sha256(weights).hexdigest()\n    if digest != manifest.get(\"sha256\"):\n        raise ValueError(\"The stored checkpoint failed its SHA-256 check.\")\n    saved = torch.load(BytesIO(weights), weights_only=True, map_location=\"cpu\")\n    if (saved.get(\"format\") != 1 or saved.get(\"kind\") != \"mlp\" or saved.get(\"width\") != 64\n            or saved.get(\"dropout\") not in {0, .25}):\n        raise ValueError(\"Use the selected MLP checkpoint from The Loom Foundry.\")\n    model = build_model(saved[\"kind\"], saved[\"width\"], saved[\"dropout\"])\n    model.load_state_dict(saved[\"state_dict\"])\n    model.eval()\n    return Release(name, model, manifest[\"normalizer\"], digest)\n\n\ndef read_pointer(registry):\n    status = json.loads((registry / \"active.json\").read_text(encoding=\"utf-8\"))\n    current, previous = status.get(\"current\"), status.get(\"previous\")\n    if not valid_name(current) or (previous is not None and (not valid_name(previous) or previous == current)):\n        raise ValueError(\"The active release pointer is invalid.\")\n    return {\"current\": current, \"previous\": previous}\n\n\ndef write_pointer(registry, current, previous):\n    root = Path(registry)\n    temp = None\n    try:\n        with NamedTemporaryFile(mode=\"w\", dir=root, prefix=\"pointer-\", encoding=\"utf-8\", delete=False) as handle:\n            temp = Path(handle.name)\n            json.dump({\"current\": current, \"previous\": previous}, handle)\n            handle.write(\"\\n\")\n            handle.flush()\n            os.fsync(handle.fileno())\n        temp.replace(root / \"active.json\")\n    finally:\n        if temp is not None:\n            temp.unlink(missing_ok=True)\n\n\ndef activate(registry, name):\n    # Verify the candidate before changing the active file.\n    raise NotImplementedError(\"Validate and write the active pointer.\")\n\n\ndef rollback(registry):\n    raise NotImplementedError(\"Restore the recorded release and clear its rollback pointer.\")\n",
+          "README.md": "# Release the Loom Classifier\n\nServe your selected Loom Foundry model with a versioned local HTTP contract.\nMeasure a real loopback service, detect a synthetic change in incoming pixel\nbrightness, and recover when a release changes the model's scores.\nThe synthetic traffic is an incident fixture with no accuracy labels.\n\n## Setup and implement\n\nUse Python 3.12. Extract this ZIP and open a terminal in the project folder.\nCreate an environment with `python -m venv .venv`, then activate it with\n`source .venv/bin/activate` or `.venv\\Scripts\\Activate.ps1` on Windows.\n\n```sh\npython -m pip install -r requirements.txt\n```\n\nThe Linux and Windows x86-64 pins use CPU PyTorch. On Apple Silicon, use\n`python -m pip install numpy==2.2.6 torch==2.8.0`. Copy the\n`mlp.pt` selected in your completed Loom Foundry run into this folder or\npass its existing path with `--weights`. If you changed how your previous\n`build_model` names its layers, copy its implementation from your Loom\nFoundry `model.py` into `loom_model.py`. The saved state and the builder\nmust agree. The drill needs no additional image download.\n\nImplement request validation and prediction in `signal_api.py`,\nmeasurement in `telemetry.py`, and activation and rollback in\n`releases.py`. The provided tests exercise a fresh service, the serialized\ncheckpoint, malformed bodies, metrics, and an invalid release. Set the\nterminal's working directory to this project. Run these after editing:\n\n```sh\npython -m unittest -v test_service\npython run_incident.py --weights mlp.pt --out results\n```\n\nUse a new output directory for each drill. Inspect\n`results/run-report.json` for the stable prediction probe, actual p95\nin milliseconds, client error rates, alert state, candidate score delta,\nand the rollback result. Import that JSON file in the course.\nThe measured times depend on your machine and are scoped to this local drill.\n\n## Inspect and operate the service\n\nThe drill leaves `results/releases/active.json` pointing to `stable`.\nRead the `reference` field in the report. For manual exercises, substitute\nthe reported value for the baseline in the example below.\n\n```sh\npython server.py --registry results/releases --baseline 0.245\ncurl http://127.0.0.1:8000/healthz\ncurl http://127.0.0.1:8000/readyz\ncurl http://127.0.0.1:8000/metrics\npython probe_service.py\n```\n\nUse a second terminal for the curl commands. Alternatively serve the same\nregistry through the supplied Docker build on Linux x86-64:\n\n```sh\ndocker build -t loom-classifier .\ndocker run --rm --user \"$(id -u):$(id -g)\" -p 127.0.0.1:8000:8000 \\\n  -v \"$(pwd)/results/releases:/releases:ro\" loom-classifier --registry /releases --baseline 0.245\n```\n\nOn a stopped service, use the below operator commands one at a time.\nRestart after changing the pointer. Check readiness and repeat the same\nprediction probe after each restart. The report script performs these\nchecks over HTTP. Inspect the pointer to see the rollback clear the failed\ncandidate from the available rollback history.\n\n```sh\npython manage_release.py --registry results/releases show\npython manage_release.py --registry results/releases activate candidate\npython manage_release.py --registry results/releases rollback\n```\n\nThis project binds to loopback by default and keeps release changes in the\noperator CLI. Use only the previous project’s trusted checkpoint. Its digest\nchecks that loaded bytes match the manifest. For a public service, discuss\nwhat you would add for authenticated access, secrets and environment\nconfiguration, request deadlines, and centralized monitoring.\n\n## Independent drill\n\nThe scenario uses a smaller brightness shift, a 16-request window, at least\n8 successful observations, and a 0.12 alert threshold. The failed candidate\nhalves the normalized input. Keep your original report and explain how quickly\neach monitor can alert and where the smaller window might overreact.\nRun your monitoring tests with both sets of constants.\n"
+        },
+        "assets": {
+          "Dockerfile": "FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nCOPY --chmod=0444 server.py signal_api.py telemetry.py releases.py loom_model.py settings.py ./\nRUN --mount=type=secret,id=pip_ca \\\n    if [ -r /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \\\n    && python -m pip install --no-cache-dir -r requirements.txt\nUSER 10001:10001\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \\\n    CMD python -c \"from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()\"\nENTRYPOINT [\"python\", \"server.py\", \"--host\", \"0.0.0.0\"]\n",
+          ".dockerignore": ".venv/\n__pycache__/\nresults*/\n*.pt\n",
+          "loom_model.py": "\"\"\"The inference architecture from the Loom Foundry reference project.\"\"\"\n\nfrom torch import nn\n\n\ndef build_model(kind, width, dropout):\n    if kind != \"mlp\":\n        raise ValueError(\"The service requires the two-layer Loom classifier.\")\n    layers = [nn.Flatten(), nn.Linear(784, width), nn.ReLU()]\n    if dropout:\n        layers.append(nn.Dropout(dropout))\n    layers.append(nn.Linear(width, 10))\n    return nn.Sequential(*layers)\n",
+          "requirements.txt": "--extra-index-url https://download.pytorch.org/whl/cpu\ntorch==2.8.0+cpu\nnumpy==2.2.6\n",
+          "settings.py": "\"\"\"The fixed measurement settings for the independent incident drill.\"\"\"\n\nSCENARIO = \"smaller-shift\"\nWINDOW = 16\nMIN_SAMPLES = 8\nTHRESHOLD = 0.12\nSHIFT = 42\nCANDIDATE_NORMALIZER = \"half\"\n",
+          "server.py": "\"\"\"Run the local inference service with an explicit registry and baseline.\"\"\"\n\nimport argparse\nimport logging\nfrom pathlib import Path\nfrom wsgiref.simple_server import WSGIRequestHandler, make_server\n\nimport torch\n\nfrom signal_api import create_app\n\n\nclass RequestHandler(WSGIRequestHandler):\n    def log_message(self, format, *args):\n        pass  # The application writes structured prediction logs.\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--registry\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=float, required=True)\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n    if not 0 <= args.baseline <= 1:\n        parser.error(\"Baseline must be within [0, 1].\")\n    torch.set_num_threads(1)\n    logging.basicConfig(level=logging.INFO, format=\"%(message)s\")\n    with make_server(args.host, args.port, create_app(args.registry, args.baseline),\n                     handler_class=RequestHandler) as httpd:\n        print(f\"Serving on {args.host}:{httpd.server_port}\", flush=True)\n        httpd.serve_forever()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "test_service.py": "\"\"\"Small native tests for request contracts, monitoring, and release safety.\"\"\"\n\nfrom io import BytesIO\nimport hashlib\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nfrom unittest import TestCase\nfrom unittest.mock import patch\nfrom wsgiref.util import setup_testing_defaults\n\nimport torch\n\nfrom fixture_traffic import image, reference_mean\nfrom loom_model import build_model\nfrom releases import activate, read_pointer, rollback\nfrom run_incident import known_logits, stage\nfrom signal_api import create_app\nfrom telemetry import Telemetry, brightness_window, nearest_rank\n\n\ndef request(app, path, data=None, media=\"application/json\", method=None):\n    body = b\"\" if data is None else data\n    environ = {\n        \"PATH_INFO\": path, \"REQUEST_METHOD\": method or (\"GET\" if data is None else \"POST\"),\n        \"CONTENT_TYPE\": media, \"CONTENT_LENGTH\": str(len(body)), \"wsgi.input\": BytesIO(body),\n    }\n    setup_testing_defaults(environ)\n    captured = {}\n\n    def start(status, headers):\n        captured[\"status\"] = int(status.split()[0])\n        captured[\"headers\"] = dict(headers)\n\n    payload = json.loads(b\"\".join(app(environ, start)))\n    return captured[\"status\"], payload, captured[\"headers\"]\n\n\ndef payload(pixels):\n    return json.dumps({\"pixels\": pixels}).encode()\n\n\nclass ServiceTests(TestCase):\n    def setUp(self):\n        self.registry = Path(self.enterContext(TemporaryDirectory()))\n        torch.manual_seed(7)\n        model = build_model(\"mlp\", 64, 0.)\n        self.checkpoint = self.registry / \"test.pt\"\n        torch.save({\"format\": 1, \"kind\": \"mlp\", \"width\": 64, \"dropout\": 0.,\n                    \"state_dict\": model.state_dict(), \"epoch\": 2}, self.checkpoint)\n        weights = self.checkpoint.read_bytes()\n        digest = hashlib.sha256(weights).hexdigest()\n        stage(self.registry, weights, \"stable\", \"scale\", digest)\n        stage(self.registry, weights, \"candidate\", \"invert\", digest)\n        stage(self.registry, weights, \"bad\", \"scale\", \"0\" * 64)\n\n    def open_stable(self):\n        activate(self.registry, \"stable\")\n        return create_app(self.registry, reference_mean())\n\n    def test_valid_image_preserves_logits_and_reports_the_served_version(self):\n        app = self.open_stable()\n        pixels = image(1)\n        status, data, headers = request(app, \"/predict\", payload(pixels), \"application/json; charset=utf-8\")\n        self.assertEqual((status, data[\"version\"], headers[\"Content-Type\"]), (200, \"stable\", \"application/json\"))\n        expected = known_logits(self.checkpoint, pixels)\n        self.assertEqual(len(data[\"scores\"]), 10)\n        for score, target in zip(data[\"scores\"], expected):\n            self.assertAlmostEqual(score, target, places=6)\n        self.assertEqual(data[\"class_id\"], max(range(10), key=expected.__getitem__))\n        self.assertLessEqual(data[\"confidence\"], 1.)\n\n    def test_malformed_oversize_and_wrong_media_inputs(self):\n        app = self.open_stable()\n        wrong_shape = [0] * 783\n        for pixels in (wrong_shape, [True] * 784, [2.0] * 784, [-1] + [0] * 783, [256] + [0] * 783):\n            self.assertEqual(request(app, \"/predict\", payload(pixels))[0], 400)\n        self.assertEqual(request(app, \"/predict\", b\"{\")[0], 400)\n        self.assertEqual(request(app, \"/predict\", b\"x\" * 8193)[0], 413)\n        self.assertEqual(request(app, \"/predict\", b\"{}\", \"text/plain\")[0], 415)\n        status, _, headers = request(app, \"/predict\", method=\"GET\")\n        self.assertEqual((status, headers[\"Allow\"]), (405, \"POST\"))\n        self.assertEqual(request(app, \"/metrics\")[1][\"status_counts\"], {\"400\": 6, \"413\": 1, \"415\": 1})\n\n    def test_liveness_and_readiness_have_different_conditions(self):\n        app = create_app(self.registry, reference_mean())\n        self.assertEqual(request(app, \"/healthz\")[:2], (200, {\"live\": True}))\n        self.assertEqual(request(app, \"/readyz\")[:2], (503, {\"ready\": False, \"version\": None}))\n        self.assertEqual(request(app, \"/predict\", payload(image(0)))[0], 503)\n        self.assertEqual(request(app, \"/metrics\")[1][\"server_error_rate\"], 1.)\n        ready_app = self.open_stable()\n        self.assertEqual(request(ready_app, \"/readyz\")[:2], (200, {\"ready\": True, \"version\": \"stable\"}))\n\n    def test_latency_uses_nearest_rank(self):\n        self.assertIsNone(nearest_rank([], .95))\n        self.assertEqual(nearest_rank(list(range(20, 0, -1)), .95), 19)\n\n    def test_monitored_windows_are_bounded_and_failure_rows_do_not_affect_brightness(self):\n        monitor = Telemetry(window=4, min_samples=2, threshold=.25, reference=.25)\n        self.assertEqual(monitor.snapshot()[\"drift\"][\"status\"], \"collecting\")\n        monitor.record(400, 4., 1.)\n        monitor.record(200, 1., .5)\n        self.assertEqual(monitor.snapshot()[\"drift\"][\"observations\"], 1)\n        monitor.record(200, 3., .5)\n        monitor.record(500, 2.)\n        monitor.record(200, 2., .5)\n        measured = monitor.snapshot()\n        self.assertEqual(measured[\"status_counts\"], {\"200\": 3, \"500\": 1})\n        self.assertEqual(measured[\"p95_ms\"], 3.)\n        self.assertEqual(measured[\"server_error_rate\"], .25)\n        self.assertEqual(measured[\"client_error_rate\"], 0.)\n        self.assertEqual(measured[\"drift\"][\"status\"], \"shifted\")\n        self.assertEqual(brightness_window([0., .25], .25, 2, .25)[\"status\"], \"steady\")\n\n    def test_invalid_activation_and_rollback_preserve_checkpoint_lineage(self):\n        activate(self.registry, \"stable\")\n        before = read_pointer(self.registry)\n        with self.assertRaisesRegex(ValueError, \"SHA-256\"):\n            activate(self.registry, \"bad\")\n        self.assertEqual(read_pointer(self.registry), before)\n        activate(self.registry, \"candidate\")\n        activate(self.registry, \"candidate\")\n        candidate = {\"current\": \"candidate\", \"previous\": \"stable\"}\n        self.assertEqual(read_pointer(self.registry), candidate)\n        prior_file = self.registry / \"stable\" / \"weights.pt\"\n        prior_file.write_bytes(b\"damaged\")\n        with self.assertRaisesRegex(ValueError, \"SHA-256\"):\n            rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), candidate)\n        prior_file.write_bytes(self.checkpoint.read_bytes())\n        rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), {\"current\": \"stable\", \"previous\": None})\n        with self.assertRaisesRegex(ValueError, \"No earlier release\"):\n            rollback(self.registry)\n        self.assertEqual(read_pointer(self.registry), before)\n\n    def test_inference_failure_is_counted_without_logging_pixels_or_internal_details(self):\n        app = self.open_stable()\n        with self.assertLogs(\"loom.inference\", level=\"INFO\") as logs:\n            with patch(\"signal_api.predict\", side_effect=RuntimeError(\"internal model error text\")):\n                status, body, _ = request(app, \"/predict\", payload(image(0)))\n        self.assertEqual((status, body), (500, {\"error\": \"Prediction failed.\"}))\n        self.assertNotIn(\"internal model error text\", \"\\n\".join(logs.output))\n        self.assertNotIn(\"pixels\", \"\\n\".join(logs.output))\n        self.assertEqual(request(app, \"/metrics\")[1][\"status_counts\"], {\"500\": 1})\n",
+          "manage_release.py": "\"\"\"Inspect or change the release pointer before restarting the service.\"\"\"\n\nimport argparse\nimport json\nfrom pathlib import Path\nimport pickle\n\nfrom releases import activate, read_pointer, rollback\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--registry\", type=Path, required=True)\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    activate_arg = commands.add_parser(\"activate\")\n    activate_arg.add_argument(\"version\")\n    commands.add_parser(\"rollback\")\n    commands.add_parser(\"show\")\n    args = parser.parse_args()\n    try:\n        if args.command == \"activate\":\n            activate(args.registry, args.version)\n        elif args.command == \"rollback\":\n            rollback(args.registry)\n        print(json.dumps(read_pointer(args.registry)))\n    except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError,\n            pickle.UnpicklingError, EOFError) as error:\n        parser.exit(1, f\"Release operation failed: {error}\\n\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "run_incident.py": "\"\"\"Exercise the deployed checkpoint and rollback over real loopback HTTP.\"\"\"\n\nimport argparse\nfrom contextlib import contextmanager\nimport hashlib\nimport json\nimport logging\nfrom pathlib import Path\nfrom threading import Thread\nimport unittest\nfrom urllib.error import HTTPError\nfrom urllib.request import Request, urlopen\nfrom wsgiref.simple_server import make_server\n\nimport torch\n\nfrom fixture_traffic import image, reference_mean, shifted_image\nfrom loom_model import build_model\nfrom releases import activate, read_pointer, rollback\nfrom server import RequestHandler\nimport settings\nfrom signal_api import create_app\n\n\n@contextmanager\ndef serve(registry, baseline):\n    with make_server(\"127.0.0.1\", 0, create_app(registry, baseline), handler_class=RequestHandler) as server:\n        thread = Thread(target=server.serve_forever, kwargs={\"poll_interval\": .02}, daemon=True)\n        thread.start()\n        try:\n            yield f\"http://127.0.0.1:{server.server_port}\"\n        finally:\n            server.shutdown()\n            thread.join()\n\n\ndef request(base, path, data=None, media=\"application/json\"):\n    headers = {\"Content-Type\": media} if data is not None else {}\n    req = Request(base + path, data=data, headers=headers)\n    try:\n        response = urlopen(req, timeout=5)\n    except HTTPError as error:\n        response = error\n    with response:\n        if response.headers.get_content_type() != \"application/json\":\n            raise ValueError(\"The service reply must be JSON.\")\n        return response.status, json.load(response)\n\n\ndef prediction(base, pixels):\n    status, body = request(base, \"/predict\", json.dumps({\"pixels\": pixels}).encode())\n    if status != 200:\n        raise ValueError(f\"Prediction should succeed. Received {status}: {body}\")\n    return body\n\n\ndef stage(registry, weights, name, normalizer, recorded_digest):\n    release = registry / name\n    release.mkdir()\n    (release / \"weights.pt\").write_bytes(weights)\n    manifest = {\"format\": 1, \"version\": name, \"sha256\": recorded_digest, \"normalizer\": normalizer}\n    (release / \"manifest.json\").write_text(json.dumps(manifest) + \"\\n\", encoding=\"utf-8\")\n\n\ndef known_logits(model_file, pixels):\n    saved = torch.load(model_file, weights_only=True, map_location=\"cpu\")\n    model = build_model(saved[\"kind\"], saved[\"width\"], saved[\"dropout\"])\n    model.load_state_dict(saved[\"state_dict\"])\n    model.eval()\n    with torch.inference_mode():\n        return model(torch.tensor(pixels, dtype=torch.float32).reshape(1, 1, 28, 28) / 255)[0].tolist()\n\n\ndef distance(first, second):\n    return max(abs(a - b) for a, b in zip(first, second, strict=True))\n\n\ndef incident(weights_path, output):\n    output.mkdir(parents=True)\n    registry = output / \"releases\"\n    registry.mkdir()\n    baseline = reference_mean()\n    with serve(registry, baseline) as base:\n        empty = {\"live\": request(base, \"/healthz\")[0], \"ready\": request(base, \"/readyz\")[0]}\n\n    weights = weights_path.read_bytes()\n    digest = hashlib.sha256(weights).hexdigest()\n    stage(registry, weights, \"stable\", \"scale\", digest)\n    stage(registry, weights, \"candidate\", settings.CANDIDATE_NORMALIZER, digest)\n    stage(registry, weights, \"damaged\", \"scale\", \"0\" * 64)\n    activate(registry, \"stable\")\n    initial = read_pointer(registry)\n    blocked = False\n    try:\n        activate(registry, \"damaged\")\n    except ValueError:\n        blocked = read_pointer(registry) == initial\n    if not blocked:\n        raise ValueError(\"A damaged artifact must leave the active pointer unchanged.\")\n\n    probe = image(0)\n    prior_scores = known_logits(weights_path, probe)\n    with serve(registry, baseline) as base:\n        champion = prediction(base, probe)\n        collecting = request(base, \"/metrics\")[1][\"drift\"][\"status\"]\n        for index in range(1, settings.MIN_SAMPLES + 2):\n            prediction(base, image(index))\n        malformed = request(base, \"/predict\", b'{\"pixels\":[0]}')[0]\n        wrong_media = request(base, \"/predict\", b'{}', \"text/plain\")[0]\n        normal = request(base, \"/metrics\")[1]\n        for index in range(settings.WINDOW):\n            prediction(base, shifted_image(index))\n        shifted = request(base, \"/metrics\")[1]\n\n    activate(registry, \"candidate\")\n    promoted = read_pointer(registry)\n    with serve(registry, baseline) as base:\n        candidate_ready = request(base, \"/readyz\")[0]\n        candidate = prediction(base, probe)\n    candidate_delta = distance(champion[\"scores\"], candidate[\"scores\"])\n    if candidate_delta <= 1e-5:\n        raise ValueError(\"Canary should detect the changed preprocessing before expanding traffic.\")\n    rollback(registry)\n    restored_pointer = read_pointer(registry)\n    with serve(registry, baseline) as base:\n        restored_ready = request(base, \"/readyz\")[0]\n        restored = prediction(base, probe)\n\n    return {\n        \"format\": 1, \"scenario\": settings.SCENARIO, \"checkpoint_sha256\": digest,\n        \"configuration\": {\"window\": settings.WINDOW, \"min_samples\": settings.MIN_SAMPLES,\n                          \"threshold\": settings.THRESHOLD, \"normalizer\": settings.CANDIDATE_NORMALIZER},\n        \"reference\": baseline, \"empty\": empty, \"failed_artifact_preserved_pointer\": blocked,\n        \"starter_canary_max_delta\": distance(prior_scores, champion[\"scores\"]),\n        \"collecting\": collecting, \"bad_requests\": [malformed, wrong_media],\n        \"ordinary\": normal, \"shifted\": shifted,\n        \"candidate\": {\"pointer\": promoted, \"ready\": candidate_ready,\n                      \"version\": candidate[\"version\"], \"canary_delta\": candidate_delta},\n        \"rollback\": {\"pointer\": restored_pointer, \"ready\": restored_ready,\n                     \"version\": restored[\"version\"],\n                     \"canary_delta\": distance(champion[\"scores\"], restored[\"scores\"])},\n    }\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--weights\", type=Path, required=True, help=\"Your Loom Foundry mlp.pt\")\n    parser.add_argument(\"--out\", type=Path, default=Path(\"results\"))\n    args = parser.parse_args()\n    torch.set_num_threads(1)\n    logging.basicConfig(level=logging.INFO, format=\"%(message)s\")\n    checks = unittest.defaultTestLoader.loadTestsFromName(\"test_service\")\n    result = unittest.TextTestRunner(verbosity=1).run(checks)\n    if not result.wasSuccessful():\n        raise SystemExit(\"Fix the local API, telemetry, and release checks first.\")\n    report = incident(args.weights, args.out)\n    report[\"local_checks\"] = result.testsRun\n    (args.out / \"run-report.json\").write_text(json.dumps(report, indent=2, allow_nan=False) + \"\\n\", encoding=\"utf-8\")\n    print(f\"Import {args.out / 'run-report.json'} in the lesson. Keep the registry and your checkpoint.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "fixture_traffic.py": "\"\"\"Make repeatable sensor input for the monitoring and canary drills.\"\"\"\n\nimport settings\n\n\ndef image(number, offset=0):\n    return [24 + (row * 3 + col * 2 + number * 7) % 78 + offset\n            for row in range(28) for col in range(28)]\n\n\ndef reference_mean():\n    samples = [image(index) for index in range(32, 64)]\n    return sum(sum(pixels) for pixels in samples) / (len(samples) * 784 * 255)\n\n\ndef shifted_image(number):\n    return image(number, settings.SHIFT)\n",
+          "report_checks.py": "\"\"\"Visible browser checks for the local HTTP drill report.\"\"\"\n\nimport unittest\n\nfrom review_run import read_report, review_inputs, review_release, review_traffic\n\n\nclass ReportChecks(unittest.TestCase):\n    def test_input_artifact_and_health_evidence(self):\n        review_inputs(read_report())\n\n    def test_observed_latency_errors_and_input_shift(self):\n        review_traffic(read_report())\n\n    def test_release_and_restart_after_rollback(self):\n        review_release(read_report())\n",
+          "probe_service.py": "\"\"\"Check readiness and send the same image after each service restart.\"\"\"\n\nimport argparse\nimport json\n\nfrom fixture_traffic import image\nfrom run_incident import prediction, request\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n    base = f\"http://127.0.0.1:{args.port}\"\n    print(json.dumps({\"ready\": request(base, \"/readyz\"),\n                      \"prediction\": prediction(base, image(0))}, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          ".gitignore": ".venv/\n__pycache__/\nresults*/\n*.pt\n"
+        },
+        "argv": [],
+        "runReport": {
+          "filename": "run-report.json",
+          "command": "python run_incident.py --weights mlp.pt --out results"
+        }
+      },
+      "cases": [
+        {
+          "name": "Review HTTP, telemetry, drift, canary and rollback evidence",
+          "project": {
+            "type": "unittest",
+            "module": "report_checks"
+          },
+          "expected": "passes"
+        }
+      ],
+      "explanation": {
+        "prompt": "What identifies a release bug even when readiness is green?",
+        "choices": [
+          "The candidate changes scores on the same trusted probe while the stable version matches it.",
+          "The code always raises an error.",
+          "A successful load alone.",
+          "A brightness change while the stable release is unchanged."
+        ],
+        "answer": 0,
+        "feedback": "Holding the input fixed separates model and preprocessing changes from a change in traffic."
+      },
+      "reflectionPrompt": "Compare alert sensitivity with your original run. Use evidence from the stored metrics and score checks to explain when you would investigate or roll back."
+    }
   }
 ]

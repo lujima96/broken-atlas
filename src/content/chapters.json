@@ -14093,5 +14093,1679 @@
       ]
     },
     "mission": "loom-signal-classifier"
+  },
+  {
+    "id": "signal-exchange",
+    "version": 1,
+    "title": "The Signal Exchange",
+    "stage": "Production ML",
+    "prerequisite": "loom-foundry",
+    "summary": "Serve the selected model, inspect recent traffic, and recover from a deployment regression.",
+    "effect": "The exchange can verify its active classifier and restore a known-good release.",
+    "cycles": [
+      {
+        "quest": "scale-inference-pixels",
+        "exercises": [
+          "check-prediction-envelope"
+        ],
+        "reading": {
+          "title": "Serve the same model you trained",
+          "topic": "Validate a JSON request, reproduce training preprocessing, and expose readiness",
+          "sections": [
+            {
+              "title": "Follow the checkpoint into a service",
+              "text": "In The Loom Foundry you selected mlp.pt by validation accuracy. That file stores the format, architecture, selected epoch, and state_dict. The service reconstructs the same architecture, verifies the stored bytes against the release manifest, and calls load_state_dict. It loads once at startup, outside the request handler. Reload one stored artifact; no new model fitting happens inside the service. A process can be running even when it could not load that artifact. GET /healthz answers whether the process is live. GET /readyz returns 503 until a usable model is loaded. A ready reply identifies the served version.",
+              "example": {
+                "code": "process_live = True\nmodel_loaded = False\nprint(200 if process_live else 503, 200 if model_loaded else 503)\n"
+              }
+            },
+            {
+              "title": "Reject an invalid envelope before parsing",
+              "text": "The API accepts POST /predict with application/json. Read the media type before the semicolon because application/json; charset=utf-8 is also valid. Return 415 for unsupported media and 413 for more than 8,192 declared bytes. A size exactly at the limit may be processed. Check the size before reading and decoding the body. Empty or malformed JSON and a wrong pixels field produce 400. Unsupported methods produce 405 with the allowed method in the header. Use a predictable JSON error response rather than leaking internal exceptions.",
+              "example": {
+                "code": "for media, length in [(\"application/json; charset=utf-8\", 8192), (\"text/plain\", 100)]:\n    normalized = media.split(\";\", 1)[0].strip().lower()\n    print(415 if normalized != \"application/json\" else (413 if length > 8192 else 200))\n"
+              }
+            },
+            {
+              "title": "Keep preprocessing identical to training",
+              "text": "The request is an object with just the pixels field. A list has 784 integers in row-major image order. Every integer is from 0 to 255. A JSON true is not an intended pixel even though isinstance(True, int) is true in Python. Check type(value) is int. On success, turn the list into a CPU float32 tensor, reshape to (1,1,28,28), and divide by 255 so byte 255 maps to 1. The first axis is one image. Both ordinary and edge-case inputs should produce the same tensor as the offline loader. In the reading exercise, the length is a smaller argument so you can trace each byte.",
+              "example": {
+                "code": "pixels = [0, 128, 255]\nprint([f\"{value / 255:.3f}\" for value in pixels])\n"
+              }
+            },
+            {
+              "title": "Identify the served release and test parity",
+              "text": "Call model.eval() at load and use torch.inference_mode() for the prediction. The one-row result must contain ten finite logits. Argmax selects the class, with the smaller index taking a tie. Softmax across the class axis gives the reported confidence. Include the release version in the response so you can connect a score to the running model. Send one trusted fixed probe through the standalone checkpoint and POST /predict, and compare every logit within a tolerance. Checking the full vector catches changes even when the largest class stays the same.",
+              "example": {
+                "code": "scores = [2, 4, 4]\nprint({\"version\": \"stable\", \"class_id\": max(range(len(scores)), key=scores.__getitem__)})\n"
+              }
+            },
+            {
+              "title": "Mission preparation: run a constrained local service",
+              "text": "The ZIP uses Python 3.12 and the same CPU dependencies as The Loom Foundry. Pass your selected mlp.pt with --weights. Keep the builder with your checkpoint if you changed the layer names. Run the native test suite first. The local server binds to 127.0.0.1 by default and exposes JSON predictions, probes, and metrics. Docker mode starts the same process and mounts the registry read-only. The service logs request outcome, version, and elapsed time. Raw images stay out of the logs, and release changes happen at the local operator terminal."
+            }
+          ],
+          "run": "pixels = [0, 128, 255]\nprint([f\"{value / 255:.3f}\" for value in pixels])\n",
+          "checkpoint": {
+            "prompt": "The process is live, but the stored model is unavailable. What do health and readiness return? Which extra check will you use when the service is ready?",
+            "reasoning": "Health returns 200 and readiness returns 503. Once ready, send the same raw bytes through the offline checkpoint and the service. Compare all logits under the same preprocessing."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Which work belongs at process startup?",
+                "choices": [
+                  "Recompute held-out accuracy for each health request.",
+                  "Loading the model once keeps inference paths simple.",
+                  "Restore the selected model from the verified checkpoint.",
+                  "Refit on the incoming image before each prediction."
+                ],
+                "answer": 2,
+                "feedback": "Write the next release on every request.",
+                "reference": "scale-inference-pixels",
+                "topic": "Follow the checkpoint into a service",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "The process responds but cannot load its checkpoint. What should readiness return?",
+                "choices": [
+                  "503",
+                  "200",
+                  "Being alive does not mean the service can predict.",
+                  "404"
+                ],
+                "answer": 0,
+                "feedback": "415",
+                "reference": "scale-inference-pixels",
+                "topic": "Follow the checkpoint into a service",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "A request has application/json and 8,193 bytes. What should the envelope check return?",
+                "choices": [
+                  "The largest acceptable body is 8,192 bytes.",
+                  "413",
+                  "400",
+                  "200"
+                ],
+                "answer": 1,
+                "feedback": "415",
+                "reference": "scale-inference-pixels",
+                "topic": "Reject an invalid envelope before parsing",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which status indicates an unsupported Content-Type?",
+                "choices": [
+                  "405",
+                  "500",
+                  "415",
+                  "Media validation happens before interpreting the body."
+                ],
+                "answer": 2,
+                "feedback": "503",
+                "reference": "scale-inference-pixels",
+                "topic": "Reject an invalid envelope before parsing",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "How many byte values are required for one image?",
+                "choices": [
+                  "784",
+                  "28",
+                  "One channel by 28 rows by 28 columns is 784.",
+                  "10"
+                ],
+                "answer": 0,
+                "feedback": "255",
+                "reference": "scale-inference-pixels",
+                "topic": "Keep preprocessing identical to training",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why does the service check type(value) is int?",
+                "choices": [
+                  "It rejects JSON Booleans and decimal numbers.",
+                  "Booleans are subclasses of int in Python and must be excluded explicitly.",
+                  "It proves the class is correct.",
+                  "It accepts all Python floats without conversion."
+                ],
+                "answer": 0,
+                "feedback": "It moves tensors to the CPU.",
+                "reference": "scale-inference-pixels",
+                "topic": "Keep preprocessing identical to training",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Why should the response identify the serving version?",
+                "choices": [
+                  "It lets you link observed predictions with the actual release.",
+                  "It changes which class has the largest score.",
+                  "At rollout time the intended and served versions can differ.",
+                  "It proves the model was trained."
+                ],
+                "answer": 0,
+                "feedback": "It changes the request body format.",
+                "reference": "scale-inference-pixels",
+                "topic": "Identify the served release and test parity",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What should parity compare for one fixed input?",
+                "choices": [
+                  "Only whether the process is alive.",
+                  "Only the name of the selected class.",
+                  "A score change can leave the predicted class unchanged.",
+                  "The complete score vector from both paths."
+                ],
+                "answer": 3,
+                "feedback": "The order in which the file was written.",
+                "reference": "scale-inference-pixels",
+                "topic": "Identify the served release and test parity",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which trained artifact carries into the mission?",
+                "choices": [
+                  "The quiz response JSON.",
+                  "The CSV of mistakes alone.",
+                  "The selected mlp.pt file from The Loom Foundry.",
+                  "The checkpoint includes weights and necessary reconstruction metadata."
+                ],
+                "answer": 2,
+                "feedback": "The class label of the most recent swatch.",
+                "reference": "scale-inference-pixels",
+                "topic": "Mission preparation: run a constrained local service",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which detail belongs in a service log entry?",
+                "choices": [
+                  "The user's filesystem path to the weights.",
+                  "All 784 raw input pixels.",
+                  "Version, status, and elapsed time.",
+                  "Small structured events support diagnosis without recording raw payloads."
+                ],
+                "answer": 2,
+                "feedback": "A dump of the internal exception on every client failure.",
+                "reference": "scale-inference-pixels",
+                "topic": "Mission preparation: run a constrained local service",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What does state_dict provide during release load?",
+                "choices": [
+                  "The named trained tensors.",
+                  "The service's port number.",
+                  "A new test split.",
+                  "Architecture data lets the loader place the saved values into the right model."
+                ],
+                "answer": 0,
+                "feedback": "The route's media type.",
+                "reference": "scale-inference-pixels",
+                "topic": "Follow the checkpoint into a service",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does /healthz show for a live process without a model?",
+                "choices": [
+                  "Liveness and model readiness answer different questions.",
+                  "The process is live.",
+                  "The saved artifact passed validation.",
+                  "The process can already handle a prediction."
+                ],
+                "answer": 1,
+                "feedback": "The model passed the same-input canary.",
+                "reference": "scale-inference-pixels",
+                "topic": "Follow the checkpoint into a service",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What should the media parser do with application/json; charset=utf-8?",
+                "choices": [
+                  "Reject because the entire string must match exactly.",
+                  "The base media type comes before the semicolon.",
+                  "Treat the charset text as the body.",
+                  "Recognize application/json before its parameters."
+                ],
+                "answer": 3,
+                "feedback": "Activate the previous model.",
+                "reference": "scale-inference-pixels",
+                "topic": "Reject an invalid envelope before parsing",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which response fits a malformed JSON body with a supported media type and size?",
+                "choices": [
+                  "After the envelope passes, malformed content is a bad request.",
+                  "400",
+                  "415",
+                  "413"
+                ],
+                "answer": 1,
+                "feedback": "503",
+                "reference": "scale-inference-pixels",
+                "topic": "Reject an invalid envelope before parsing",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What value should a raw byte of 255 become in the stable service tensor?",
+                "choices": [
+                  "Use the same division by 255 as the training project.",
+                  "1.0",
+                  "255.0",
+                  "0.255"
+                ],
+                "answer": 1,
+                "feedback": "−1.0",
+                "reference": "scale-inference-pixels",
+                "topic": "Keep preprocessing identical to training",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the correctly shaped float tensor for one image?",
+                "choices": [
+                  "(28,28,10)",
+                  " (1,1,28,28)",
+                  "The axes are batch, channels, height, and width.",
+                  "(784,1)"
+                ],
+                "answer": 1,
+                "feedback": "(1,10)",
+                "reference": "scale-inference-pixels",
+                "topic": "Keep preprocessing identical to training",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "Scores are [−3,−1,−1]. What class ID should a tie return?",
+                "choices": [
+                  "0",
+                  "The first index attaining the maximum is 1.",
+                  "2",
+                  "1"
+                ],
+                "answer": 3,
+                "feedback": "−1",
+                "reference": "scale-inference-pixels",
+                "topic": "Identify the served release and test parity",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which combination supports correct dropout behavior and disables gradient tracking?",
+                "choices": [
+                  "model.train() and loss.backward()",
+                  "Layer mode and gradient tracking are separate controls.",
+                  "optimizer.zero_grad() only",
+                  "model.eval() and torch.inference_mode()"
+                ],
+                "answer": 3,
+                "feedback": "torch.inference_mode() with the model left in training mode",
+                "reference": "scale-inference-pixels",
+                "topic": "Identify the served release and test parity",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Where do you run the real Python service for this chapter?",
+                "choices": [
+                  "On your machine, using the exported project.",
+                  "Local loopback HTTP tests the real service without a public deploy.",
+                  "Inside the reading quiz.",
+                  "Inside the browser's Pyodide worker."
+                ],
+                "answer": 0,
+                "feedback": "As a public cloud release by default.",
+                "reference": "scale-inference-pixels",
+                "topic": "Mission preparation: run a constrained local service",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the browser checks' input after a native incident run?",
+                "choices": [
+                  "The model's raw weights.",
+                  "The report describes behavior observed by the local drill.",
+                  "The small generated JSON report.",
+                  "The full training dataset."
+                ],
+                "answer": 2,
+                "feedback": "Commands copied into an empty JSON file.",
+                "reference": "scale-inference-pixels",
+                "topic": "Mission preparation: run a constrained local service",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "detect-a-brightness-shift",
+        "exercises": [
+          "rank-inference-latency"
+        ],
+        "reading": {
+          "title": "Measure latency, errors, and input drift",
+          "topic": "Track separate signals over a bounded window and choose the right investigation",
+          "sections": [
+            {
+              "title": "Count attempts and classify failure",
+              "text": "The service records every POST /predict that reaches its handler. It does not count /metrics, the health endpoints, or requests rejected at routing. The last N prediction attempts are the denominator for both error rates. A 400 or 415 is a client error such as bad dimensions or media. A 500 is a server-side inference failure. A 503 means the service is unavailable. If the window contains 2 client errors, 1 server error and 17 successes, the rates are 10% and 5%. Count categories separately so an invalid client workload does not look like a failed model deployment. Keep the status distribution and served version with the rates.",
+              "example": {
+                "code": "statuses = [200, 400, 503, 503, 200]\nprint(sum(400 <= s < 500 for s in statuses) / len(statuses))\nprint(sum(500 <= s < 600 for s in statuses) / len(statuses))\n"
+              }
+            },
+            {
+              "title": "Measure a tail percentile in milliseconds",
+              "text": "Take start and end timestamps with time.perf_counter(), a monotonic duration clock. Convert seconds to milliseconds. This project measures handler latency from parsing through inference. It excludes client network travel and queueing elsewhere. To calculate nearest-rank p95, sort the samples, take the one-based rank ceil(0.95*n), and subtract one for Python indexing. With sorted timings 1 to 20 milliseconds, p95 is the 19th value. With just three timings it is the maximum. Return None when there are no observations. Add the count because a small window makes tail estimates noisy. A local p95 is a measurement of this workload and machine.",
+              "example": {
+                "code": "from math import ceil\nsamples = list(range(1, 21))\nprint(sorted(samples)[ceil(.95 * len(samples)) - 1])\n"
+              }
+            },
+            {
+              "title": "Keep a bounded recent window",
+              "text": "Use deque(maxlen=N) to keep the most recent N prediction attempts. Each row carries its status, elapsed time, and brightness for success. Appending at the limit drops the oldest row. The next snapshot counts the active window rather than all requests since launch. Keep telemetry updates synchronized if several requests can be in flight. Only successful inputs contribute brightness. A failed request still counts in latency and error rates, but recording it as brightness zero would create false input drift. Separate process restarts begin with a fresh in-memory window in this lab.",
+              "example": {
+                "code": "from collections import deque\nwindow = deque([200, 200, 400], maxlen=3)\nwindow.append(503)\nprint(list(window))\n"
+              }
+            },
+            {
+              "title": "Separate input drift from model quality",
+              "text": "Measure one property of raw successful input before preprocessing, called brightness here. Sum pixel bytes and divide by 255 times the number of pixels to put the mean on a 0–1 scale. For the browser exercises, use equivalent whole-number points on a 0–100 scale. Keep a reference fixed from a stable historical window. When too few successes have arrived, report collecting. After enough have arrived, take the absolute difference between current mean and reference, then alert when it reaches the configured threshold. For a reference of 25 and a current mean of 50, the change is 25 percentage points. A shift in input distribution does not by itself measure accuracy or prove a release bug. Compare with other signals and obtain labels for a quality claim.",
+              "example": {
+                "code": "reference = 25\nrecent = [46, 50, 54]\nchange = abs(sum(recent) / len(recent) - reference)\nprint(change >= 20)\n"
+              }
+            },
+            {
+              "title": "Choose a threshold and respond with evidence",
+              "text": "The main drill tracks 32 recent attempts, starts judging brightness after 12 successes, and uses a 0.20 threshold on its 0–1 scale. The independent scenario uses 16 attempts, a minimum of 8, and a 0.12 threshold with a smaller input shift. A shorter window can react sooner but be noisier. A lower threshold can catch smaller changes and also raise false alarms on normal variation. In the drill stable weights still serve shifted traffic. Inspect the raw input window first and check the trusted fixed probe before deciding whether a deployment change is involved."
+            }
+          ],
+          "run": "reference = 25\nrecent = [46, 50, 54]\nchange = abs(sum(recent) / len(recent) - reference)\nprint(change >= 20)\n",
+          "checkpoint": {
+            "prompt": "Out of twenty prediction attempts, two are bad requests and one had a server failure. What rates should you report, and which requests contribute brightness?",
+            "reasoning": "Client error rate is 10%, server error rate is 5%, and only seventeen successful raw inputs contribute brightness."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Out of 20 requests, 2 are 4xx and 1 is 5xx. What are the rates?",
+                "choices": [
+                  "15% client and 0% server.",
+                  "Each category uses the twenty attempts as its denominator.",
+                  "5% client and 10% server.",
+                  "10% client and 5% server."
+                ],
+                "answer": 3,
+                "feedback": "2% client and 1% server.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Count attempts and classify failure",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which belongs to the server-error series?",
+                "choices": [
+                  "5xx indicates this handler could not serve the prediction.",
+                  "503",
+                  "400",
+                  "415"
+                ],
+                "answer": 1,
+                "feedback": "200",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Count attempts and classify failure",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which is the nearest-rank p95 of values from 1 through 20?",
+                "choices": [
+                  "10.5",
+                  "20",
+                  "19",
+                  "ceil(0.95 × 20) is rank 19."
+                ],
+                "answer": 2,
+                "feedback": "18",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Measure a tail percentile in milliseconds",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What unit does the project report for p95?",
+                "choices": [
+                  "Seconds without conversion.",
+                  "Milliseconds.",
+                  "Number of HTTP calls.",
+                  "Multiply the time difference in seconds by 1,000."
+                ],
+                "answer": 1,
+                "feedback": "Percentage of errors.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Measure a tail percentile in milliseconds",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "The queue holds three statuses [200, 200, 400]. What remains after appending 503?",
+                "choices": [
+                  "[200, 200, 400, 503]",
+                  "[200, 400, 503]",
+                  "[503, 200, 200]",
+                  "At capacity the deque evicts the oldest entry."
+                ],
+                "answer": 1,
+                "feedback": "[200, 200, 503]",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Keep a bounded recent window",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which attempts are used in brightness averages?",
+                "choices": [
+                  "Failures need a separate count to avoid a fake brightness shift.",
+                  "Only 4xx requests.",
+                  "Successful predictions with valid raw inputs.",
+                  "Only the readiness probes."
+                ],
+                "answer": 2,
+                "feedback": "All requests, replacing invalid inputs with zero.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Keep a bounded recent window",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "The reference is 25, mean is 50, threshold is 20. Which label applies with enough observations?",
+                "choices": [
+                  "shifted",
+                  "steady",
+                  "The 25-point change exceeds the threshold.",
+                  "collecting"
+                ],
+                "answer": 0,
+                "feedback": "unavailable",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Separate input drift from model quality",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does a brightness alert establish?",
+                "choices": [
+                  "A model accuracy drop was proven.",
+                  "Input drift signals an investigation without supplying labels.",
+                  "A new version was activated automatically.",
+                  "A measured property of the inputs changed."
+                ],
+                "answer": 3,
+                "feedback": "Every image was labeled incorrectly.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Separate input drift from model quality",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What change can make the alert faster and noisier?",
+                "choices": [
+                  "A shorter window with enough successful samples.",
+                  "Using fewer observations makes recent changes more influential.",
+                  "A larger window and a higher minimum.",
+                  "Recording no successes."
+                ],
+                "answer": 0,
+                "feedback": "Mixing /metrics calls into predictions.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Choose a threshold and respond with evidence",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "The fixed probe is unchanged but incoming brightness moved. What should you inspect first?",
+                "choices": [
+                  "Whether the model's weights must be rolled back immediately.",
+                  "Whether to set the alert status to steady manually.",
+                  "Whether the incoming traffic or its upstream sensor changed.",
+                  "A fixed probe helps distinguish the release path from the stream."
+                ],
+                "answer": 2,
+                "feedback": "Whether the process needs a new route name.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Choose a threshold and respond with evidence",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What is the common denominator for client and server rates?",
+                "choices": [
+                  "All recent prediction attempts in the window.",
+                  "The two series are shares of the same recent prediction traffic.",
+                  "Only the successes.",
+                  "Only the error responses."
+                ],
+                "answer": 0,
+                "feedback": "All dashboard requests including health probes.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Count attempts and classify failure",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "The native handler catches an unexpected inference failure. Which status belongs in the log?",
+                "choices": [
+                  "500",
+                  "400",
+                  "415",
+                  "An internal prediction error belongs to the server series."
+                ],
+                "answer": 0,
+                "feedback": "200",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Count attempts and classify failure",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why record latency with a monotonic clock?",
+                "choices": [
+                  "It prevents request bodies from being decoded.",
+                  "It makes p95 equal the mean.",
+                  "Clock changes do not move elapsed time backward.",
+                  "A duration needs a steady time source."
+                ],
+                "answer": 2,
+                "feedback": "It always adds network transit automatically.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Measure a tail percentile in milliseconds",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "No requests have arrived. What should p95 be?",
+                "choices": [
+                  "None",
+                  "A percentile with no samples has no observed value.",
+                  "100 ms measured",
+                  "0 ms measured"
+                ],
+                "answer": 0,
+                "feedback": "Infinity",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Measure a tail percentile in milliseconds",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why cap the telemetry collection?",
+                "choices": [
+                  "Bound memory and focus the published statistic on recent traffic.",
+                  "Make all percentile values equal.",
+                  "A maximum deque length automatically discards old attempts.",
+                  "Hide occasional errors from release tests."
+                ],
+                "answer": 0,
+                "feedback": "Avoid differentiating status codes.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Keep a bounded recent window",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "A 400 error arrives between two successful predictions. What happens to drift observations?",
+                "choices": [
+                  "Only the two successful inputs contribute.",
+                  "Report failure counts separately from their absent raw measurements.",
+                  "The failure erases the earlier successes.",
+                  "The failure adds brightness of zero."
+                ],
+                "answer": 0,
+                "feedback": "The failure always contributes the maximum brightness.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Keep a bounded recent window",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Minimum is 8, and there are 7 valid observations. Which status applies?",
+                "choices": [
+                  "collecting",
+                  "There is insufficient evidence to produce the window statistic.",
+                  "steady",
+                  "shifted"
+                ],
+                "answer": 0,
+                "feedback": "ready",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Separate input drift from model quality",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Reference is 60 and mean is 40 with a threshold of 20. Which result applies with enough data?",
+                "choices": [
+                  "collecting",
+                  "Absolute change catches a negative shift and equality counts.",
+                  "shifted",
+                  "steady"
+                ],
+                "answer": 2,
+                "feedback": "out of range",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Separate input drift from model quality",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What can reducing the threshold do to normal variation?",
+                "choices": [
+                  "Make every input brightness exactly equal.",
+                  "Prove the rolling model is calibrated.",
+                  "More moderate differences can now cross the limit.",
+                  "Increase false alerts."
+                ],
+                "answer": 3,
+                "feedback": "Increase the number of classes.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Choose a threshold and respond with evidence",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "How do you test whether input drift harmed accuracy?",
+                "choices": [
+                  "Input distribution measurements and labeled accuracy are different evidence.",
+                  "Subtract the brightness delta from the old accuracy.",
+                  "Collect or obtain labels for suitable recent examples and evaluate.",
+                  "Use the error response rate as the accuracy."
+                ],
+                "answer": 2,
+                "feedback": "Reload the same checkpoint twice.",
+                "reference": "detect-a-brightness-shift",
+                "topic": "Choose a threshold and respond with evidence",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "write-a-version-transition",
+        "exercises": [
+          "screen-a-release-artifact"
+        ],
+        "reading": {
+          "title": "Release, canary, and roll back",
+          "topic": "Check immutable artifacts and prove a recovery through new requests",
+          "sections": [
+            {
+              "title": "Version the runtime contract with the artifact",
+              "text": "Keep each release in its own named directory. A manifest records its version, format, SHA-256 digest, and preprocessing rule. Compare the digest of the stored checkpoint bytes before trusting the file to load. Reconstruct the expected model and load the saved tensors on CPU with weights_only=True. A correct digest describes file integrity. It does not check class accuracy or ensure the release applies the right preprocessing. Stage the candidate while the active version stays available. A failed check leaves the current and previous pointers untouched.",
+              "example": {
+                "code": "manifest = {\"digest\": \"recorded\", \"version\": \"candidate\"}\nprint(manifest[\"digest\"] == \"observed\")\n"
+              }
+            },
+            {
+              "title": "Record intended state as one pointer update",
+              "text": "This lab stores current and previous in one active.json file. Validating a new candidate comes before touching that file. Write a complete temporary file in the same directory, flush it, and atomically replace the old file. A reader sees a complete old or new pointer. Keep the old current value as previous on a successful change. Re-activating current is a no-op and preserves rollback history. The operator makes changes from a local CLI one at a time. A process reads the pointer when it starts, so restart after a change and verify the version it is actually serving.",
+              "example": {
+                "code": "pointer = {\"current\": \"stable\", \"previous\": None}\nnew = \"candidate\"\nif new != pointer[\"current\"]:\n    pointer = {\"current\": new, \"previous\": pointer[\"current\"]}\nprint(pointer)\n"
+              }
+            },
+            {
+              "title": "Run an isolated, same-input canary",
+              "text": "A canary evaluates a candidate under a restricted request stream before routing general traffic. In the drill a loopback service serves one trusted test probe. First check readiness and its reported version. Then send the same raw image to stable and candidate and compare the complete score vectors. Both versions use the same checkpoint bytes, but the deliberately faulty candidate inverts normalized values with 1 − x. The other variant halves them with 0.5 × x. A different result on the same input points to the runtime path. This can happen while readiness and HTTP responses are green. Stop expansion if the measured delta breaches the tolerance.",
+              "example": {
+                "code": "stable = [2.0, -1.0]\ncandidate = [2.5, -.8]\nprint(max(abs(a - b) for a, b in zip(stable, candidate)) > .1)\n"
+              }
+            },
+            {
+              "title": "Restore the previous release and verify behavior",
+              "text": "Confirm the previous manifest and checkpoint still load. If either is unavailable, leave the pointer unchanged and diagnose before changing traffic. Otherwise select the previous version and clear the rollback slot. Clearing it stops an accidental second rollback from choosing the failed candidate again. Restart the service, confirm that readiness reports the restored version, and repeat the same probe. Accept recovery only when the score vector matches the previous working output within tolerance. Save the version, observed symptoms, decision, and evidence of recovery for a runbook."
+            },
+            {
+              "title": "Mission preparation: tell two incidents apart",
+              "text": "The local mission starts by showing liveness 200 and readiness 503 before a model is present. It rejects a damaged artifact without altering active.json, then serves ordinary and brighter traffic through stable. The shifted traffic should trigger the input monitor while the stable canary still represents the same model. Separately, it launches a candidate with a changed normalizer and sends the fixed canary. Restore stable, restart, and prove the output matches. Run python run_incident.py --weights mlp.pt --out results. Import results/run-report.json and explain what you investigated in each incident, using version, p95, status counts, and measured score deltas."
+            }
+          ],
+          "run": "stable = [2.0, -1.0]\ncandidate = [2.5, -.8]\nprint(max(abs(a - b) for a, b in zip(stable, candidate)) > .1)\n",
+          "checkpoint": {
+            "prompt": "A valid checkpoint and ready candidate change two logits on a fixed image. What should you compare before releasing, and how do you verify a rollback?",
+            "reasoning": "Compare the score vector with stable using the documented tolerance. If the change is unacceptable, restore and restart from stable, check the served version, and compare the same probe again."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does the recorded checkpoint digest verify?",
+                "choices": [
+                  "The service applies the proper normalizer.",
+                  "Every class prediction is correct.",
+                  "A digest detects changed bytes independently of model behavior.",
+                  "The file bytes match the declared artifact."
+                ],
+                "answer": 3,
+                "feedback": "A deployment already passed readiness.",
+                "reference": "write-a-version-transition",
+                "topic": "Version the runtime contract with the artifact",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "A staged file fails its checksum. What should happen to current and previous?",
+                "choices": [
+                  "Validation happens before changing the pointer.",
+                  "Leave both fields unchanged.",
+                  "Activate it and remove previous.",
+                  "Switch current to the candidate then test."
+                ],
+                "answer": 1,
+                "feedback": "Clear the current field immediately.",
+                "reference": "write-a-version-transition",
+                "topic": "Version the runtime contract with the artifact",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "If current is stable and candidate is new and valid, what becomes previous?",
+                "choices": [
+                  "None in all cases",
+                  "Retain the version that was replaced.",
+                  "stable",
+                  "candidate"
+                ],
+                "answer": 2,
+                "feedback": "The damaged version",
+                "reference": "write-a-version-transition",
+                "topic": "Record intended state as one pointer update",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why replace the whole pointer file at once?",
+                "choices": [
+                  "HTTP requests never time out again.",
+                  "The new release inherits the old checksum.",
+                  "Atomic replacement protects the pair of fields.",
+                  "Readers see a complete old or complete new value."
+                ],
+                "answer": 3,
+                "feedback": "It makes two unrelated processes ready.",
+                "reference": "write-a-version-transition",
+                "topic": "Record intended state as one pointer update",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Candidate readiness is 200 but its scores differ on the same image. What should you do?",
+                "choices": [
+                  "Stop expansion and investigate or roll back.",
+                  "Change the test input to restore its scores.",
+                  "A fixed-input canary isolates the changed version or preprocessing.",
+                  "Mark the candidate stable immediately."
+                ],
+                "answer": 0,
+                "feedback": "Conclude that incoming traffic brightness caused the difference.",
+                "reference": "write-a-version-transition",
+                "topic": "Run an isolated, same-input canary",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What distinguishes the canary test from the brightness monitor?",
+                "choices": [
+                  "It compares both releases on the same known probe.",
+                  "Holding the input fixed tests the runtime change.",
+                  "It computes the rolling p95.",
+                  "It learns from new client images."
+                ],
+                "answer": 0,
+                "feedback": "It runs a different random image through each release.",
+                "reference": "write-a-version-transition",
+                "topic": "Run an isolated, same-input canary",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Once previous is restored, what does this lab store as the new previous value?",
+                "choices": [
+                  "None",
+                  "The restored current name",
+                  "The failed candidate",
+                  "Clearing it prevents a second blind rollback from reactivating the failure."
+                ],
+                "answer": 0,
+                "feedback": "A fresh randomized release",
+                "reference": "write-a-version-transition",
+                "topic": "Restore the previous release and verify behavior",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "What must be checked after restarting on the older release?",
+                "choices": [
+                  "Only the archive size.",
+                  "Test the observed behavior in addition to the intended pointer state.",
+                  "Actual version and scores from the same probe.",
+                  "Only the existence of active.json."
+                ],
+                "answer": 2,
+                "feedback": "Only a clock timestamp in the logs.",
+                "reference": "write-a-version-transition",
+                "topic": "Restore the previous release and verify behavior",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What result separates the input shift from the release bug?",
+                "choices": [
+                  "Stable receives brighter traffic, while the faulty candidate changes scores for the fixed probe.",
+                  "The stream can change independently of the version's response to one fixed image.",
+                  "Brighter traffic proves a corrupt checkpoint.",
+                  "Both incidents always require a new training run."
+                ],
+                "answer": 0,
+                "feedback": "A successful probe proves all incoming images are unchanged.",
+                "reference": "write-a-version-transition",
+                "topic": "Mission preparation: tell two incidents apart",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which artifact do you import to the lesson?",
+                "choices": [
+                  "The JSON captures measurements made while the real project runs locally.",
+                  "mlp.pt",
+                  "results/run-report.json",
+                  "The complete release directory"
+                ],
+                "answer": 2,
+                "feedback": "Dockerfile",
+                "reference": "write-a-version-transition",
+                "topic": "Mission preparation: tell two incidents apart",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "Why preserve a separate directory for each version?",
+                "choices": [
+                  "Immutable versioned paths make restoration auditable.",
+                  "You can check and restore the exact previous artifact.",
+                  "It updates the test labels.",
+                  "It puts all models into one weight tensor."
+                ],
+                "answer": 1,
+                "feedback": "It ensures every version is active at once.",
+                "reference": "write-a-version-transition",
+                "topic": "Version the runtime contract with the artifact",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which field specifies how the service turns pixels into trained inputs?",
+                "choices": [
+                  "The preprocessing rule in the manifest.",
+                  "The name of the CPU platform.",
+                  "The most recent error rate.",
+                  "The model file and its serving preprocessing form a shared contract."
+                ],
+                "answer": 0,
+                "feedback": "The numeric checkpoint epoch alone.",
+                "reference": "write-a-version-transition",
+                "topic": "Version the runtime contract with the artifact",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What if an operator activates the currently active version again?",
+                "choices": [
+                  "Clear previous every time.",
+                  "An idempotent activation keeps history available.",
+                  "Set previous to current.",
+                  "Keep both pointer values unchanged."
+                ],
+                "answer": 3,
+                "feedback": "Raise readiness to 200 regardless of artifact.",
+                "reference": "write-a-version-transition",
+                "topic": "Record intended state as one pointer update",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "When does the service read the version pointer in this lab?",
+                "choices": [
+                  "At startup.",
+                  "When a browser quiz is submitted.",
+                  "A changed pointer requires a restart here.",
+                  "Before each input pixel is read."
+                ],
+                "answer": 0,
+                "feedback": "Every time a loss is calculated.",
+                "reference": "write-a-version-transition",
+                "topic": "Record intended state as one pointer update",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the safest point to direct general traffic to the candidate?",
+                "choices": [
+                  "Immediately after the file hash matches.",
+                  "Canary checks actual release behavior with limited exposure.",
+                  "After readiness and the restricted same-input probe pass.",
+                  "After one healthz response only."
+                ],
+                "answer": 2,
+                "feedback": "After seeing the first green training row.",
+                "reference": "write-a-version-transition",
+                "topic": "Run an isolated, same-input canary",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why use the same checkpoint in both drill releases?",
+                "choices": [
+                  "It removes the need to know which version answered.",
+                  "It isolates the effect of the preprocessing change.",
+                  "It forces their outputs to be identical.",
+                  "The artifact stays constant while the runtime path changes."
+                ],
+                "answer": 1,
+                "feedback": "It retrains the model on identical rows.",
+                "reference": "write-a-version-transition",
+                "topic": "Run an isolated, same-input canary",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "The previous artifact is missing. What should rollback do?",
+                "choices": [
+                  "Delete the active release immediately.",
+                  "Restore only an artifact that can actually load.",
+                  "Report the problem and leave the pointer unchanged.",
+                  "Pick any directory that exists."
+                ],
+                "answer": 2,
+                "feedback": "Copy the corrupt candidate as its own previous version.",
+                "reference": "write-a-version-transition",
+                "topic": "Restore the previous release and verify behavior",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why is a version ID alone insufficient to prove recovery?",
+                "choices": [
+                  "Version IDs count wrong predictions directly.",
+                  "An end-to-end probe checks the active inputs, model, and response.",
+                  "A version can be read only after retraining.",
+                  "The restored runtime must reproduce expected outputs too."
+                ],
+                "answer": 3,
+                "feedback": "Every prediction must be written to disk.",
+                "reference": "write-a-version-transition",
+                "topic": "Restore the previous release and verify behavior",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "What evidence belongs in the incident reflection?",
+                "choices": [
+                  "A promise of future accuracy without measurements.",
+                  "A latency and error measurement, input alert state, and rollback probe result.",
+                  "Report bounded summaries and enough evidence to reproduce the decision.",
+                  "Only the final screen title."
+                ],
+                "answer": 1,
+                "feedback": "Every raw pixel ever sent to the service.",
+                "reference": "write-a-version-transition",
+                "topic": "Mission preparation: tell two incidents apart",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does the independent incident vary?",
+                "choices": [
+                  "The chapter pass rules and all API endpoints.",
+                  "The platform's public sharing mode.",
+                  "The variant tests a smaller shift and a different faulty transform.",
+                  "Window, minimum, threshold and the injected preprocessing fault."
+                ],
+                "answer": 3,
+                "feedback": "The origin of every prior checkpoint.",
+                "reference": "write-a-version-transition",
+                "topic": "Mission preparation: tell two incidents apart",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "The process can answer routes but no artifact loads. Which endpoints should distinguish those states?",
+            "choices": [
+              "GET /predict is always healthier than /healthz.",
+              "GET /healthz is live and GET /readyz is unavailable.",
+              "A live process may still be unable to serve predictions.",
+              "Both endpoints must claim model readiness."
+            ],
+            "answer": 1,
+            "feedback": "GET /metrics must recreate the model.",
+            "reference": "scale-inference-pixels",
+            "topic": "Follow the checkpoint into a service",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "A text/plain request with a 64-byte body arrives on POST /predict. Which check comes first?",
+            "choices": [
+              "The handler checks the declared media type before reading the body.",
+              "Reject unsupported media with 415.",
+              "Load the model again to read the body.",
+              "Try to parse its JSON before deciding."
+            ],
+            "answer": 1,
+            "feedback": "Return 200 and count it as a successful image.",
+            "reference": "scale-inference-pixels",
+            "topic": "Reject an invalid envelope before parsing",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "A learner accepts a list of 784 decimal 2.0 values using int(value). Why is that a contract failure?",
+            "choices": [
+              "The image has 10 channel values.",
+              "Validate exact types before any conversion.",
+              "The service silently accepts noninteger JSON values.",
+              "The device should be a GPU."
+            ],
+            "answer": 2,
+            "feedback": "Every byte must be exactly 255.",
+            "reference": "scale-inference-pixels",
+            "topic": "Keep preprocessing identical to training",
+            "choiceOrder": [
+              2,
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "Sorted handler latencies are [1,2,7,9]. What is nearest-rank p95?",
+            "choices": [
+              "7",
+              "9",
+              "ceil(.95 × 4) gives rank 4.",
+              "4.75"
+            ],
+            "answer": 1,
+            "feedback": "3",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Measure a tail percentile in milliseconds",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "Recent raw successful mean brightness is 0.28 and reference is 0.11. With threshold 0.12 and enough data, which state applies?",
+            "choices": [
+              "The difference is 0.17.",
+              "steady",
+              "shifted",
+              "collecting"
+            ],
+            "answer": 2,
+            "feedback": "not ready",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Separate input drift from model quality",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "The input shift alarm fired while readiness and the fixed canary were unchanged. What should you investigate?",
+            "choices": [
+              "Changes in incoming data or sensors and gather labels if quality is in question.",
+              "Attribute all changes to a candidate release.",
+              "Separate incoming distribution changes from a release-specific error.",
+              "Immediately deploy a new random checkpoint."
+            ],
+            "answer": 0,
+            "feedback": "Stop monitoring since readiness was green.",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Choose a threshold and respond with evidence",
+            "choiceOrder": [
+              1,
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "prompt": "Why can a candidate load successfully with an intact hash and still fail inference validation?",
+            "choices": [
+              "The system skips all code after successful loading.",
+              "An intact hash proves good quality unless the file is large.",
+              "A valid artifact is one part of a release.",
+              "The manifest or service may apply the wrong preprocessing."
+            ],
+            "answer": 3,
+            "feedback": "The checkpoint turns into a confusion matrix.",
+            "reference": "write-a-version-transition",
+            "topic": "Version the runtime contract with the artifact",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "A new release is validated twice in a row. The second command selects the now-current version. What remains in previous?",
+            "choices": [
+              "The candidate itself.",
+              "None regardless of history.",
+              "A no-op must preserve existing rollback history.",
+              "The old release that was displaced by the first activation."
+            ],
+            "answer": 3,
+            "feedback": "An empty checkpoint.",
+            "reference": "write-a-version-transition",
+            "topic": "Record intended state as one pointer update",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "What should an on-call operator confirm after restoring the previous pointer?",
+            "choices": [
+              "Check effects at the serving boundary after restart.",
+              "That the file was renamed, with no service check.",
+              "That one random request returned a 4xx.",
+              "The restarted service reports the prior version and reproduces its same-input scores."
+            ],
+            "answer": 3,
+            "feedback": "That a new model was trained.",
+            "reference": "write-a-version-transition",
+            "topic": "Restore the previous release and verify behavior",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        [
+          {
+            "prompt": "The service accepts up to 8192 bytes inclusive. Which status fits a JSON request declaring 8192 bytes that fails to decode?",
+            "choices": [
+              "413",
+              "400",
+              "415",
+              "The size passes, so the parse failure produces 400."
+            ],
+            "answer": 1,
+            "feedback": "200",
+            "reference": "scale-inference-pixels",
+            "topic": "Reject an invalid envelope before parsing",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "A raw image contains 0 in the first pixel and 255 in the second. What are the stable normalized values in order?",
+            "choices": [
+              "Divide each byte by 255 and preserve order.",
+              "0.0 and 255.0",
+              "0.0 and 1.0",
+              "1.0 and 0.0"
+            ],
+            "answer": 2,
+            "feedback": "0.0 and 0.5",
+            "reference": "scale-inference-pixels",
+            "topic": "Keep preprocessing identical to training",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "A candidate's scores change while its class ID remains the same. Which strongest check catches it?",
+            "choices": [
+              "The top index can remain stable despite a change in underlying scores.",
+              "Measuring whether the process is alive.",
+              "Checking only whether its class is equal.",
+              "Comparing the full score vector on the same input."
+            ],
+            "answer": 3,
+            "feedback": "Counting rows in the dataset.",
+            "reference": "scale-inference-pixels",
+            "topic": "Identify the served release and test parity",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "Of 25 requests, 3 are 400, 2 are 500 and the rest are 200. What are the client and server rates?",
+            "choices": [
+              "Divide each category by 25.",
+              "8% and 12%",
+              "12% and 8%",
+              "20% and 0%"
+            ],
+            "answer": 2,
+            "feedback": "3% and 2%",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Count attempts and classify failure",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "A four-row rolling window is full before one more event arrives. How many rows should the snapshot include?",
+            "choices": [
+              "Append evicts the oldest when capacity is reached.",
+              "1",
+              "5",
+              "4"
+            ],
+            "answer": 3,
+            "feedback": "0",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Keep a bounded recent window",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "What brightness state fits a threshold with only 5 successful observations when the minimum is 6?",
+            "choices": [
+              "The window needs enough valid observations before assigning a shift.",
+              "steady",
+              "collecting",
+              "shifted"
+            ],
+            "answer": 2,
+            "feedback": "false positive",
+            "reference": "detect-a-brightness-shift",
+            "topic": "Separate input drift from model quality",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "Current is A, previous is absent. B fails before its pointer write. What state should remain?",
+            "choices": [
+              "Rejecting a candidate leaves both fields unchanged.",
+              "Current A and no previous.",
+              "Current B and previous A.",
+              "Current A and previous B."
+            ],
+            "answer": 1,
+            "feedback": "Neither release after the error.",
+            "reference": "write-a-version-transition",
+            "topic": "Record intended state as one pointer update",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "A candidate halves all normalized values but has the exact same weights. Which evidence isolates the bug?",
+            "choices": [
+              "Different random images through both versions.",
+              "The changed runtime transform can alter scores from the same checkpoint.",
+              "The hash alone changes whenever preprocessing changes.",
+              "Different score vectors on the very same original input."
+            ],
+            "answer": 3,
+            "feedback": "The oldest log line has a different time.",
+            "reference": "write-a-version-transition",
+            "topic": "Run an isolated, same-input canary",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "What is an appropriate distinction to make after the two incidents?",
+            "choices": [
+              "A healthy process makes both incidents harmless.",
+              "A raw-data shift calls for investigation; a failed fixed canary directs attention to the release.",
+              "All changes to brightness should automatically roll back a version.",
+              "The evidence indicates different failures and different responses."
+            ],
+            "answer": 1,
+            "feedback": "A release rollback proves accuracy on unlabeled traffic.",
+            "reference": "write-a-version-transition",
+            "topic": "Mission preparation: tell two incidents apart",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          }
+        ]
+      ]
+    },
+    "mission": "release-loom-classifier"
   }
 ]
