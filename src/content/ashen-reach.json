@@ -11564,5 +11564,1245 @@
       },
       "reflectionPrompt": "Explain what changed when the spread feature was removed. Compare April counts to the original model and the charge rule. Explain your training-isolation test."
     }
+  },
+  {
+    "id": "screen-out-postcall-fields",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Freeze the pre-call inputs",
+    "competency": "Enforce an allowlist at the time a prediction is made.",
+    "story": "The archive must decide whom to call before any contact starts.",
+    "effect": "Only fields available at the decision enter the feature table.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "available_fields",
+      "starter": "def available_fields(record):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return only supported pre-call examples from the supplied record.",
+      "rules": [
+        "Allowed keys in this practice are job, previous, and poutcome. Omit absent allowed keys and ignore everything else.",
+        "Do not use truthiness to filter values. A previous count of zero is valid. Return a new dictionary."
+      ],
+      "cases": [
+        {
+          "name": "Leaky value present",
+          "args": [
+            {
+              "job": "admin.",
+              "previous": 0,
+              "duration": 35,
+              "y": "no"
+            }
+          ],
+          "expected": {
+            "job": "admin.",
+            "previous": 0
+          }
+        },
+        {
+          "name": "Unknown keys",
+          "args": [
+            {
+              "poutcome": "failure",
+              "campaign": 1,
+              "new_field": 5
+            }
+          ],
+          "expected": {
+            "poutcome": "failure"
+          }
+        },
+        {
+          "name": "No safe inputs",
+          "args": [
+            {
+              "duration": 10
+            }
+          ],
+          "expected": {}
+        }
+      ],
+      "explanation": {
+        "prompt": "Why keep an allowlist instead of dropping only duration?",
+        "choices": [
+          "New post-call columns would otherwise enter by default.",
+          "The code always raises an error.",
+          "The target is safe as an input.",
+          "All raw fields have the same availability."
+        ],
+        "answer": 0,
+        "feedback": "A fixed allowlist names the fields that were checked against the prediction contract."
+      }
+    },
+    "hints": [
+      "Which keys are known before a call?",
+      "Keep present keys even when their value is zero.",
+      "Build a new dictionary by walking the allowed keys."
+    ]
+  },
+  {
+    "id": "order-campaign-splits",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Split the campaign by source order",
+    "competency": "Preserve publication order in train, validation, and test partitions.",
+    "story": "The archive reserves later campaigns for an honest comparison.",
+    "effect": "Earlier fitting cannot learn later labels.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "campaign_periods",
+      "starter": "def campaign_periods(row_ids):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Split ordered IDs into train, validation, and test without shuffling.",
+      "rules": [
+        "First boundary is 3*n//5 and second is 4*n//5. Use half-open slices. Preserve every row and its original position.",
+        "Return a dictionary with keys train, validation, and test. Keep empty partitions for short inputs."
+      ],
+      "cases": [
+        {
+          "name": "Uneven length",
+          "args": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          ],
+          "expected": {
+            "train": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "validation": [
+              4
+            ],
+            "test": [
+              5,
+              6
+            ]
+          }
+        },
+        {
+          "name": "Exact split",
+          "args": [
+            [
+              8,
+              3,
+              7,
+              3,
+              1
+            ]
+          ],
+          "expected": {
+            "train": [
+              8,
+              3,
+              7
+            ],
+            "validation": [
+              3
+            ],
+            "test": [
+              1
+            ]
+          }
+        },
+        {
+          "name": "Empty source",
+          "args": [
+            []
+          ],
+          "expected": {
+            "train": [],
+            "validation": [],
+            "test": []
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why preserve published source order?",
+        "choices": [
+          "The row numbers are guaranteed to be client identifiers.",
+          "The split must always preserve exactly 60 positives.",
+          "The source is ordered by date, and the evaluation should use later rows.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Later held-out rows better reflect temporal changes."
+      },
+      "packages": [
+        "pandas"
+      ]
+    },
+    "hints": [
+      "Which two indices end the development periods?",
+      "The stop position of a slice is excluded.",
+      "Use [0:first], [first:second], and [second:] without sorting by ID."
+    ],
+    "concept": "An honest time proxy uses documented source order and states the limits of that proxy.",
+    "example": {
+      "code": "rows = [\"a\", \"b\", \"c\", \"d\", \"e\"]\nprint(rows[:3], rows[3:4], rows[4:])\n",
+      "note": "Each boundary is the start of the next split."
+    },
+    "prediction": {
+      "prompt": "Which row ends up in the final piece?",
+      "choices": [
+        "c",
+        "The code always raises an error.",
+        "d",
+        "e"
+      ],
+      "answer": 3,
+      "feedback": "The final piece starts at index four."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "normalize_history",
+      "starter": "def normalize_history(rows):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Keep prior-contact counts and convert the no-history sentinel to None.",
+      "rules": [
+        "Each row is [previous_contacts, days_since_contact]. Use a pandas DataFrame. Map 999 to None on output. Leave zeroes unchanged.",
+        "Return [previous_contacts, normalized_days] for each row. Return [] for empty input."
+      ],
+      "cases": [
+        {
+          "name": "Different meanings",
+          "args": [
+            [
+              [
+                0,
+                999
+              ],
+              [
+                3,
+                0
+              ],
+              [
+                2,
+                4
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              null
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        },
+        {
+          "name": "No history",
+          "args": [
+            [
+              [
+                0,
+                999
+              ],
+              [
+                1,
+                999
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              null
+            ],
+            [
+              1,
+              null
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why replace the sentinel before estimating a typical day count?",
+        "choices": [
+          "It is the same measurement as zero.",
+          "999 indicates absence of prior contact rather than elapsed time.",
+          "The sentinel records the current call duration.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Means, medians, and scales must use observed elapsed time."
+      },
+      "packages": [
+        "pandas"
+      ]
+    }
+  },
+  {
+    "id": "encode-unseen-campaign-category",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Encode later categories safely",
+    "competency": "Fit a vocabulary on training and reuse it for future data.",
+    "story": "A later campaign includes a job category the early data did not contain.",
+    "effect": "The model keeps the same number of input columns.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "encode_jobs",
+      "starter": "def encode_jobs(training, later):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return one-hot rows for later categories using the training vocabulary.",
+      "rules": [
+        "Use scikit-learn OneHotEncoder with handle_unknown=\"ignore\" and sparse_output=False. Fit only on the nonempty training list.",
+        "Return lists of integers in the encoder’s natural output order. Unknown later categories have zero for every encoded column."
+      ],
+      "cases": [
+        {
+          "name": "Vocabulary stays fixed",
+          "args": [
+            [
+              "admin.",
+              "retired",
+              "admin."
+            ],
+            [
+              "retired",
+              "new",
+              "admin."
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "One known job",
+          "args": [
+            [
+              "known"
+            ],
+            [
+              "unknown",
+              "known"
+            ]
+          ],
+          "expected": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ]
+        },
+        {
+          "name": "No later rows",
+          "args": [
+            [
+              "known"
+            ],
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why ignore an unseen category rather than refitting during prediction?",
+        "choices": [
+          "Every unseen category means a positive label.",
+          "Predictions must automatically retrain the classifier.",
+          "The model expects the same feature columns it learned.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "New encoder columns would change the input representation."
+      },
+      "packages": [
+        "scikit-learn"
+      ]
+    },
+    "hints": [
+      "What does fit learn from strings?",
+      "Give the encoder one column with one row per record.",
+      "Fit on training and call transform on later rows."
+    ]
+  },
+  {
+    "id": "fit-mixed-type-pipeline",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Fit a mixed-type pipeline",
+    "competency": "Chain train-only category encoding and numeric transformation with a model.",
+    "story": "The archive compares a simple model trained on mixed input types.",
+    "effect": "Both preprocessing and the estimator can be reproduced from one fit.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "predict_toy_campaign",
+      "starter": "def predict_toy_campaign(training, labels, later):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Fit a pipeline that predicts from [job, previous_count] rows.",
+      "rules": [
+        "Use a pandas DataFrame with columns job and previous. Use a ColumnTransformer to one-hot encode job with unseen categories ignored and scale previous with StandardScaler.",
+        "Use DecisionTreeClassifier(max_depth=1, random_state=19). Training contains both binary labels. Fit the pipeline only on training rows and return predicted class integers for later rows.",
+        "The supplied earlier rows have a separating numeric or categorical signal. Return [] for no later inputs."
+      ],
+      "cases": [
+        {
+          "name": "Strong numeric signal",
+          "args": [
+            [
+              [
+                "a",
+                0
+              ],
+              [
+                "a",
+                1
+              ],
+              [
+                "a",
+                7
+              ],
+              [
+                "a",
+                8
+              ]
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              [
+                "new",
+                0
+              ],
+              [
+                "new",
+                8
+              ]
+            ]
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "Clear category split",
+          "args": [
+            [
+              [
+                "a",
+                2
+              ],
+              [
+                "a",
+                2
+              ],
+              [
+                "b",
+                2
+              ],
+              [
+                "b",
+                2
+              ]
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              [
+                "b",
+                2
+              ],
+              [
+                "a",
+                2
+              ]
+            ]
+          ],
+          "expected": [
+            1,
+            0
+          ]
+        },
+        {
+          "name": "Empty prediction batch",
+          "args": [
+            [
+              [
+                "a",
+                0
+              ],
+              [
+                "a",
+                8
+              ]
+            ],
+            [
+              0,
+              1
+            ],
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which objects are fitted by pipeline.fit?",
+        "choices": [
+          "Only the output CSV writer.",
+          "Only the validation thresholds.",
+          "The code always raises an error.",
+          "The transformer and the model."
+        ],
+        "answer": 3,
+        "feedback": "A pipeline fits its transformations before its estimator on the same training data."
+      },
+      "packages": [
+        "pandas",
+        "scikit-learn"
+      ]
+    },
+    "hints": [
+      "Which columns need numeric and categorical transformations?",
+      "Build one transformer with named column lists and put it inside the pipeline.",
+      "Fit once and use predict on the later frame with the same column names."
+    ],
+    "concept": "One fitted pipeline keeps preprocessing and model features aligned across predictions.",
+    "example": {
+      "code": "from sklearn.preprocessing import OneHotEncoder\n\nencoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False)\nencoder.fit([[\"gate\"], [\"quay\"]])\nprint(encoder.transform([[\"quay\"], [\"new\"]]).astype(int).tolist())\n",
+      "note": "The unseen value keeps the same feature shape as the observed training vocabulary."
+    },
+    "prediction": {
+      "prompt": "What is the encoded row for new?",
+      "choices": [
+        "[0, 1]",
+        "[1, 1]",
+        "[0, 0]",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "It matches neither learned category."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "prior_scores",
+      "starter": "def prior_scores(labels, count):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Use the fitted label prior as the same positive-class score for every requested row.",
+      "rules": [
+        "Training labels contain both 0 and 1. Use scikit-learn DummyClassifier with strategy=\"prior\". Fit against one all-zero feature.",
+        "Return positive-class scores with two decimal places. A count of zero produces []."
+      ],
+      "cases": [
+        {
+          "name": "Imbalanced labels",
+          "args": [
+            [
+              0,
+              0,
+              0,
+              1
+            ],
+            3
+          ],
+          "expected": [
+            "0.25",
+            "0.25",
+            "0.25"
+          ]
+        },
+        {
+          "name": "Even labels",
+          "args": [
+            [
+              0,
+              1
+            ],
+            2
+          ],
+          "expected": [
+            "0.50",
+            "0.50"
+          ]
+        },
+        {
+          "name": "No requested rows",
+          "args": [
+            [
+              0,
+              1
+            ],
+            0
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What information does a prior baseline learn?",
+        "choices": [
+          "A new threshold from every test row.",
+          "The relationship between job and target.",
+          "The code always raises an error.",
+          "The proportion of positives in training."
+        ],
+        "answer": 3,
+        "feedback": "Its score is constant, so it provides a useful ranking baseline."
+      },
+      "packages": [
+        "scikit-learn"
+      ]
+    }
+  },
+  {
+    "id": "score-imbalanced-ranking",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Read a ranking score",
+    "competency": "Compare average precision against the positive-rate baseline.",
+    "story": "The archive distinguishes a good ranking from a model that mostly calls people unlikely to subscribe.",
+    "effect": "Ranked scores can be compared against a constant prior.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "report_ap",
+      "starter": "def report_ap(labels, scores):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Report average precision and prevalence as strings with three decimals.",
+      "rules": [
+        "Use sklearn.metrics.average_precision_score on the label order and the corresponding scores. Labels include at least one positive and negative.",
+        "Return keys ap and prevalence. Prevalence is the fraction of labels equal to 1."
+      ],
+      "cases": [
+        {
+          "name": "Perfect order",
+          "args": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0.9,
+              0.1,
+              0.7,
+              0.2
+            ]
+          ],
+          "expected": {
+            "ap": "1.000",
+            "prevalence": "0.500"
+          }
+        },
+        {
+          "name": "Constant scores",
+          "args": [
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.2,
+              0.2,
+              0.2
+            ]
+          ],
+          "expected": {
+            "ap": "0.250",
+            "prevalence": "0.250"
+          }
+        },
+        {
+          "name": "First positive ranked last",
+          "args": [
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.9,
+              0.8,
+              0.7
+            ]
+          ],
+          "expected": {
+            "ap": "0.250",
+            "prevalence": "0.250"
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "What sets the AP of a constant prediction on an evaluation set?",
+        "choices": [
+          "The fraction of positives in that evaluation set.",
+          "The length of the training data.",
+          "The code always raises an error.",
+          "The absolute constant score."
+        ],
+        "answer": 0,
+        "feedback": "All examples tie, so the only complete ranking group has precision equal to prevalence."
+      },
+      "packages": [
+        "scikit-learn"
+      ]
+    },
+    "hints": [
+      "Are you ranking scores or making decisions at a cutoff?",
+      "Call average_precision_score on the true labels and the raw positive scores.",
+      "Report prevalence separately so the same raw AP is interpretable across populations."
+    ]
+  },
+  {
+    "id": "choose-capacity-policy",
+    "chapter_id": "trade-archive",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Fit a call policy to validation",
+    "competency": "Balance missed subscriptions and call load under a validation budget.",
+    "story": "The team can decide its outreach before looking at later results.",
+    "effect": "The call list follows a stated cost and capacity rule.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "main.py",
+      "entry": "choose_call_policy",
+      "starter": "def choose_call_policy(labels, scores, capacity):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Choose a cutoff under a maximum number of validation calls.",
+      "rules": [
+        "Candidates are 0.25, 0.50, 0.75, and 1.01. Call for score >= threshold.",
+        "Skip candidates with more than capacity calls. Minimize FP + 9 × FN. Choose the higher threshold on ties.",
+        "Scores are in [0,1]. Return the chosen threshold formatted with two decimals."
+      ],
+      "cases": [
+        {
+          "name": "Capacity keeps one positive",
+          "args": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0.8,
+              0.7,
+              0.2
+            ],
+            1
+          ],
+          "expected": "0.75"
+        },
+        {
+          "name": "Two slots",
+          "args": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0.8,
+              0.7,
+              0.2
+            ],
+            2
+          ],
+          "expected": "0.50"
+        },
+        {
+          "name": "No slots",
+          "args": [
+            [
+              1,
+              0
+            ],
+            [
+              0.8,
+              0.4
+            ],
+            0
+          ],
+          "expected": "1.01"
+        },
+        {
+          "name": "No positives",
+          "args": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.3
+            ],
+            2
+          ],
+          "expected": "1.01"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can a validation capacity rule be exceeded in a later campaign?",
+        "choices": [
+          "The code always raises an error.",
+          "Later score distributions and prevalence can shift.",
+          "The probability cutoff automatically retrains on later data.",
+          "The later test has no rows."
+        ],
+        "answer": 1,
+        "feedback": "The cap constrains candidate selection on the given group. It is a planning assumption about later load."
+      }
+    },
+    "hints": [
+      "Which candidates fit capacity before you compare costs?",
+      "Count false alarms and missed positives for each feasible candidate.",
+      "Compare (cost, -threshold). The no-call candidate keeps the constraint feasible."
+    ],
+    "concept": "Selection balances error costs and capacity on validation. The holdout shows the policy’s actual later load.",
+    "example": {
+      "code": "risk = [.88, .71, .39, .12]\nfor cutoff in (.50, .75, 1.01):\n    print(cutoff, sum(value >= cutoff for value in risk))\n",
+      "note": "Higher thresholds can reduce call load, even when the model scores stay fixed."
+    },
+    "prediction": {
+      "prompt": "Which shown cutoff calls exactly one record?",
+      "choices": [
+        "1.01",
+        "The code always raises an error.",
+        "0.50",
+        "0.75"
+      ],
+      "answer": 3,
+      "feedback": "Only the .88 score meets .75."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "slice_decisions",
+      "starter": "def slice_decisions(rows, threshold):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Count false alarms and misses separately by prior-contact history.",
+      "rules": [
+        "Each row is [had_prior_contact, score, label]. Use the supplied threshold with equality included.",
+        "Return prior_contact and no_prior_contact keys. Each value contains rows, fp, and fn, even when a group is empty."
+      ],
+      "cases": [
+        {
+          "name": "Two different errors",
+          "args": [
+            [
+              [
+                true,
+                0.4,
+                1
+              ],
+              [
+                true,
+                0.8,
+                0
+              ],
+              [
+                false,
+                0.7,
+                1
+              ],
+              [
+                false,
+                0.2,
+                0
+              ]
+            ],
+            0.5
+          ],
+          "expected": {
+            "prior_contact": {
+              "rows": 2,
+              "fp": 1,
+              "fn": 1
+            },
+            "no_prior_contact": {
+              "rows": 2,
+              "fp": 0,
+              "fn": 0
+            }
+          }
+        },
+        {
+          "name": "Boundary and missing group",
+          "args": [
+            [
+              [
+                false,
+                0.5,
+                0
+              ]
+            ],
+            0.5
+          ],
+          "expected": {
+            "prior_contact": {
+              "rows": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_prior_contact": {
+              "rows": 1,
+              "fp": 1,
+              "fn": 0
+            }
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why report a slice’s row count beside its errors?",
+        "choices": [
+          "Any smaller group is automatically fair.",
+          "The code always raises an error.",
+          "A count helps tell a small slice from a broad pattern.",
+          "The row count is an input to model fitting."
+        ],
+        "answer": 2,
+        "feedback": "The same number of misses can represent different rates in slices of different sizes."
+      }
+    }
+  },
+  {
+    "id": "before-the-call",
+    "chapter_id": "trade-archive",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Before the Call",
+    "competency": "Deliver a reproducible public-data ML walkthrough with defensible choices.",
+    "story": "The archive must decide which contacts to prioritize while it still has a chance to change the call list.",
+    "effect": "The campaign report explains who the rule calls and what its mistakes cost.",
+    "location": "The Trade Archive",
+    "task": {
+      "filename": "evaluate_calls.py",
+      "starter": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom bank_data import INPUT_FIELDS, labels, load_records, select_inputs, split_in_order\nfrom bank_models import build_models\nfrom score_calls import MAX_CALL_RATE, MISSED_COST, average_precision, choose_policy, decision_metrics\n\n\ndef evaluation(path):\n    frame = load_records(path)\n    # Fit on earlier rows, select on validation, and report on held-out rows.\n    raise NotImplementedError\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Evaluate a pre-call subscription model on later campaign rows.\")\n    parser.add_argument(\"data\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        summary, errors = evaluation(args.data)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(summary, indent=2) + \"\\n\", encoding=\"utf-8\")\n            with (staged / \"errors.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n                writer = csv.writer(file, lineterminator=\"\\n\")\n                writer.writerow([\"row_index\", \"history\", \"score\", \"error\"])\n                writer.writerows(errors)\n            staged.rename(args.out)\n    except (ValueError, TypeError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote campaign evaluation and error slices.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "pandas",
+        "scikit-learn"
+      ],
+      "objective": "Train and compare pre-call models on UCI Bank Marketing and defend the evaluation in a portfolio walkthrough.",
+      "rules": [
+        "Use the supplied loader and feature order. SELECT only job, housing, loan, poutcome, previous, and pdays. Map pdays=999 to missing. Do not modify raw input.",
+        "Split in source row order at 3*n//5 and 4*n//5 with all rows retained. Each split needs both labels. Fit everything on train.",
+        "Build DummyClassifier(strategy=\"prior\"), logistic regression (max_iter 400, random_state 19), and a tree (max_depth 4, min_samples_leaf 8, random_state 19). Give each real model its own pipeline.",
+        "Use SimpleImputer(strategy=\"median\", add_indicator=True, keep_empty_features=True) then StandardScaler for numeric columns; use OneHotEncoder(handle_unknown=\"ignore\") for categorical columns. Put preprocessing in a ColumnTransformer inside each pipeline.",
+        "Choose logistic or tree by highest validation average precision, with ties going to logistic. Use positive probabilities, not hard labels. Scan thresholds 0.05 through 1.00 in increments of 0.05 and the no-call option 1.01. Minimize FP + 9 × FN, breaking ties by higher threshold. Set MAX_CALL_RATE to None so every validation cutoff can compete.",
+        "Keep the selected model and cutoff fixed on later rows. Report average precision for all three models, counts and rates for the selected policy, and two slices for pdays=999 or recorded prior contact. Use the report fields in the mission preparation reading.",
+        "Write one error row per false positive or false negative, with zero-based input row index, history, score, and unproductive_call or missed_subscription. The provided CLI writes the files.",
+        "Add a leakage regression by changing duration and y while keeping pre-call inputs fixed. Document your setup and verification commands. Export the ZIP and run the full dataset. Explain one held-out error, the capacity or cost choice, and one limit of the data in your README."
+      ],
+      "project": {
+        "archive": "before-the-call",
+        "argv": [
+          "data/practice.csv",
+          "--out",
+          "sample-evaluation"
+        ],
+        "assets": {
+          "fetch_data.py": "\"\"\"Fetch the pinned UCI archive and copy its known full CSV member.\"\"\"\nfrom argparse import ArgumentParser\nfrom hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom urllib.request import urlopen\nfrom zipfile import ZipFile\n\nURL = \"https://archive.ics.uci.edu/static/public/222/bank+marketing.zip\"\nARCHIVE_HASH = \"e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4\"\n\n\ndef main():\n    parser = ArgumentParser(description=__doc__)\n    parser.add_argument(\"--out\", type=Path, default=Path(\"data/bank-additional-full.csv\"))\n    args = parser.parse_args()\n    with urlopen(URL, timeout=30) as response:\n        data = response.read(2 * 1024 * 1024)\n    if sha256(data).hexdigest() != ARCHIVE_HASH:\n        raise SystemExit(\"UCI archive differs from the pinned source\")\n    with ZipFile(BytesIO(data)) as outer, ZipFile(BytesIO(outer.read(\"bank-additional.zip\"))) as inner:\n        content = inner.read(\"bank-additional/bank-additional-full.csv\")\n    args.out.parent.mkdir(parents=True, exist_ok=True)\n    with args.out.open(\"xb\") as output:\n        output.write(content)\n    print(f\"Saved {args.out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "bank_contract.py": "from contextlib import redirect_stdout\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nimport numpy as np\nimport pandas as pd\n\nfrom bank_data import INPUT_FIELDS, labels, load_records, select_inputs, split_in_order\nfrom bank_models import build_models\nfrom evaluate_calls import evaluation, main\nfrom score_calls import MAX_CALL_RATE, average_precision, choose_policy, decision_metrics\n\nROOT = Path(__file__).resolve().parent\nEXPECTED_CALL_LIMIT = None\nSAMPLE = ROOT / \"data/practice.csv\"\n\n\nclass CapstoneContract(unittest.TestCase):\n    def test_allowlist_missing_and_zero(self):\n        raw = load_records(SAMPLE).iloc[:3].copy()\n        raw[\"pdays\"] = [999, 0, 5]\n        result = select_inputs(raw)\n        self.assertEqual(result.columns.tolist(), list(INPUT_FIELDS))\n        self.assertTrue(np.isnan(result[\"pdays\"].iloc[0]))\n        self.assertEqual(result[\"pdays\"].iloc[1:].tolist(), [0, 5])\n        self.assertEqual(raw[\"pdays\"].tolist(), [999, 0, 5])\n\n    def test_ordered_splits_and_missing_class(self):\n        frame = load_records(SAMPLE)\n        parts = split_in_order(frame)\n        self.assertEqual([len(item) for item in parts.values()], [247, 82, 83])\n        self.assertEqual([part.index[0] for part in parts.values()], [0, 247, 329])\n        with self.assertRaises(ValueError):\n            split_in_order(frame.assign(y=\"no\"))\n\n    def test_pipelines_fit_on_train_and_handle_unseen_categories(self):\n        parts = split_in_order(load_records(SAMPLE))\n        features = select_inputs(parts[\"train\"])\n        y = labels(parts[\"train\"])\n        rare = features.iloc[:2].copy().assign(job=\"new_category\")\n        models = build_models()\n        self.assertEqual(set(models), {\"prior\", \"logistic\", \"tree\"})\n        for name, model in models.items():\n            with self.subTest(model=name):\n                model.fit(features, y)\n                p = model.predict_proba(rare)[:, 1]\n                self.assertEqual(len(p), 2)\n                self.assertTrue(np.isfinite(p).all())\n                if name != \"prior\":\n                    prep = model.named_steps[\"prepare\"]\n                    categories = prep.named_transformers_[\"categorical\"].categories_[0]\n                    self.assertNotIn(\"new_category\", categories)\n        self.assertAlmostEqual(models[\"prior\"].predict_proba(rare)[0, 1], y.mean())\n\n    def test_imbalanced_metric_and_threshold(self):\n        self.assertAlmostEqual(average_precision([1, 0, 1, 0], [.2, .2, .2, .2]), .5)\n        self.assertAlmostEqual(average_precision([1, 0, 1, 0], [.9, .1, .8, .2]), 1.)\n        self.assertEqual(decision_metrics([1, 0], [0, 0])[\"precision\"], None)\n        with self.assertRaises(ValueError):\n            decision_metrics([1, 0], [1])\n        scores, target = [.95, .89, .5, .1, .05], [1, 1, 0, 0, 0]\n        cutoff, cost = choose_policy(target, scores)\n        self.assertEqual(MAX_CALL_RATE, EXPECTED_CALL_LIMIT)\n        if EXPECTED_CALL_LIMIT is None:\n            self.assertEqual((cutoff, cost), (.85, 0))\n        else:\n            self.assertEqual((cutoff, cost), (.95, 9))\n\n    def test_heldout_changes_cannot_select_model_or_policy(self):\n        summary, errors = evaluation(SAMPLE)\n        later = summary[\"partitions\"][\"test\"][\"rows\"]\n        self.assertEqual(summary[\"features\"], list(INPUT_FIELDS))\n        self.assertGreater(len(errors), 0)\n        self.assertEqual(sum(s[\"rows\"] for s in summary[\"test_by_history\"].values()), later)\n        self.assertAlmostEqual(summary[\"test_average_precision\"][\"prior\"], summary[\"partitions\"][\"test\"][\"positive_rate\"])\n        self.assertEqual(summary[\"selected_model\"], max((\"logistic\", \"tree\"), key=summary[\"validation_average_precision\"].get))\n        self.assertEqual(summary[\"max_validation_call_rate\"], EXPECTED_CALL_LIMIT)\n        if EXPECTED_CALL_LIMIT is not None:\n            self.assertLessEqual(summary[\"validation_call_rate\"], EXPECTED_CALL_LIMIT)\n        changed = load_records(SAMPLE)\n        changed.loc[329:, \"y\"] = changed.loc[329:, \"y\"].map({\"yes\": \"no\", \"no\": \"yes\"})\n        changed.loc[329:, \"job\"] = \"new_category_only_in_test\"\n        changed.loc[329:, \"duration\"] = 99999\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"other.csv\"\n            changed.to_csv(path, sep=\";\", index=False)\n            alternate, _ = evaluation(path)\n        for key in (\"validation_average_precision\", \"selected_model\", \"threshold\", \"validation_cost\"):\n            self.assertEqual(alternate[key], summary[key])\n        self.assertNotEqual(alternate[\"test_average_precision\"], summary[\"test_average_precision\"])\n\n    def test_cli_portfolio_reports(self):\n        with TemporaryDirectory() as folder:\n            target = Path(folder) / \"report\"\n            with patch(\"sys.argv\", [\"evaluate_calls.py\", str(SAMPLE), \"--out\", str(target)]), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            report = json.loads((target / \"report.json\").read_text())\n            with (target / \"errors.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                errors = list(csv.DictReader(source))\n            result = report[\"test_selected_policy\"]\n            self.assertEqual(len(errors), result[\"fp\"] + result[\"fn\"])\n            self.assertEqual(set(errors[0]), {\"row_index\", \"history\", \"score\", \"error\"})\n",
+          "requirements.txt": "joblib==1.4.0\nnumpy==2.0.2\npandas==2.2.3\npython-dateutil==2.9.0.post0\npytz==2024.1\nscikit-learn==1.6.1\nscipy==1.14.1\nsix==1.16.0\nthreadpoolctl==3.5.0\ntzdata==2024.2\n",
+          "data/practice.csv": "job;housing;loan;poutcome;previous;pdays;duration;y\nhousemaid;no;no;nonexistent;0;999;261;no\nservices;yes;no;nonexistent;0;999;229;no\nservices;no;no;nonexistent;0;999;146;no\nservices;no;no;nonexistent;0;999;357;no\nservices;no;no;nonexistent;0;999;455;no\nentrepreneur;no;no;nonexistent;0;999;153;no\nadmin.;yes;yes;nonexistent;0;999;65;no\nself-employed;yes;no;nonexistent;0;999;144;no\nblue-collar;yes;no;nonexistent;0;999;162;no\ntechnician;yes;no;nonexistent;0;999;296;no\nentrepreneur;no;no;nonexistent;0;999;214;no\nblue-collar;no;no;nonexistent;0;999;548;no\ntechnician;no;no;nonexistent;0;999;65;no\nblue-collar;yes;no;nonexistent;0;999;338;no\nblue-collar;no;no;nonexistent;0;999;190;no\nadmin.;yes;yes;nonexistent;0;999;10;no\nunemployed;no;no;nonexistent;0;999;241;no\nmanagement;no;no;nonexistent;0;999;393;no\nblue-collar;no;no;nonexistent;0;999;109;no\nblue-collar;yes;no;nonexistent;0;999;280;no\nself-employed;yes;no;nonexistent;0;999;1002;no\ntechnician;yes;no;nonexistent;0;999;101;no\nblue-collar;yes;no;nonexistent;0;999;145;no\nentrepreneur;yes;no;nonexistent;0;999;53;no\nadmin.;no;yes;nonexistent;0;999;766;no\nblue-collar;no;no;nonexistent;0;999;245;no\nservices;no;no;nonexistent;0;999;168;no\nadmin.;no;no;nonexistent;0;999;231;no\ntechnician;no;no;nonexistent;0;999;568;no\nblue-collar;yes;no;nonexistent;0;999;378;no\ntechnician;no;no;nonexistent;0;999;402;no\nadmin.;no;no;nonexistent;0;999;312;no\nservices;yes;yes;nonexistent;0;999;75;no\nblue-collar;no;no;nonexistent;0;999;544;no\nblue-collar;no;no;nonexistent;0;999;73;no\nstudent;yes;no;nonexistent;0;999;213;no\nblue-collar;no;no;nonexistent;0;999;134;no\ntechnician;no;yes;nonexistent;0;999;335;no\nblue-collar;yes;no;nonexistent;0;999;128;no\nadmin.;no;no;nonexistent;0;999;311;no\nblue-collar;unknown;unknown;nonexistent;0;999;190;no\nblue-collar;yes;yes;nonexistent;0;999;400;no\nservices;yes;no;nonexistent;0;999;85;no\ntechnician;unknown;unknown;nonexistent;0;999;154;no\nblue-collar;yes;no;nonexistent;0;999;61;no\nadmin.;yes;no;nonexistent;0;999;169;no\nblue-collar;yes;no;nonexistent;0;999;446;no\ntechnician;no;no;nonexistent;0;999;1106;no\nservices;yes;yes;nonexistent;0;999;125;no\ntechnician;no;no;nonexistent;0;999;443;no\nunknown;no;no;nonexistent;0;999;254;no\nblue-collar;no;yes;nonexistent;0;999;534;no\nself-employed;unknown;unknown;nonexistent;0;999;38;no\nblue-collar;yes;no;nonexistent;0;999;248;no\nblue-collar;no;no;nonexistent;0;999;92;no\ntechnician;no;no;nonexistent;0;999;224;no\nadmin.;no;no;nonexistent;0;999;96;no\nblue-collar;yes;no;nonexistent;0;999;306;no\nmanagement;yes;no;nonexistent;0;999;48;no\nunknown;no;no;nonexistent;0;999;130;no\nblue-collar;no;no;nonexistent;0;999;99;no\ntechnician;no;no;nonexistent;0;999;253;no\nadmin.;yes;no;nonexistent;0;999;181;no\nadmin.;no;no;nonexistent;0;999;62;no\nretired;no;no;nonexistent;0;999;107;no\ntechnician;no;yes;nonexistent;0;999;217;no\nblue-collar;yes;no;nonexistent;0;999;185;no\nblue-collar;no;no;nonexistent;0;999;129;no\nblue-collar;no;no;nonexistent;0;999;340;no\nretired;yes;no;nonexistent;0;999;138;no\ntechnician;no;no;nonexistent;0;999;27;no\nadmin.;no;yes;nonexistent;0;999;364;no\nservices;yes;no;nonexistent;0;999;102;no\ntechnician;yes;no;nonexistent;0;999;182;no\nadmin.;yes;no;nonexistent;0;999;198;no\nadmin.;yes;no;nonexistent;0;999;96;no\nadmin.;yes;no;nonexistent;0;999;34;no\nadmin.;no;yes;nonexistent;0;999;30;no\ntechnician;no;no;nonexistent;0;999;362;no\nblue-collar;yes;yes;nonexistent;0;999;354;no\nblue-collar;no;no;nonexistent;0;999;184;no\nblue-collar;no;no;nonexistent;0;999;358;no\nadmin.;yes;no;nonexistent;0;999;186;no\nblue-collar;no;no;nonexistent;0;999;208;no\nblue-collar;yes;no;nonexistent;0;999;183;no\nadmin.;yes;no;nonexistent;0;999;407;no\nhousemaid;yes;no;nonexistent;0;999;85;no\nadmin.;no;no;nonexistent;0;999;84;no\nblue-collar;no;no;nonexistent;0;999;142;no\nblue-collar;no;no;nonexistent;0;999;164;no\nhousemaid;no;no;nonexistent;0;999;92;no\nblue-collar;no;yes;nonexistent;0;999;188;no\nentrepreneur;yes;no;nonexistent;0;999;168;no\nblue-collar;unknown;unknown;nonexistent;0;999;144;no\ntechnician;no;yes;nonexistent;0;999;145;no\nentrepreneur;no;no;nonexistent;0;999;60;no\ntechnician;no;no;nonexistent;0;999;151;no\nadmin.;yes;no;nonexistent;0;999;96;no\nadmin.;no;no;nonexistent;0;999;490;no\nadmin.;yes;no;nonexistent;0;999;320;no\nadmin.;no;no;nonexistent;0;999;203;no\nblue-collar;yes;no;nonexistent;0;999;64;no\nadmin.;no;no;nonexistent;0;999;188;no\nstudent;yes;no;nonexistent;0;999;178;no\nentrepreneur;no;no;nonexistent;0;999;78;no\nadmin.;yes;yes;nonexistent;0;999;287;no\nblue-collar;yes;no;nonexistent;0;999;85;no\nadmin.;no;yes;nonexistent;0;999;277;no\nblue-collar;yes;no;nonexistent;0;999;192;no\nmanagement;yes;no;nonexistent;0;999;300;no\nmanagement;yes;no;nonexistent;0;999;89;no\nstudent;no;no;nonexistent;0;999;618;yes\nblue-collar;yes;no;nonexistent;0;999;83;no\nhousemaid;yes;no;nonexistent;0;999;93;no\nservices;no;no;nonexistent;0;999;73;no\nservices;unknown;unknown;nonexistent;0;999;48;no\nadmin.;yes;no;nonexistent;0;999;12;no\nadmin.;no;no;nonexistent;0;999;11;no\nblue-collar;yes;no;nonexistent;0;999;83;no\nadmin.;yes;yes;nonexistent;0;999;9;no\nservices;no;no;nonexistent;0;999;322;no\ntechnician;yes;no;nonexistent;0;999;182;no\nhousemaid;yes;no;nonexistent;0;999;220;no\nadmin.;no;yes;nonexistent;0;999;634;no\nblue-collar;yes;no;nonexistent;0;999;227;no\nadmin.;yes;no;nonexistent;0;999;248;no\nservices;no;no;nonexistent;0;999;104;no\nentrepreneur;yes;no;nonexistent;0;999;100;no\nadmin.;no;no;nonexistent;0;999;136;no\nself-employed;no;no;nonexistent;0;999;361;no\nservices;no;no;nonexistent;0;999;262;no\nadmin.;unknown;unknown;nonexistent;0;999;183;no\ntechnician;yes;no;nonexistent;0;999;65;no\nadmin.;no;yes;nonexistent;0;999;31;no\nblue-collar;no;yes;nonexistent;0;999;271;no\ntechnician;yes;no;nonexistent;0;999;121;no\nblue-collar;yes;no;nonexistent;0;999;45;no\nblue-collar;no;no;nonexistent;0;999;771;yes\nadmin.;no;no;nonexistent;0;999;229;no\ntechnician;yes;yes;nonexistent;0;999;906;no\nmanagement;yes;yes;nonexistent;0;999;1041;yes\ntechnician;no;no;nonexistent;0;999;179;no\nmanagement;yes;no;nonexistent;0;999;138;no\nmanagement;yes;no;nonexistent;0;999;216;no\nadmin.;yes;no;nonexistent;0;999;109;no\nentrepreneur;no;yes;nonexistent;0;999;280;no\nblue-collar;yes;no;nonexistent;0;999;122;no\nadmin.;no;yes;nonexistent;0;999;270;no\nretired;yes;no;nonexistent;0;999;239;no\ntechnician;no;no;nonexistent;0;999;98;no\nentrepreneur;yes;no;nonexistent;0;999;109;no\nblue-collar;no;no;nonexistent;0;999;136;no\nadmin.;yes;no;nonexistent;0;999;120;no\nadmin.;no;no;nonexistent;0;999;487;no\nblue-collar;no;no;nonexistent;0;999;482;no\nblue-collar;yes;no;nonexistent;0;999;635;yes\nblue-collar;yes;no;nonexistent;0;999;120;no\nblue-collar;yes;no;nonexistent;0;999;108;no\nself-employed;no;no;nonexistent;0;999;761;no\nentrepreneur;yes;no;nonexistent;0;999;354;no\nservices;yes;no;nonexistent;0;999;40;no\nblue-collar;yes;yes;nonexistent;0;999;599;no\ntechnician;yes;no;nonexistent;0;999;124;no\nservices;no;no;nonexistent;0;999;97;no\nadmin.;yes;no;nonexistent;0;999;58;no\nmanagement;yes;no;nonexistent;0;999;280;no\ntechnician;yes;yes;nonexistent;0;999;166;no\nblue-collar;no;no;nonexistent;0;999;161;no\ntechnician;no;yes;nonexistent;0;999;168;no\ntechnician;yes;no;nonexistent;0;999;72;no\nblue-collar;yes;no;nonexistent;0;999;732;no\nblue-collar;no;no;nonexistent;0;999;803;no\ntechnician;yes;yes;nonexistent;0;999;483;no\nblue-collar;yes;yes;nonexistent;0;999;138;no\nadmin.;yes;no;nonexistent;0;999;319;no\nadmin.;no;no;nonexistent;0;999;60;no\nservices;no;yes;nonexistent;0;999;264;no\nadmin.;yes;yes;nonexistent;0;999;10;no\ntechnician;yes;no;nonexistent;0;999;261;no\nblue-collar;no;yes;nonexistent;0;999;171;no\nblue-collar;no;no;nonexistent;0;999;105;no\nunemployed;no;no;nonexistent;0;999;161;no\nadmin.;yes;no;nonexistent;0;999;486;no\nblue-collar;yes;yes;nonexistent;0;999;184;no\ntechnician;no;no;nonexistent;0;999;190;no\nservices;yes;no;nonexistent;0;999;543;no\nunemployed;no;no;nonexistent;0;999;74;no\ntechnician;yes;yes;nonexistent;0;999;58;no\nservices;yes;no;nonexistent;0;999;34;no\ntechnician;yes;yes;nonexistent;0;999;679;no\nentrepreneur;no;no;nonexistent;0;999;487;yes\nblue-collar;no;no;nonexistent;0;999;67;no\nadmin.;yes;no;nonexistent;0;999;146;no\nadmin.;no;no;nonexistent;0;999;127;no\nadmin.;no;no;nonexistent;0;999;739;yes\nself-employed;yes;no;nonexistent;0;999;63;no\nmanagement;yes;no;nonexistent;0;999;109;no\ntechnician;yes;no;nonexistent;0;999;142;no\nadmin.;no;no;nonexistent;0;999;111;no\ntechnician;no;yes;nonexistent;0;999;100;no\nself-employed;yes;no;nonexistent;0;999;219;no\nself-employed;no;no;nonexistent;0;999;69;no\nadmin.;no;no;nonexistent;0;999;79;no\ntechnician;no;no;nonexistent;0;999;339;no\ntechnician;no;no;nonexistent;0;999;63;no\ntechnician;no;yes;nonexistent;0;999;587;yes\ntechnician;yes;no;nonexistent;0;999;168;no\nblue-collar;no;no;nonexistent;0;999;325;no\ntechnician;yes;no;nonexistent;0;999;84;no\nblue-collar;yes;no;nonexistent;0;999;205;no\ntechnician;yes;no;nonexistent;0;999;260;no\nadmin.;yes;no;nonexistent;0;999;618;yes\ntechnician;no;no;nonexistent;0;999;219;no\nretired;unknown;unknown;nonexistent;0;999;82;no\nadmin.;yes;no;nonexistent;0;999;125;no\ntechnician;yes;no;nonexistent;0;999;139;no\nunemployed;yes;yes;nonexistent;0;999;100;no\ntechnician;yes;no;nonexistent;0;999;78;no\nservices;no;no;nonexistent;0;999;153;no\nadmin.;yes;no;nonexistent;0;999;138;no\ntechnician;yes;no;nonexistent;0;999;174;no\nadmin.;no;yes;nonexistent;0;999;220;no\nservices;unknown;unknown;nonexistent;0;999;282;no\ntechnician;no;no;nonexistent;0;999;511;no\nblue-collar;yes;no;nonexistent;0;999;586;no\ntechnician;yes;yes;nonexistent;0;999;73;no\ntechnician;yes;no;nonexistent;0;999;195;no\nadmin.;no;no;nonexistent;0;999;197;no\ntechnician;no;no;nonexistent;0;999;91;no\nblue-collar;yes;no;nonexistent;0;999;64;no\nretired;yes;no;nonexistent;0;999;90;no\ntechnician;unknown;unknown;nonexistent;0;999;123;no\nadmin.;yes;no;nonexistent;0;999;84;no\ntechnician;yes;no;nonexistent;0;999;105;no\nadmin.;yes;no;nonexistent;0;999;117;no\ntechnician;no;no;nonexistent;0;999;110;no\ntechnician;yes;no;nonexistent;0;999;13;no\nadmin.;yes;no;nonexistent;0;999;259;no\nblue-collar;yes;no;nonexistent;0;999;73;no\nadmin.;no;no;nonexistent;0;999;186;no\nunknown;no;no;nonexistent;0;999;235;yes\nunemployed;yes;no;nonexistent;0;999;486;yes\nadmin.;yes;no;nonexistent;0;999;389;no\nadmin.;yes;no;nonexistent;0;999;407;no\nentrepreneur;yes;no;nonexistent;0;999;2462;yes\nself-employed;no;no;nonexistent;0;999;96;no\nadmin.;unknown;unknown;failure;1;999;295;no\nadmin.;yes;no;nonexistent;0;999;960;no\nself-employed;no;no;nonexistent;0;999;94;no\nblue-collar;no;no;nonexistent;0;999;132;no\nadmin.;yes;no;nonexistent;0;999;288;no\nself-employed;unknown;unknown;nonexistent;0;999;121;no\nmanagement;no;no;nonexistent;0;999;139;no\nmanagement;yes;no;nonexistent;0;999;267;no\nadmin.;no;no;failure;1;999;201;no\nadmin.;yes;no;nonexistent;0;999;134;no\nadmin.;yes;no;failure;1;999;185;no\nentrepreneur;yes;no;nonexistent;0;999;95;no\nblue-collar;yes;no;nonexistent;0;999;85;no\nservices;yes;no;nonexistent;0;999;772;no\nblue-collar;no;no;nonexistent;0;999;625;no\nblue-collar;no;yes;nonexistent;0;999;188;no\nblue-collar;no;no;nonexistent;0;999;37;no\nblue-collar;no;no;failure;1;999;71;no\nadmin.;yes;no;nonexistent;0;999;114;no\nservices;yes;no;nonexistent;0;999;80;no\nblue-collar;yes;no;nonexistent;0;999;81;no\nadmin.;no;no;failure;1;999;105;no\nentrepreneur;yes;no;nonexistent;0;999;201;no\nself-employed;yes;no;nonexistent;0;999;317;no\ntechnician;no;no;nonexistent;0;999;21;no\nadmin.;no;no;failure;1;999;110;no\nblue-collar;yes;no;nonexistent;0;999;451;no\nadmin.;no;no;nonexistent;0;999;218;no\nservices;yes;no;nonexistent;0;999;120;no\ntechnician;no;no;nonexistent;0;999;394;no\nunemployed;yes;no;nonexistent;0;999;122;no\nadmin.;yes;no;nonexistent;0;999;154;yes\nretired;yes;no;nonexistent;0;999;48;no\nmanagement;yes;no;failure;1;999;141;no\ntechnician;yes;no;nonexistent;0;999;625;no\nservices;no;no;nonexistent;0;999;1090;no\nblue-collar;yes;no;nonexistent;0;999;97;no\nblue-collar;yes;yes;failure;1;999;120;no\ntechnician;yes;no;nonexistent;0;999;530;yes\nblue-collar;yes;no;nonexistent;0;999;95;no\nmanagement;no;no;failure;1;999;121;no\nmanagement;no;yes;nonexistent;0;999;35;no\nentrepreneur;yes;no;nonexistent;0;999;567;no\nblue-collar;yes;no;nonexistent;0;999;434;no\nadmin.;yes;no;nonexistent;0;999;237;no\nblue-collar;no;no;failure;1;999;208;no\nblue-collar;no;no;nonexistent;0;999;422;no\nblue-collar;yes;no;nonexistent;0;999;218;no\ntechnician;yes;no;nonexistent;0;999;415;no\ntechnician;yes;no;nonexistent;0;999;199;no\nservices;yes;no;nonexistent;0;999;16;no\nadmin.;yes;no;nonexistent;0;999;63;no\ntechnician;yes;no;nonexistent;0;999;16;no\nentrepreneur;yes;no;nonexistent;0;999;58;no\nretired;no;no;failure;1;999;356;yes\nadmin.;yes;no;nonexistent;0;999;167;no\nadmin.;unknown;unknown;nonexistent;0;999;1277;yes\nadmin.;yes;yes;success;1;2;68;no\nadmin.;no;no;nonexistent;0;999;1143;yes\nadmin.;yes;no;nonexistent;0;999;77;no\nmanagement;no;no;nonexistent;0;999;150;no\nservices;no;no;nonexistent;0;999;259;no\nblue-collar;no;no;failure;1;999;141;no\nadmin.;no;no;nonexistent;0;999;41;no\ntechnician;yes;no;failure;1;999;185;no\nservices;yes;no;failure;1;999;152;no\nentrepreneur;yes;no;failure;1;999;187;no\nblue-collar;no;yes;nonexistent;0;999;179;no\ntechnician;yes;yes;nonexistent;0;999;754;yes\nblue-collar;no;no;nonexistent;0;999;77;no\nadmin.;yes;no;nonexistent;0;999;171;no\nmanagement;no;no;failure;1;999;647;yes\nservices;yes;yes;nonexistent;0;999;332;no\nservices;no;yes;failure;1;999;50;no\nadmin.;yes;no;failure;1;999;255;no\nadmin.;yes;no;failure;1;999;57;no\nself-employed;no;no;nonexistent;0;999;263;no\nadmin.;no;no;nonexistent;0;999;308;yes\nservices;yes;no;nonexistent;0;999;77;no\nadmin.;no;no;failure;1;999;682;yes\nblue-collar;yes;no;nonexistent;0;999;267;no\ntechnician;yes;no;nonexistent;0;999;262;no\nblue-collar;yes;yes;nonexistent;0;999;239;no\nmanagement;yes;no;failure;1;999;288;no\nentrepreneur;no;no;failure;1;999;238;no\nservices;yes;no;nonexistent;0;999;255;no\nentrepreneur;no;no;nonexistent;0;999;612;yes\nadmin.;yes;no;failure;1;999;816;no\nservices;no;no;nonexistent;0;999;262;no\ntechnician;no;no;failure;1;999;234;no\nblue-collar;no;yes;failure;1;999;101;no\nblue-collar;yes;no;nonexistent;0;999;173;no\nentrepreneur;no;no;nonexistent;0;999;104;no\ntechnician;yes;no;failure;1;999;201;no\nretired;no;no;failure;1;999;109;no\nblue-collar;no;no;nonexistent;0;999;56;no\nentrepreneur;yes;no;nonexistent;0;999;491;no\nservices;yes;yes;nonexistent;0;999;10;no\nblue-collar;no;no;nonexistent;0;999;263;no\nadmin.;no;yes;nonexistent;0;999;240;no\ntechnician;yes;yes;nonexistent;0;999;175;no\nblue-collar;yes;no;nonexistent;0;999;265;no\nblue-collar;yes;no;nonexistent;0;999;908;no\nblue-collar;yes;no;nonexistent;0;999;73;no\nblue-collar;yes;no;nonexistent;0;999;181;no\nblue-collar;no;no;failure;1;999;87;no\nservices;no;no;nonexistent;0;999;200;no\ntechnician;no;no;nonexistent;0;999;232;no\ntechnician;no;no;nonexistent;0;999;49;no\nblue-collar;yes;no;nonexistent;0;999;410;no\nadmin.;no;no;nonexistent;0;999;325;no\nadmin.;yes;no;nonexistent;0;999;197;no\nadmin.;yes;yes;nonexistent;0;999;121;no\nadmin.;yes;yes;nonexistent;0;999;65;no\nadmin.;yes;no;failure;2;999;293;no\nadmin.;no;no;failure;1;999;362;no\nentrepreneur;yes;no;failure;1;999;294;no\nunemployed;no;no;nonexistent;0;999;232;yes\nadmin.;yes;no;nonexistent;0;999;116;no\ntechnician;yes;no;nonexistent;0;999;138;no\nadmin.;no;no;failure;1;999;352;yes\nadmin.;yes;yes;nonexistent;0;999;263;no\nadmin.;no;no;nonexistent;0;999;114;no\nadmin.;yes;no;nonexistent;0;999;457;no\nadmin.;no;no;nonexistent;0;999;59;no\nstudent;no;no;failure;2;13;332;yes\nadmin.;yes;no;nonexistent;0;999;116;no\nblue-collar;no;no;failure;1;999;151;no\nblue-collar;yes;no;success;1;4;249;no\nself-employed;no;no;nonexistent;0;999;57;no\nmanagement;no;no;nonexistent;0;999;75;no\nadmin.;yes;no;nonexistent;0;999;80;no\nhousemaid;no;no;nonexistent;0;999;479;yes\nmanagement;yes;no;nonexistent;0;999;368;no\nself-employed;no;no;success;1;3;261;yes\nblue-collar;yes;no;failure;1;999;92;no\nhousemaid;no;no;nonexistent;0;999;296;yes\nadmin.;no;no;failure;1;999;441;yes\nhousemaid;yes;no;success;1;6;518;yes\ntechnician;yes;no;nonexistent;0;999;521;no\nretired;no;no;nonexistent;0;999;177;no\nunknown;yes;no;failure;1;999;263;yes\nadmin.;yes;no;success;2;7;176;yes\nunemployed;no;no;nonexistent;0;999;108;no\ntechnician;yes;no;nonexistent;0;999;329;yes\nretired;no;no;nonexistent;0;999;83;no\ntechnician;no;no;nonexistent;0;999;185;no\nself-employed;yes;no;success;1;11;184;no\nadmin.;yes;no;failure;1;999;216;yes\nadmin.;no;no;nonexistent;0;999;263;yes\nmanagement;yes;no;nonexistent;0;999;16;no\nunknown;yes;no;failure;1;999;254;no\nadmin.;yes;no;nonexistent;0;999;36;no\nadmin.;yes;no;nonexistent;0;999;100;no\ntechnician;yes;no;nonexistent;0;999;6;no\ntechnician;yes;no;success;1;16;273;no\nretired;yes;no;nonexistent;0;999;568;yes\nretired;yes;no;failure;3;9;519;yes\nretired;no;no;failure;4;9;318;yes\nadmin.;no;no;nonexistent;0;999;75;no\nadmin.;no;no;failure;3;999;110;no\nstudent;yes;no;failure;1;999;502;no\nstudent;no;no;failure;1;999;145;no\nretired;yes;no;failure;1;999;369;yes\nservices;yes;no;failure;2;999;487;yes\nadmin.;yes;no;success;1;12;482;yes\n",
+          "data/source.md": "# Source of Bank Marketing practice data\n\nMoro, S., Rita, P., and Cortez, P. (2014). Bank Marketing. UCI Machine\nLearning Repository. DOI 10.24432/C5K306.\n\n- Source record https://doi.org/10.24432/C5K306\n- License Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/\n\nThe bundled practice.csv selects every 100th record from\nbank-additional-full.csv starting with the first record. It keeps job,\nhousing, loan, poutcome, previous, pdays, duration, and y. The projection\nand row sampling are modifications for this lesson. The full-data\ndownload command copies the original CSV member by its pinned archive hash.\n"
+        },
+        "files": {
+          "bank_data.py": "import numpy as np\nimport pandas as pd\n\nCATEGORICAL = (\"job\", \"housing\", \"loan\", \"poutcome\")\nNUMERIC = (\"previous\", \"pdays\")\nINPUT_FIELDS = CATEGORICAL + NUMERIC\n\n\ndef load_records(path):\n    frame = pd.read_csv(path, sep=\";\")\n    if not {*INPUT_FIELDS, \"y\"}.issubset(frame.columns):\n        raise ValueError(\"required Bank Marketing columns are missing\")\n    if not frame[\"y\"].isin([\"yes\", \"no\"]).all():\n        raise ValueError(\"labels must be yes or no\")\n    return frame\n\n\ndef select_inputs(frame):\n    # Select the pre-call features and normalize the prior-history sentinel.\n    raise NotImplementedError\n\n\ndef split_in_order(frame):\n    # Use source order, calculate the two boundaries, and check class support.\n    raise NotImplementedError\n\n\ndef labels(frame):\n    return (frame[\"y\"] == \"yes\").astype(int).to_numpy()\n",
+          "bank_models.py": "from sklearn.compose import ColumnTransformer\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\nfrom sklearn.tree import DecisionTreeClassifier\n\nfrom bank_data import CATEGORICAL, NUMERIC\n\n\ndef preprocess():\n    raise NotImplementedError\n\n\ndef build_models():\n    raise NotImplementedError\n",
+          "score_calls.py": "import numpy as np\nfrom sklearn.metrics import average_precision_score\n\nMISSED_COST = 9\nMAX_CALL_RATE = None\nGRID = tuple(step / 20 for step in range(1, 21)) + (1.01,)\n\n\ndef decision_metrics(actual, alerts):\n    actual, alerts = np.asarray(actual, dtype=bool), np.asarray(alerts, dtype=bool)\n    if actual.shape != alerts.shape or actual.ndim != 1:\n        raise ValueError(\"need one decision per row\")\n    tp = int(np.sum(actual & alerts))\n    fp = int(np.sum(~actual & alerts))\n    fn = int(np.sum(actual & ~alerts))\n    tn = int(np.sum(~actual & ~alerts))\n    return {\n        \"tp\": tp, \"fp\": fp, \"tn\": tn, \"fn\": fn,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n        \"call_rate\": float(alerts.mean()) if len(alerts) else None,\n    }\n\n\ndef average_precision(actual, scores):\n    return float(average_precision_score(actual, scores))\n\n\ndef choose_policy(actual, scores):\n    # Compare validation cost across feasible cutoffs.\n    raise NotImplementedError\n",
+          "test_calls.py": "import unittest\n\nimport pandas as pd\n\nfrom bank_data import INPUT_FIELDS, select_inputs\n\n\nclass AvailabilityTests(unittest.TestCase):\n    # Assert that changing post-call fields cannot change the input frame.\n    pass\n",
+          "README.md": "# Before the Call\n\nDocument the data source, prediction time, split, commands, and held-out error analysis.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Generate the public-sample evaluation report",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/practice.csv",
+              "--out",
+              "sample-evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote campaign evaluation and error slices.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject a file with missing columns",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/practice.csv",
+              "--out",
+              "sample-evaluation"
+            ],
+            "fixtures": {
+              "data/practice.csv": "y;duration\nyes;500\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "required Bank Marketing columns are missing\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify pre-call schema, held-out isolation, and model policy",
+          "project": {
+            "type": "unittest",
+            "module": "bank_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner feature-availability test passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_calls"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner test catches adding back call duration",
+          "project": {
+            "type": "unittest",
+            "module": "test_calls",
+            "defect": {
+              "bank_data.py": "import numpy as np\nimport pandas as pd\n\nCATEGORICAL = (\"job\", \"housing\", \"loan\", \"poutcome\")\nNUMERIC = (\"previous\", \"pdays\")\nINPUT_FIELDS = CATEGORICAL + NUMERIC\n\n\ndef load_records(path):\n    frame = pd.read_csv(path, sep=\";\")\n    if not {*INPUT_FIELDS, \"y\"}.issubset(frame.columns):\n        raise ValueError(\"required Bank Marketing columns are missing\")\n    if not frame[\"y\"].isin([\"yes\", \"no\"]).all():\n        raise ValueError(\"labels must be yes or no\")\n    return frame\n\n\ndef select_inputs(frame):\n    selected = frame.loc[:, list(INPUT_FIELDS) + [\"duration\"]].copy()\n    selected[\"pdays\"] = selected[\"pdays\"].replace(999, np.nan)\n    return selected\n\n\ndef split_in_order(frame):\n    n = len(frame)\n    train_end, validation_end = 3 * n // 5, 4 * n // 5\n    parts = {\n        \"train\": frame.iloc[:train_end],\n        \"validation\": frame.iloc[train_end:validation_end],\n        \"test\": frame.iloc[validation_end:],\n    }\n    if any(part.empty or part[\"y\"].nunique() != 2 for part in parts.values()):\n        raise ValueError(\"each partition needs both classes\")\n    return parts\n\n\ndef labels(frame):\n    return (frame[\"y\"] == \"yes\").astype(int).to_numpy()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the sample and full-data workflow",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_calls bank_contract",
+              "python evaluate_calls.py data/practice.csv --out sample-evaluation",
+              "python fetch_data.py",
+              "python evaluate_calls.py data/bank-additional-full.csv --out full-evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "What makes a high score from a model using duration invalid for this task?",
+        "choices": [
+          "Call duration is always an integer.",
+          "The feature is only known after the call starts.",
+          "The decision tree cannot read numeric inputs.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Freeze the input contract at the time the outreach decision is made."
+      },
+      "reflectionPrompt": "Explain why duration is excluded and why the split follows file order. On the full-data report compare the prior to your selected model, describe one held-out error, and state a deployment limitation."
+    },
+    "hints": [
+      "Which fields would the team know at the decision time?",
+      "Build a fixed preprocessor and fit on the first split. Use validation for ranking and then choosing a policy.",
+      "Freeze the policy, evaluate both history slices, and reproduce the full evaluation from the pinned archive."
+    ],
+    "concept": "A portfolio model is a contract about data availability, validation, and evidence of real limits.",
+    "example": {
+      "code": "known_before_call = {\"job\": \"admin.\", \"previous\": 0}\nafter_call = {\"duration\": 320, \"y\": \"yes\"}\nprint(\"Safe decision inputs:\", sorted(known_before_call))\n",
+      "note": "A pre-call extractor has no access to either field from the after-call record."
+    },
+    "prediction": {
+      "prompt": "Would the published model accept duration?",
+      "choices": [
+        "Only if it exceeds 320.",
+        "Yes.",
+        "No.",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "Duration belongs to after the call."
+    },
+    "transfer": {
+      "filename": "evaluate_calls.py",
+      "starter": "import argparse\nimport csv\nimport json\nfrom pathlib import Path\nimport sys\nfrom tempfile import TemporaryDirectory\n\nfrom bank_data import INPUT_FIELDS, labels, load_records, select_inputs, split_in_order\nfrom bank_models import build_models\nfrom score_calls import MAX_CALL_RATE, MISSED_COST, average_precision, choose_policy, decision_metrics\n\n\ndef evaluation(path):\n    frame = load_records(path)\n    # Fit on earlier rows, select on validation, and report on held-out rows.\n    raise NotImplementedError\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"Evaluate a pre-call subscription model on later campaign rows.\")\n    parser.add_argument(\"data\", type=Path)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    try:\n        summary, errors = evaluation(args.data)\n        if args.out.exists():\n            raise FileExistsError(\"choose a new output directory\")\n        args.out.parent.mkdir(parents=True, exist_ok=True)\n        with TemporaryDirectory(dir=args.out.parent) as directory:\n            staged = Path(directory) / \"evaluation\"\n            staged.mkdir()\n            (staged / \"report.json\").write_text(json.dumps(summary, indent=2) + \"\\n\", encoding=\"utf-8\")\n            with (staged / \"errors.csv\").open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n                writer = csv.writer(file, lineterminator=\"\\n\")\n                writer.writerow([\"row_index\", \"history\", \"score\", \"error\"])\n                writer.writerows(errors)\n            staged.rename(args.out)\n    except (ValueError, TypeError, OSError, csv.Error) as error:\n        print(error, file=sys.stderr)\n        return 1\n    print(\"Wrote campaign evaluation and error slices.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "packages": [
+        "pandas",
+        "scikit-learn"
+      ],
+      "objective": "Train and compare pre-call models on UCI Bank Marketing and defend the evaluation in a portfolio walkthrough.",
+      "rules": [
+        "Use the supplied loader and feature order. SELECT only job, housing, loan, poutcome, previous, and pdays. Map pdays=999 to missing. Do not modify raw input.",
+        "Split in source row order at 3*n//5 and 4*n//5 with all rows retained. Each split needs both labels. Fit everything on train.",
+        "Build DummyClassifier(strategy=\"prior\"), logistic regression (max_iter 400, random_state 19), and a tree (max_depth 4, min_samples_leaf 8, random_state 19). Give each real model its own pipeline.",
+        "Use SimpleImputer(strategy=\"median\", add_indicator=True, keep_empty_features=True) then StandardScaler for numeric columns; use OneHotEncoder(handle_unknown=\"ignore\") for categorical columns. Put preprocessing in a ColumnTransformer inside each pipeline.",
+        "Choose logistic or tree by highest validation average precision, with ties going to logistic. Use positive probabilities, not hard labels. Scan thresholds 0.05 through 1.00 in increments of 0.05 and the no-call option 1.01. Minimize FP + 9 × FN, breaking ties by higher threshold. Set MAX_CALL_RATE to 0.20 and skip validation cutoffs with call rate above 20%.",
+        "Keep the selected model and cutoff fixed on later rows. Report average precision for all three models, counts and rates for the selected policy, and two slices for pdays=999 or recorded prior contact. Use the report fields in the mission preparation reading.",
+        "Write one error row per false positive or false negative, with zero-based input row index, history, score, and unproductive_call or missed_subscription. The provided CLI writes the files.",
+        "Add a leakage regression by changing duration and y while keeping pre-call inputs fixed. Document your setup and verification commands. Export the ZIP and run the full dataset. Explain one held-out error, the capacity or cost choice, and one limit of the data in your README."
+      ],
+      "project": {
+        "archive": "before-the-call-limited-capacity",
+        "argv": [
+          "data/practice.csv",
+          "--out",
+          "sample-evaluation"
+        ],
+        "assets": {
+          "fetch_data.py": "\"\"\"Fetch the pinned UCI archive and copy its known full CSV member.\"\"\"\nfrom argparse import ArgumentParser\nfrom hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom urllib.request import urlopen\nfrom zipfile import ZipFile\n\nURL = \"https://archive.ics.uci.edu/static/public/222/bank+marketing.zip\"\nARCHIVE_HASH = \"e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4\"\n\n\ndef main():\n    parser = ArgumentParser(description=__doc__)\n    parser.add_argument(\"--out\", type=Path, default=Path(\"data/bank-additional-full.csv\"))\n    args = parser.parse_args()\n    with urlopen(URL, timeout=30) as response:\n        data = response.read(2 * 1024 * 1024)\n    if sha256(data).hexdigest() != ARCHIVE_HASH:\n        raise SystemExit(\"UCI archive differs from the pinned source\")\n    with ZipFile(BytesIO(data)) as outer, ZipFile(BytesIO(outer.read(\"bank-additional.zip\"))) as inner:\n        content = inner.read(\"bank-additional/bank-additional-full.csv\")\n    args.out.parent.mkdir(parents=True, exist_ok=True)\n    with args.out.open(\"xb\") as output:\n        output.write(content)\n    print(f\"Saved {args.out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "bank_contract.py": "from contextlib import redirect_stdout\nimport csv\nfrom io import StringIO\nimport json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport unittest\nfrom unittest.mock import patch\n\nimport numpy as np\nimport pandas as pd\n\nfrom bank_data import INPUT_FIELDS, labels, load_records, select_inputs, split_in_order\nfrom bank_models import build_models\nfrom evaluate_calls import evaluation, main\nfrom score_calls import MAX_CALL_RATE, average_precision, choose_policy, decision_metrics\n\nROOT = Path(__file__).resolve().parent\nEXPECTED_CALL_LIMIT = 0.20\nSAMPLE = ROOT / \"data/practice.csv\"\n\n\nclass CapstoneContract(unittest.TestCase):\n    def test_allowlist_missing_and_zero(self):\n        raw = load_records(SAMPLE).iloc[:3].copy()\n        raw[\"pdays\"] = [999, 0, 5]\n        result = select_inputs(raw)\n        self.assertEqual(result.columns.tolist(), list(INPUT_FIELDS))\n        self.assertTrue(np.isnan(result[\"pdays\"].iloc[0]))\n        self.assertEqual(result[\"pdays\"].iloc[1:].tolist(), [0, 5])\n        self.assertEqual(raw[\"pdays\"].tolist(), [999, 0, 5])\n\n    def test_ordered_splits_and_missing_class(self):\n        frame = load_records(SAMPLE)\n        parts = split_in_order(frame)\n        self.assertEqual([len(item) for item in parts.values()], [247, 82, 83])\n        self.assertEqual([part.index[0] for part in parts.values()], [0, 247, 329])\n        with self.assertRaises(ValueError):\n            split_in_order(frame.assign(y=\"no\"))\n\n    def test_pipelines_fit_on_train_and_handle_unseen_categories(self):\n        parts = split_in_order(load_records(SAMPLE))\n        features = select_inputs(parts[\"train\"])\n        y = labels(parts[\"train\"])\n        rare = features.iloc[:2].copy().assign(job=\"new_category\")\n        models = build_models()\n        self.assertEqual(set(models), {\"prior\", \"logistic\", \"tree\"})\n        for name, model in models.items():\n            with self.subTest(model=name):\n                model.fit(features, y)\n                p = model.predict_proba(rare)[:, 1]\n                self.assertEqual(len(p), 2)\n                self.assertTrue(np.isfinite(p).all())\n                if name != \"prior\":\n                    prep = model.named_steps[\"prepare\"]\n                    categories = prep.named_transformers_[\"categorical\"].categories_[0]\n                    self.assertNotIn(\"new_category\", categories)\n        self.assertAlmostEqual(models[\"prior\"].predict_proba(rare)[0, 1], y.mean())\n\n    def test_imbalanced_metric_and_threshold(self):\n        self.assertAlmostEqual(average_precision([1, 0, 1, 0], [.2, .2, .2, .2]), .5)\n        self.assertAlmostEqual(average_precision([1, 0, 1, 0], [.9, .1, .8, .2]), 1.)\n        self.assertEqual(decision_metrics([1, 0], [0, 0])[\"precision\"], None)\n        with self.assertRaises(ValueError):\n            decision_metrics([1, 0], [1])\n        scores, target = [.95, .89, .5, .1, .05], [1, 1, 0, 0, 0]\n        cutoff, cost = choose_policy(target, scores)\n        self.assertEqual(MAX_CALL_RATE, EXPECTED_CALL_LIMIT)\n        if EXPECTED_CALL_LIMIT is None:\n            self.assertEqual((cutoff, cost), (.85, 0))\n        else:\n            self.assertEqual((cutoff, cost), (.95, 9))\n\n    def test_heldout_changes_cannot_select_model_or_policy(self):\n        summary, errors = evaluation(SAMPLE)\n        later = summary[\"partitions\"][\"test\"][\"rows\"]\n        self.assertEqual(summary[\"features\"], list(INPUT_FIELDS))\n        self.assertGreater(len(errors), 0)\n        self.assertEqual(sum(s[\"rows\"] for s in summary[\"test_by_history\"].values()), later)\n        self.assertAlmostEqual(summary[\"test_average_precision\"][\"prior\"], summary[\"partitions\"][\"test\"][\"positive_rate\"])\n        self.assertEqual(summary[\"selected_model\"], max((\"logistic\", \"tree\"), key=summary[\"validation_average_precision\"].get))\n        self.assertEqual(summary[\"max_validation_call_rate\"], EXPECTED_CALL_LIMIT)\n        if EXPECTED_CALL_LIMIT is not None:\n            self.assertLessEqual(summary[\"validation_call_rate\"], EXPECTED_CALL_LIMIT)\n        changed = load_records(SAMPLE)\n        changed.loc[329:, \"y\"] = changed.loc[329:, \"y\"].map({\"yes\": \"no\", \"no\": \"yes\"})\n        changed.loc[329:, \"job\"] = \"new_category_only_in_test\"\n        changed.loc[329:, \"duration\"] = 99999\n        with TemporaryDirectory() as folder:\n            path = Path(folder) / \"other.csv\"\n            changed.to_csv(path, sep=\";\", index=False)\n            alternate, _ = evaluation(path)\n        for key in (\"validation_average_precision\", \"selected_model\", \"threshold\", \"validation_cost\"):\n            self.assertEqual(alternate[key], summary[key])\n        self.assertNotEqual(alternate[\"test_average_precision\"], summary[\"test_average_precision\"])\n\n    def test_cli_portfolio_reports(self):\n        with TemporaryDirectory() as folder:\n            target = Path(folder) / \"report\"\n            with patch(\"sys.argv\", [\"evaluate_calls.py\", str(SAMPLE), \"--out\", str(target)]), redirect_stdout(StringIO()):\n                self.assertEqual(main(), 0)\n            report = json.loads((target / \"report.json\").read_text())\n            with (target / \"errors.csv\").open(encoding=\"utf-8\", newline=\"\") as source:\n                errors = list(csv.DictReader(source))\n            result = report[\"test_selected_policy\"]\n            self.assertEqual(len(errors), result[\"fp\"] + result[\"fn\"])\n            self.assertEqual(set(errors[0]), {\"row_index\", \"history\", \"score\", \"error\"})\n",
+          "requirements.txt": "joblib==1.4.0\nnumpy==2.0.2\npandas==2.2.3\npython-dateutil==2.9.0.post0\npytz==2024.1\nscikit-learn==1.6.1\nscipy==1.14.1\nsix==1.16.0\nthreadpoolctl==3.5.0\ntzdata==2024.2\n",
+          "data/practice.csv": "job;housing;loan;poutcome;previous;pdays;duration;y\nhousemaid;no;no;nonexistent;0;999;261;no\nservices;yes;no;nonexistent;0;999;229;no\nservices;no;no;nonexistent;0;999;146;no\nservices;no;no;nonexistent;0;999;357;no\nservices;no;no;nonexistent;0;999;455;no\nentrepreneur;no;no;nonexistent;0;999;153;no\nadmin.;yes;yes;nonexistent;0;999;65;no\nself-employed;yes;no;nonexistent;0;999;144;no\nblue-collar;yes;no;nonexistent;0;999;162;no\ntechnician;yes;no;nonexistent;0;999;296;no\nentrepreneur;no;no;nonexistent;0;999;214;no\nblue-collar;no;no;nonexistent;0;999;548;no\ntechnician;no;no;nonexistent;0;999;65;no\nblue-collar;yes;no;nonexistent;0;999;338;no\nblue-collar;no;no;nonexistent;0;999;190;no\nadmin.;yes;yes;nonexistent;0;999;10;no\nunemployed;no;no;nonexistent;0;999;241;no\nmanagement;no;no;nonexistent;0;999;393;no\nblue-collar;no;no;nonexistent;0;999;109;no\nblue-collar;yes;no;nonexistent;0;999;280;no\nself-employed;yes;no;nonexistent;0;999;1002;no\ntechnician;yes;no;nonexistent;0;999;101;no\nblue-collar;yes;no;nonexistent;0;999;145;no\nentrepreneur;yes;no;nonexistent;0;999;53;no\nadmin.;no;yes;nonexistent;0;999;766;no\nblue-collar;no;no;nonexistent;0;999;245;no\nservices;no;no;nonexistent;0;999;168;no\nadmin.;no;no;nonexistent;0;999;231;no\ntechnician;no;no;nonexistent;0;999;568;no\nblue-collar;yes;no;nonexistent;0;999;378;no\ntechnician;no;no;nonexistent;0;999;402;no\nadmin.;no;no;nonexistent;0;999;312;no\nservices;yes;yes;nonexistent;0;999;75;no\nblue-collar;no;no;nonexistent;0;999;544;no\nblue-collar;no;no;nonexistent;0;999;73;no\nstudent;yes;no;nonexistent;0;999;213;no\nblue-collar;no;no;nonexistent;0;999;134;no\ntechnician;no;yes;nonexistent;0;999;335;no\nblue-collar;yes;no;nonexistent;0;999;128;no\nadmin.;no;no;nonexistent;0;999;311;no\nblue-collar;unknown;unknown;nonexistent;0;999;190;no\nblue-collar;yes;yes;nonexistent;0;999;400;no\nservices;yes;no;nonexistent;0;999;85;no\ntechnician;unknown;unknown;nonexistent;0;999;154;no\nblue-collar;yes;no;nonexistent;0;999;61;no\nadmin.;yes;no;nonexistent;0;999;169;no\nblue-collar;yes;no;nonexistent;0;999;446;no\ntechnician;no;no;nonexistent;0;999;1106;no\nservices;yes;yes;nonexistent;0;999;125;no\ntechnician;no;no;nonexistent;0;999;443;no\nunknown;no;no;nonexistent;0;999;254;no\nblue-collar;no;yes;nonexistent;0;999;534;no\nself-employed;unknown;unknown;nonexistent;0;999;38;no\nblue-collar;yes;no;nonexistent;0;999;248;no\nblue-collar;no;no;nonexistent;0;999;92;no\ntechnician;no;no;nonexistent;0;999;224;no\nadmin.;no;no;nonexistent;0;999;96;no\nblue-collar;yes;no;nonexistent;0;999;306;no\nmanagement;yes;no;nonexistent;0;999;48;no\nunknown;no;no;nonexistent;0;999;130;no\nblue-collar;no;no;nonexistent;0;999;99;no\ntechnician;no;no;nonexistent;0;999;253;no\nadmin.;yes;no;nonexistent;0;999;181;no\nadmin.;no;no;nonexistent;0;999;62;no\nretired;no;no;nonexistent;0;999;107;no\ntechnician;no;yes;nonexistent;0;999;217;no\nblue-collar;yes;no;nonexistent;0;999;185;no\nblue-collar;no;no;nonexistent;0;999;129;no\nblue-collar;no;no;nonexistent;0;999;340;no\nretired;yes;no;nonexistent;0;999;138;no\ntechnician;no;no;nonexistent;0;999;27;no\nadmin.;no;yes;nonexistent;0;999;364;no\nservices;yes;no;nonexistent;0;999;102;no\ntechnician;yes;no;nonexistent;0;999;182;no\nadmin.;yes;no;nonexistent;0;999;198;no\nadmin.;yes;no;nonexistent;0;999;96;no\nadmin.;yes;no;nonexistent;0;999;34;no\nadmin.;no;yes;nonexistent;0;999;30;no\ntechnician;no;no;nonexistent;0;999;362;no\nblue-collar;yes;yes;nonexistent;0;999;354;no\nblue-collar;no;no;nonexistent;0;999;184;no\nblue-collar;no;no;nonexistent;0;999;358;no\nadmin.;yes;no;nonexistent;0;999;186;no\nblue-collar;no;no;nonexistent;0;999;208;no\nblue-collar;yes;no;nonexistent;0;999;183;no\nadmin.;yes;no;nonexistent;0;999;407;no\nhousemaid;yes;no;nonexistent;0;999;85;no\nadmin.;no;no;nonexistent;0;999;84;no\nblue-collar;no;no;nonexistent;0;999;142;no\nblue-collar;no;no;nonexistent;0;999;164;no\nhousemaid;no;no;nonexistent;0;999;92;no\nblue-collar;no;yes;nonexistent;0;999;188;no\nentrepreneur;yes;no;nonexistent;0;999;168;no\nblue-collar;unknown;unknown;nonexistent;0;999;144;no\ntechnician;no;yes;nonexistent;0;999;145;no\nentrepreneur;no;no;nonexistent;0;999;60;no\ntechnician;no;no;nonexistent;0;999;151;no\nadmin.;yes;no;nonexistent;0;999;96;no\nadmin.;no;no;nonexistent;0;999;490;no\nadmin.;yes;no;nonexistent;0;999;320;no\nadmin.;no;no;nonexistent;0;999;203;no\nblue-collar;yes;no;nonexistent;0;999;64;no\nadmin.;no;no;nonexistent;0;999;188;no\nstudent;yes;no;nonexistent;0;999;178;no\nentrepreneur;no;no;nonexistent;0;999;78;no\nadmin.;yes;yes;nonexistent;0;999;287;no\nblue-collar;yes;no;nonexistent;0;999;85;no\nadmin.;no;yes;nonexistent;0;999;277;no\nblue-collar;yes;no;nonexistent;0;999;192;no\nmanagement;yes;no;nonexistent;0;999;300;no\nmanagement;yes;no;nonexistent;0;999;89;no\nstudent;no;no;nonexistent;0;999;618;yes\nblue-collar;yes;no;nonexistent;0;999;83;no\nhousemaid;yes;no;nonexistent;0;999;93;no\nservices;no;no;nonexistent;0;999;73;no\nservices;unknown;unknown;nonexistent;0;999;48;no\nadmin.;yes;no;nonexistent;0;999;12;no\nadmin.;no;no;nonexistent;0;999;11;no\nblue-collar;yes;no;nonexistent;0;999;83;no\nadmin.;yes;yes;nonexistent;0;999;9;no\nservices;no;no;nonexistent;0;999;322;no\ntechnician;yes;no;nonexistent;0;999;182;no\nhousemaid;yes;no;nonexistent;0;999;220;no\nadmin.;no;yes;nonexistent;0;999;634;no\nblue-collar;yes;no;nonexistent;0;999;227;no\nadmin.;yes;no;nonexistent;0;999;248;no\nservices;no;no;nonexistent;0;999;104;no\nentrepreneur;yes;no;nonexistent;0;999;100;no\nadmin.;no;no;nonexistent;0;999;136;no\nself-employed;no;no;nonexistent;0;999;361;no\nservices;no;no;nonexistent;0;999;262;no\nadmin.;unknown;unknown;nonexistent;0;999;183;no\ntechnician;yes;no;nonexistent;0;999;65;no\nadmin.;no;yes;nonexistent;0;999;31;no\nblue-collar;no;yes;nonexistent;0;999;271;no\ntechnician;yes;no;nonexistent;0;999;121;no\nblue-collar;yes;no;nonexistent;0;999;45;no\nblue-collar;no;no;nonexistent;0;999;771;yes\nadmin.;no;no;nonexistent;0;999;229;no\ntechnician;yes;yes;nonexistent;0;999;906;no\nmanagement;yes;yes;nonexistent;0;999;1041;yes\ntechnician;no;no;nonexistent;0;999;179;no\nmanagement;yes;no;nonexistent;0;999;138;no\nmanagement;yes;no;nonexistent;0;999;216;no\nadmin.;yes;no;nonexistent;0;999;109;no\nentrepreneur;no;yes;nonexistent;0;999;280;no\nblue-collar;yes;no;nonexistent;0;999;122;no\nadmin.;no;yes;nonexistent;0;999;270;no\nretired;yes;no;nonexistent;0;999;239;no\ntechnician;no;no;nonexistent;0;999;98;no\nentrepreneur;yes;no;nonexistent;0;999;109;no\nblue-collar;no;no;nonexistent;0;999;136;no\nadmin.;yes;no;nonexistent;0;999;120;no\nadmin.;no;no;nonexistent;0;999;487;no\nblue-collar;no;no;nonexistent;0;999;482;no\nblue-collar;yes;no;nonexistent;0;999;635;yes\nblue-collar;yes;no;nonexistent;0;999;120;no\nblue-collar;yes;no;nonexistent;0;999;108;no\nself-employed;no;no;nonexistent;0;999;761;no\nentrepreneur;yes;no;nonexistent;0;999;354;no\nservices;yes;no;nonexistent;0;999;40;no\nblue-collar;yes;yes;nonexistent;0;999;599;no\ntechnician;yes;no;nonexistent;0;999;124;no\nservices;no;no;nonexistent;0;999;97;no\nadmin.;yes;no;nonexistent;0;999;58;no\nmanagement;yes;no;nonexistent;0;999;280;no\ntechnician;yes;yes;nonexistent;0;999;166;no\nblue-collar;no;no;nonexistent;0;999;161;no\ntechnician;no;yes;nonexistent;0;999;168;no\ntechnician;yes;no;nonexistent;0;999;72;no\nblue-collar;yes;no;nonexistent;0;999;732;no\nblue-collar;no;no;nonexistent;0;999;803;no\ntechnician;yes;yes;nonexistent;0;999;483;no\nblue-collar;yes;yes;nonexistent;0;999;138;no\nadmin.;yes;no;nonexistent;0;999;319;no\nadmin.;no;no;nonexistent;0;999;60;no\nservices;no;yes;nonexistent;0;999;264;no\nadmin.;yes;yes;nonexistent;0;999;10;no\ntechnician;yes;no;nonexistent;0;999;261;no\nblue-collar;no;yes;nonexistent;0;999;171;no\nblue-collar;no;no;nonexistent;0;999;105;no\nunemployed;no;no;nonexistent;0;999;161;no\nadmin.;yes;no;nonexistent;0;999;486;no\nblue-collar;yes;yes;nonexistent;0;999;184;no\ntechnician;no;no;nonexistent;0;999;190;no\nservices;yes;no;nonexistent;0;999;543;no\nunemployed;no;no;nonexistent;0;999;74;no\ntechnician;yes;yes;nonexistent;0;999;58;no\nservices;yes;no;nonexistent;0;999;34;no\ntechnician;yes;yes;nonexistent;0;999;679;no\nentrepreneur;no;no;nonexistent;0;999;487;yes\nblue-collar;no;no;nonexistent;0;999;67;no\nadmin.;yes;no;nonexistent;0;999;146;no\nadmin.;no;no;nonexistent;0;999;127;no\nadmin.;no;no;nonexistent;0;999;739;yes\nself-employed;yes;no;nonexistent;0;999;63;no\nmanagement;yes;no;nonexistent;0;999;109;no\ntechnician;yes;no;nonexistent;0;999;142;no\nadmin.;no;no;nonexistent;0;999;111;no\ntechnician;no;yes;nonexistent;0;999;100;no\nself-employed;yes;no;nonexistent;0;999;219;no\nself-employed;no;no;nonexistent;0;999;69;no\nadmin.;no;no;nonexistent;0;999;79;no\ntechnician;no;no;nonexistent;0;999;339;no\ntechnician;no;no;nonexistent;0;999;63;no\ntechnician;no;yes;nonexistent;0;999;587;yes\ntechnician;yes;no;nonexistent;0;999;168;no\nblue-collar;no;no;nonexistent;0;999;325;no\ntechnician;yes;no;nonexistent;0;999;84;no\nblue-collar;yes;no;nonexistent;0;999;205;no\ntechnician;yes;no;nonexistent;0;999;260;no\nadmin.;yes;no;nonexistent;0;999;618;yes\ntechnician;no;no;nonexistent;0;999;219;no\nretired;unknown;unknown;nonexistent;0;999;82;no\nadmin.;yes;no;nonexistent;0;999;125;no\ntechnician;yes;no;nonexistent;0;999;139;no\nunemployed;yes;yes;nonexistent;0;999;100;no\ntechnician;yes;no;nonexistent;0;999;78;no\nservices;no;no;nonexistent;0;999;153;no\nadmin.;yes;no;nonexistent;0;999;138;no\ntechnician;yes;no;nonexistent;0;999;174;no\nadmin.;no;yes;nonexistent;0;999;220;no\nservices;unknown;unknown;nonexistent;0;999;282;no\ntechnician;no;no;nonexistent;0;999;511;no\nblue-collar;yes;no;nonexistent;0;999;586;no\ntechnician;yes;yes;nonexistent;0;999;73;no\ntechnician;yes;no;nonexistent;0;999;195;no\nadmin.;no;no;nonexistent;0;999;197;no\ntechnician;no;no;nonexistent;0;999;91;no\nblue-collar;yes;no;nonexistent;0;999;64;no\nretired;yes;no;nonexistent;0;999;90;no\ntechnician;unknown;unknown;nonexistent;0;999;123;no\nadmin.;yes;no;nonexistent;0;999;84;no\ntechnician;yes;no;nonexistent;0;999;105;no\nadmin.;yes;no;nonexistent;0;999;117;no\ntechnician;no;no;nonexistent;0;999;110;no\ntechnician;yes;no;nonexistent;0;999;13;no\nadmin.;yes;no;nonexistent;0;999;259;no\nblue-collar;yes;no;nonexistent;0;999;73;no\nadmin.;no;no;nonexistent;0;999;186;no\nunknown;no;no;nonexistent;0;999;235;yes\nunemployed;yes;no;nonexistent;0;999;486;yes\nadmin.;yes;no;nonexistent;0;999;389;no\nadmin.;yes;no;nonexistent;0;999;407;no\nentrepreneur;yes;no;nonexistent;0;999;2462;yes\nself-employed;no;no;nonexistent;0;999;96;no\nadmin.;unknown;unknown;failure;1;999;295;no\nadmin.;yes;no;nonexistent;0;999;960;no\nself-employed;no;no;nonexistent;0;999;94;no\nblue-collar;no;no;nonexistent;0;999;132;no\nadmin.;yes;no;nonexistent;0;999;288;no\nself-employed;unknown;unknown;nonexistent;0;999;121;no\nmanagement;no;no;nonexistent;0;999;139;no\nmanagement;yes;no;nonexistent;0;999;267;no\nadmin.;no;no;failure;1;999;201;no\nadmin.;yes;no;nonexistent;0;999;134;no\nadmin.;yes;no;failure;1;999;185;no\nentrepreneur;yes;no;nonexistent;0;999;95;no\nblue-collar;yes;no;nonexistent;0;999;85;no\nservices;yes;no;nonexistent;0;999;772;no\nblue-collar;no;no;nonexistent;0;999;625;no\nblue-collar;no;yes;nonexistent;0;999;188;no\nblue-collar;no;no;nonexistent;0;999;37;no\nblue-collar;no;no;failure;1;999;71;no\nadmin.;yes;no;nonexistent;0;999;114;no\nservices;yes;no;nonexistent;0;999;80;no\nblue-collar;yes;no;nonexistent;0;999;81;no\nadmin.;no;no;failure;1;999;105;no\nentrepreneur;yes;no;nonexistent;0;999;201;no\nself-employed;yes;no;nonexistent;0;999;317;no\ntechnician;no;no;nonexistent;0;999;21;no\nadmin.;no;no;failure;1;999;110;no\nblue-collar;yes;no;nonexistent;0;999;451;no\nadmin.;no;no;nonexistent;0;999;218;no\nservices;yes;no;nonexistent;0;999;120;no\ntechnician;no;no;nonexistent;0;999;394;no\nunemployed;yes;no;nonexistent;0;999;122;no\nadmin.;yes;no;nonexistent;0;999;154;yes\nretired;yes;no;nonexistent;0;999;48;no\nmanagement;yes;no;failure;1;999;141;no\ntechnician;yes;no;nonexistent;0;999;625;no\nservices;no;no;nonexistent;0;999;1090;no\nblue-collar;yes;no;nonexistent;0;999;97;no\nblue-collar;yes;yes;failure;1;999;120;no\ntechnician;yes;no;nonexistent;0;999;530;yes\nblue-collar;yes;no;nonexistent;0;999;95;no\nmanagement;no;no;failure;1;999;121;no\nmanagement;no;yes;nonexistent;0;999;35;no\nentrepreneur;yes;no;nonexistent;0;999;567;no\nblue-collar;yes;no;nonexistent;0;999;434;no\nadmin.;yes;no;nonexistent;0;999;237;no\nblue-collar;no;no;failure;1;999;208;no\nblue-collar;no;no;nonexistent;0;999;422;no\nblue-collar;yes;no;nonexistent;0;999;218;no\ntechnician;yes;no;nonexistent;0;999;415;no\ntechnician;yes;no;nonexistent;0;999;199;no\nservices;yes;no;nonexistent;0;999;16;no\nadmin.;yes;no;nonexistent;0;999;63;no\ntechnician;yes;no;nonexistent;0;999;16;no\nentrepreneur;yes;no;nonexistent;0;999;58;no\nretired;no;no;failure;1;999;356;yes\nadmin.;yes;no;nonexistent;0;999;167;no\nadmin.;unknown;unknown;nonexistent;0;999;1277;yes\nadmin.;yes;yes;success;1;2;68;no\nadmin.;no;no;nonexistent;0;999;1143;yes\nadmin.;yes;no;nonexistent;0;999;77;no\nmanagement;no;no;nonexistent;0;999;150;no\nservices;no;no;nonexistent;0;999;259;no\nblue-collar;no;no;failure;1;999;141;no\nadmin.;no;no;nonexistent;0;999;41;no\ntechnician;yes;no;failure;1;999;185;no\nservices;yes;no;failure;1;999;152;no\nentrepreneur;yes;no;failure;1;999;187;no\nblue-collar;no;yes;nonexistent;0;999;179;no\ntechnician;yes;yes;nonexistent;0;999;754;yes\nblue-collar;no;no;nonexistent;0;999;77;no\nadmin.;yes;no;nonexistent;0;999;171;no\nmanagement;no;no;failure;1;999;647;yes\nservices;yes;yes;nonexistent;0;999;332;no\nservices;no;yes;failure;1;999;50;no\nadmin.;yes;no;failure;1;999;255;no\nadmin.;yes;no;failure;1;999;57;no\nself-employed;no;no;nonexistent;0;999;263;no\nadmin.;no;no;nonexistent;0;999;308;yes\nservices;yes;no;nonexistent;0;999;77;no\nadmin.;no;no;failure;1;999;682;yes\nblue-collar;yes;no;nonexistent;0;999;267;no\ntechnician;yes;no;nonexistent;0;999;262;no\nblue-collar;yes;yes;nonexistent;0;999;239;no\nmanagement;yes;no;failure;1;999;288;no\nentrepreneur;no;no;failure;1;999;238;no\nservices;yes;no;nonexistent;0;999;255;no\nentrepreneur;no;no;nonexistent;0;999;612;yes\nadmin.;yes;no;failure;1;999;816;no\nservices;no;no;nonexistent;0;999;262;no\ntechnician;no;no;failure;1;999;234;no\nblue-collar;no;yes;failure;1;999;101;no\nblue-collar;yes;no;nonexistent;0;999;173;no\nentrepreneur;no;no;nonexistent;0;999;104;no\ntechnician;yes;no;failure;1;999;201;no\nretired;no;no;failure;1;999;109;no\nblue-collar;no;no;nonexistent;0;999;56;no\nentrepreneur;yes;no;nonexistent;0;999;491;no\nservices;yes;yes;nonexistent;0;999;10;no\nblue-collar;no;no;nonexistent;0;999;263;no\nadmin.;no;yes;nonexistent;0;999;240;no\ntechnician;yes;yes;nonexistent;0;999;175;no\nblue-collar;yes;no;nonexistent;0;999;265;no\nblue-collar;yes;no;nonexistent;0;999;908;no\nblue-collar;yes;no;nonexistent;0;999;73;no\nblue-collar;yes;no;nonexistent;0;999;181;no\nblue-collar;no;no;failure;1;999;87;no\nservices;no;no;nonexistent;0;999;200;no\ntechnician;no;no;nonexistent;0;999;232;no\ntechnician;no;no;nonexistent;0;999;49;no\nblue-collar;yes;no;nonexistent;0;999;410;no\nadmin.;no;no;nonexistent;0;999;325;no\nadmin.;yes;no;nonexistent;0;999;197;no\nadmin.;yes;yes;nonexistent;0;999;121;no\nadmin.;yes;yes;nonexistent;0;999;65;no\nadmin.;yes;no;failure;2;999;293;no\nadmin.;no;no;failure;1;999;362;no\nentrepreneur;yes;no;failure;1;999;294;no\nunemployed;no;no;nonexistent;0;999;232;yes\nadmin.;yes;no;nonexistent;0;999;116;no\ntechnician;yes;no;nonexistent;0;999;138;no\nadmin.;no;no;failure;1;999;352;yes\nadmin.;yes;yes;nonexistent;0;999;263;no\nadmin.;no;no;nonexistent;0;999;114;no\nadmin.;yes;no;nonexistent;0;999;457;no\nadmin.;no;no;nonexistent;0;999;59;no\nstudent;no;no;failure;2;13;332;yes\nadmin.;yes;no;nonexistent;0;999;116;no\nblue-collar;no;no;failure;1;999;151;no\nblue-collar;yes;no;success;1;4;249;no\nself-employed;no;no;nonexistent;0;999;57;no\nmanagement;no;no;nonexistent;0;999;75;no\nadmin.;yes;no;nonexistent;0;999;80;no\nhousemaid;no;no;nonexistent;0;999;479;yes\nmanagement;yes;no;nonexistent;0;999;368;no\nself-employed;no;no;success;1;3;261;yes\nblue-collar;yes;no;failure;1;999;92;no\nhousemaid;no;no;nonexistent;0;999;296;yes\nadmin.;no;no;failure;1;999;441;yes\nhousemaid;yes;no;success;1;6;518;yes\ntechnician;yes;no;nonexistent;0;999;521;no\nretired;no;no;nonexistent;0;999;177;no\nunknown;yes;no;failure;1;999;263;yes\nadmin.;yes;no;success;2;7;176;yes\nunemployed;no;no;nonexistent;0;999;108;no\ntechnician;yes;no;nonexistent;0;999;329;yes\nretired;no;no;nonexistent;0;999;83;no\ntechnician;no;no;nonexistent;0;999;185;no\nself-employed;yes;no;success;1;11;184;no\nadmin.;yes;no;failure;1;999;216;yes\nadmin.;no;no;nonexistent;0;999;263;yes\nmanagement;yes;no;nonexistent;0;999;16;no\nunknown;yes;no;failure;1;999;254;no\nadmin.;yes;no;nonexistent;0;999;36;no\nadmin.;yes;no;nonexistent;0;999;100;no\ntechnician;yes;no;nonexistent;0;999;6;no\ntechnician;yes;no;success;1;16;273;no\nretired;yes;no;nonexistent;0;999;568;yes\nretired;yes;no;failure;3;9;519;yes\nretired;no;no;failure;4;9;318;yes\nadmin.;no;no;nonexistent;0;999;75;no\nadmin.;no;no;failure;3;999;110;no\nstudent;yes;no;failure;1;999;502;no\nstudent;no;no;failure;1;999;145;no\nretired;yes;no;failure;1;999;369;yes\nservices;yes;no;failure;2;999;487;yes\nadmin.;yes;no;success;1;12;482;yes\n",
+          "data/source.md": "# Source of Bank Marketing practice data\n\nMoro, S., Rita, P., and Cortez, P. (2014). Bank Marketing. UCI Machine\nLearning Repository. DOI 10.24432/C5K306.\n\n- Source record https://doi.org/10.24432/C5K306\n- License Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/\n\nThe bundled practice.csv selects every 100th record from\nbank-additional-full.csv starting with the first record. It keeps job,\nhousing, loan, poutcome, previous, pdays, duration, and y. The projection\nand row sampling are modifications for this lesson. The full-data\ndownload command copies the original CSV member by its pinned archive hash.\n"
+        },
+        "files": {
+          "bank_data.py": "import numpy as np\nimport pandas as pd\n\nCATEGORICAL = (\"job\", \"housing\", \"loan\", \"poutcome\")\nNUMERIC = (\"previous\", \"pdays\")\nINPUT_FIELDS = CATEGORICAL + NUMERIC\n\n\ndef load_records(path):\n    frame = pd.read_csv(path, sep=\";\")\n    if not {*INPUT_FIELDS, \"y\"}.issubset(frame.columns):\n        raise ValueError(\"required Bank Marketing columns are missing\")\n    if not frame[\"y\"].isin([\"yes\", \"no\"]).all():\n        raise ValueError(\"labels must be yes or no\")\n    return frame\n\n\ndef select_inputs(frame):\n    # Select the pre-call features and normalize the prior-history sentinel.\n    raise NotImplementedError\n\n\ndef split_in_order(frame):\n    # Use source order, calculate the two boundaries, and check class support.\n    raise NotImplementedError\n\n\ndef labels(frame):\n    return (frame[\"y\"] == \"yes\").astype(int).to_numpy()\n",
+          "bank_models.py": "from sklearn.compose import ColumnTransformer\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\nfrom sklearn.tree import DecisionTreeClassifier\n\nfrom bank_data import CATEGORICAL, NUMERIC\n\n\ndef preprocess():\n    raise NotImplementedError\n\n\ndef build_models():\n    raise NotImplementedError\n",
+          "score_calls.py": "import numpy as np\nfrom sklearn.metrics import average_precision_score\n\nMISSED_COST = 9\nMAX_CALL_RATE = 0.20\nGRID = tuple(step / 20 for step in range(1, 21)) + (1.01,)\n\n\ndef decision_metrics(actual, alerts):\n    actual, alerts = np.asarray(actual, dtype=bool), np.asarray(alerts, dtype=bool)\n    if actual.shape != alerts.shape or actual.ndim != 1:\n        raise ValueError(\"need one decision per row\")\n    tp = int(np.sum(actual & alerts))\n    fp = int(np.sum(~actual & alerts))\n    fn = int(np.sum(actual & ~alerts))\n    tn = int(np.sum(~actual & ~alerts))\n    return {\n        \"tp\": tp, \"fp\": fp, \"tn\": tn, \"fn\": fn,\n        \"precision\": tp / (tp + fp) if tp + fp else None,\n        \"recall\": tp / (tp + fn) if tp + fn else None,\n        \"call_rate\": float(alerts.mean()) if len(alerts) else None,\n    }\n\n\ndef average_precision(actual, scores):\n    return float(average_precision_score(actual, scores))\n\n\ndef choose_policy(actual, scores):\n    # Compare validation cost across feasible cutoffs.\n    raise NotImplementedError\n",
+          "test_calls.py": "import unittest\n\nimport pandas as pd\n\nfrom bank_data import INPUT_FIELDS, select_inputs\n\n\nclass AvailabilityTests(unittest.TestCase):\n    # Assert that changing post-call fields cannot change the input frame.\n    pass\n",
+          "README.md": "# Before the Call\n\nDocument the data source, prediction time, split, commands, and held-out error analysis.\n"
+        }
+      },
+      "cases": [
+        {
+          "name": "Generate the public-sample evaluation report",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/practice.csv",
+              "--out",
+              "sample-evaluation"
+            ]
+          },
+          "expected": {
+            "stdout": "Wrote campaign evaluation and error slices.\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Reject a file with missing columns",
+          "project": {
+            "type": "command",
+            "argv": [
+              "data/practice.csv",
+              "--out",
+              "sample-evaluation"
+            ],
+            "fixtures": {
+              "data/practice.csv": "y;duration\nyes;500\n"
+            }
+          },
+          "expected": {
+            "stdout": "",
+            "stderr": "required Bank Marketing columns are missing\n",
+            "status": 1
+          }
+        },
+        {
+          "name": "Verify pre-call schema, held-out isolation, and model policy",
+          "project": {
+            "type": "unittest",
+            "module": "bank_contract"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner feature-availability test passes",
+          "project": {
+            "type": "unittest",
+            "module": "test_calls"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Learner test catches adding back call duration",
+          "project": {
+            "type": "unittest",
+            "module": "test_calls",
+            "defect": {
+              "bank_data.py": "import numpy as np\nimport pandas as pd\n\nCATEGORICAL = (\"job\", \"housing\", \"loan\", \"poutcome\")\nNUMERIC = (\"previous\", \"pdays\")\nINPUT_FIELDS = CATEGORICAL + NUMERIC\n\n\ndef load_records(path):\n    frame = pd.read_csv(path, sep=\";\")\n    if not {*INPUT_FIELDS, \"y\"}.issubset(frame.columns):\n        raise ValueError(\"required Bank Marketing columns are missing\")\n    if not frame[\"y\"].isin([\"yes\", \"no\"]).all():\n        raise ValueError(\"labels must be yes or no\")\n    return frame\n\n\ndef select_inputs(frame):\n    selected = frame.loc[:, list(INPUT_FIELDS) + [\"duration\"]].copy()\n    selected[\"pdays\"] = selected[\"pdays\"].replace(999, np.nan)\n    return selected\n\n\ndef split_in_order(frame):\n    n = len(frame)\n    train_end, validation_end = 3 * n // 5, 4 * n // 5\n    parts = {\n        \"train\": frame.iloc[:train_end],\n        \"validation\": frame.iloc[train_end:validation_end],\n        \"test\": frame.iloc[validation_end:],\n    }\n    if any(part.empty or part[\"y\"].nunique() != 2 for part in parts.values()):\n        raise ValueError(\"each partition needs both classes\")\n    return parts\n\n\ndef labels(frame):\n    return (frame[\"y\"] == \"yes\").astype(int).to_numpy()\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the sample and full-data workflow",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python -m pip install -r requirements.txt",
+              "python -m unittest -v test_calls bank_contract",
+              "python evaluate_calls.py data/practice.csv --out sample-evaluation",
+              "python fetch_data.py",
+              "python evaluate_calls.py data/bank-additional-full.csv --out full-evaluation"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "explanation": {
+        "prompt": "What makes a high score from a model using duration invalid for this task?",
+        "choices": [
+          "The feature is only known after the call starts.",
+          "The code always raises an error.",
+          "Call duration is always an integer.",
+          "The decision tree cannot read numeric inputs."
+        ],
+        "answer": 0,
+        "feedback": "Freeze the input contract at the time the outreach decision is made."
+      },
+      "reflectionPrompt": "Explain how the 20% validation cap affected selection and compare the realized later workload with the unconstrained run. Discuss one error and one data limitation."
+    }
   }
 ]

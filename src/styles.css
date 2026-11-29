@@ -475,6 +475,9 @@ kbd { color: var(--gold); font-size: .71rem; }
 
 .reading-section > p + p { margin-top: .65rem; }
 .worked-example { margin-top: .65rem; }
+.reasoning-check { margin-top: .7rem; }
+.reasoning-check summary { color: var(--gold); cursor: pointer; }
+.reasoning-check p { margin-top: .6rem; }
 .example-input { color: var(--muted); margin: 5px 0 8px; font-size: .85rem; }
 .example-input code { margin-left: 5px; }
 .earlier-pass { margin-top: 12px; }

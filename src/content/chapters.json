@@ -50,7 +50,11 @@
               "text": "Run executes your script and shows its output. Run tests compares your result with the task’s expected result. Some beginning tasks compare the exact printed text; capitalization, spaces, and line breaks matter. When a test fails, open the case to see its input and compare the expected and actual results. If Python reports a line with a mistake, start there and check the line immediately before it.\n\nOther tasks supply a function template. A function is a named block of instructions that can accept values. Treat the names inside its parentheses as values the tests supply. A line inside the block starts with four spaces. `return` sends a result back to the caller, whereas `print()` displays text. For those exercises, keep the supplied function header and return the number that was requested. A later reading teaches how to design and call functions yourself."
             }
           ],
-          "run": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)"
+          "run": "stored = \"4\"\nextra = 2\ntotal = int(stored) + extra\nprint(total)",
+          "checkpoint": {
+            "prompt": "An outpost prints 23 when you meant to add the typed digits 2 and 3. Describe the types that caused this, and which line you would change.",
+            "reasoning": "Both inputs came back as strings and + joined them. Convert the two values with int before adding. Check the result by typing a second pair of numbers."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -428,7 +432,11 @@
               "text": "When two rules can match, decide which one has priority. A `return` ends a function call as soon as it executes. If you check a broad low-charge rule before a stricter no-charge rule, the broad rule can take all the cases the stricter one was meant to handle.\n\nThis pattern appears in backend authorization and validation: check whether a request may proceed before applying an optional convenience rule. It also shows up when evaluating model predictions against a threshold. State which side includes the exact threshold, then test it."
             }
           ],
-          "run": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"\n\nprint(road_status(True, True))"
+          "run": "def road_status(ice, cleared):\n    if ice and not cleared:\n        return \"closed\"\n    return \"open\"\n\nprint(road_status(True, True))",
+          "checkpoint": {
+            "prompt": "A dry road can open unless the bridge is closed. Which case catches a branch that checks for dry weather and returns too early?",
+            "reasoning": "Use dry weather with a closed bridge. If the dry branch returns open before it checks the bridge, it incorrectly overrides the requirement."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -810,7 +818,11 @@
               }
             }
           ],
-          "run": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)"
+          "run": "total = 0\nfor amount in [2, 4, 1]:\n    total += amount\nprint(total)",
+          "checkpoint": {
+            "prompt": "A watch counts observations of 4 or more. Trace count after [3, 4, 2, 5]. Where should the return go?",
+            "reasoning": "The successive counts are 0, 1, 1, and 2. Return once after checking every item, or a later valid item could be skipped."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -1307,7 +1319,11 @@
               }
             }
           ],
-          "run": "remaining = 6\nloaded = []\nfor weight in [4, 3, 2]:\n    if weight > remaining:\n        continue\n    loaded.append(weight)\n    remaining -= weight\n    print(\"loaded\", weight, \"remaining\", remaining)\nprint(loaded)\n"
+          "run": "remaining = 6\nloaded = []\nfor weight in [4, 3, 2]:\n    if weight > remaining:\n        continue\n    loaded.append(weight)\n    remaining -= weight\n    print(\"loaded\", weight, \"remaining\", remaining)\nprint(loaded)\n",
+          "checkpoint": {
+            "prompt": "A skiff has capacity 5 and reserve 1. It sees weights [5, 3, 1]. What happens under the skip-and-continue policy?",
+            "reasoning": "Usable space is 4. Skip 5, take 3, then take the exact fit of 1. A rejection leaves space unchanged."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -1792,7 +1808,11 @@
               "text": "A helper is a good choice when you can name its rule and state what it returns. For example, one function can compute signal strength after interference, and its caller can compare that number with the requirement at a given receiver. The same net-strength function can work for receivers with different requirements.\n\nRather than repeat a threshold expression in multiple places, call the helper wherever the rule applies. Then a rule change has one definition to update and test. Backend code can split request validation from storage. ML code can split feature preparation from evaluation, so the same preparation can be reused consistently."
             }
           ],
-          "run": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count\n\nprint(count_warm([11, 12, 13]))"
+          "run": "def is_warm(temperature):\n    return temperature >= 12\n\ndef count_warm(readings):\n    count = 0\n    for reading in readings:\n        if is_warm(reading):\n            count += 1\n    return count\n\nprint(count_warm([11, 12, 13]))",
+          "checkpoint": {
+            "prompt": "A helper prints False for a weak beacon, but an outer function never sees that value. What fix lets the caller use it in a condition?",
+            "reasoning": "Have the helper return False under that condition. Printing produces console output, while return supplies an actual Boolean to the caller."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -2168,7 +2188,11 @@
               }
             }
           ],
-          "run": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))"
+          "run": "lamp = {\"name\": \"East\"}\nprint(lamp.get(\"charge\", 0))",
+          "checkpoint": {
+            "prompt": "Only a confirmed lamp with charge above zero counts. What should happen to {\"name\": \"East\", \"charge\": 4} if verified is absent?",
+            "reasoning": "Treat missing verification as False. Use a dictionary default for the absent field and keep the confirmation requirement before appending a result."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -2679,7 +2703,11 @@
               }
             }
           ],
-          "run": "values = [2, 6, 9]\nselected = values[:2]\nprint(selected)\nprint(f\"{sum(selected) / len(selected):.2f}\")\n"
+          "run": "values = [2, 6, 9]\nselected = values[:2]\nprint(selected)\nprint(f\"{sum(selected) / len(selected):.2f}\")\n",
+          "checkpoint": {
+            "prompt": "Readings are [8, 1, 5, 9]. What does the window from index 1 up to index 3 contain, and what is its mean?",
+            "reasoning": "The selected readings are [1, 5] and their mean is 3.0. A half-open slice excludes the stop index 3."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -3017,7 +3045,11 @@
               }
             }
           ],
-          "run": "sites = [\"ridge\", \"west\"]\nweather = [\"clear\", \"storm\"]\nfor site, condition in zip(sites, weather):\n    print(site, condition)\n"
+          "run": "sites = [\"ridge\", \"west\"]\nweather = [\"clear\", \"storm\"]\nfor site, condition in zip(sites, weather):\n    print(site, condition)\n",
+          "checkpoint": {
+            "prompt": "Two names arrive with three charges. Why might zip make the pairing look successful, and what test exposes that risk?",
+            "reasoning": "zip stops at the shorter input. Require equal lengths before pairing and test an extra charge that would otherwise disappear."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -3506,7 +3538,11 @@
               "text": "A blank line has no record. Skip it without incrementing the invalid count. A nonblank malformed row is a rejected record, so add one to the count and move on. One invalid row should leave previously accepted rows intact. If a beacon appears repeatedly, update its entry only after a new row has been validated.\n\nAn input file can be absent, unreadable, or incompatible with UTF-8. That failure makes the whole command unsuccessful. Handle `OSError` and `UnicodeError` around opening and reading the file in the CLI layer. This separation carries over to services and data pipelines: you can report a bad data point without hiding a broken input source."
             }
           ],
-          "run": "lines = [\"South,3\", \"\", \"North,unknown\"]\nfor line in lines:\n    if not line.strip():\n        continue\n    name, value = line.split(\",\")\n    try:\n        print(name, int(value))\n    except ValueError:\n        print(name, \"invalid\")"
+          "run": "lines = [\"South,3\", \"\", \"North,unknown\"]\nfor line in lines:\n    if not line.strip():\n        continue\n    name, value = line.split(\",\")\n    try:\n        print(name, int(value))\n    except ValueError:\n        print(name, \"invalid\")",
+          "checkpoint": {
+            "prompt": "A file opened correctly but its second line contains \"North,unknown\". Which layer should notice it, and should a later valid row be lost?",
+            "reasoning": "The row parser notices the nonnumeric charge. The caller can count it as invalid and keep processing remaining lines. File-open errors take a separate path."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -3801,7 +3837,11 @@
               }
             }
           ],
-          "run": "def report_line(name, charge):\n    return f\"{name}: {charge}\"\n\nlatest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(report_line(name, latest[name]))"
+          "run": "def report_line(name, charge):\n    return f\"{name}: {charge}\"\n\nlatest = {\"West\": 8, \"East\": 2}\nfor name in sorted(latest):\n    print(report_line(name, latest[name]))",
+          "checkpoint": {
+            "prompt": "A test passed on [West 2, West 7]. Why might it fail to distinguish the latest-reading policy from the highest-reading policy?",
+            "reasoning": "Both choose 7 in that order. Also test West 7 followed by West 2 so latest gives 2 and highest gives 7."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -4265,7 +4305,11 @@
               }
             }
           ],
-          "run": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Lens:\n    label: str\n    power: int\n\nlens = Lens(\"east\", 2)\nprint(lens.label, lens.power)\n"
+          "run": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Lens:\n    label: str\n    power: int\n\nlens = Lens(\"east\", 2)\nprint(lens.label, lens.power)\n",
+          "checkpoint": {
+            "prompt": "Two gauges are assigned to separate operators. Adding a reading to one makes it appear in the other. Which construction would you inspect?",
+            "reasoning": "Check whether the instances share a mutable list, such as an attribute on the class. Create a fresh list for each instance in its initializer or with a default factory."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -4593,7 +4637,11 @@
               }
             }
           ],
-          "run": "import csv\nfrom io import StringIO\n\ntext = \"name,count\\nA,0\\nB\\n\"\nfor row in csv.DictReader(StringIO(text)):\n    print(row[\"count\"])\n"
+          "run": "import csv\nfrom io import StringIO\n\ntext = \"name,count\\nA,0\\nB\\n\"\nfor row in csv.DictReader(StringIO(text)):\n    print(row[\"count\"])\n",
+          "checkpoint": {
+            "prompt": "A row contains the quoted site \"Pass, North\" and charge 0. What can go wrong with splitting by comma or testing whether the integer is truthy?",
+            "reasoning": "Splitting by comma breaks the quoted site apart. Truthiness treats measured zero like absence. Use a CSV reader and explicit validation."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -5075,7 +5123,11 @@
               "text": "A transaction is a unit of work that either commits its changes or rolls them back. SQLite starts a write transaction for a typical insert. With Python’s default SQLite settings, using the connection as a context manager commits when the block finishes cleanly and rolls back when an exception escapes. That context manager leaves the connection open. Wrap it in `closing(...)` to release the connection and its resources after the work is done.\n\nKeep the payload checks before the write. A database constraint exception can still happen if a caller bypasses application validation. `sqlite3.IntegrityError` signals a constraint failure. An API should only return success after the transaction has committed. A persistence test reopens the same file and reads back data."
             }
           ],
-          "run": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as db, db:\n    db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n    db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\",\n                   [(\"East\", 5), (\"West\", 7), (\"East\", 2)])\n    for row in db.execute(\"SELECT charge FROM readings WHERE beacon = ? ORDER BY id\", (\"East\",)):\n        print(row[0])"
+          "run": "import sqlite3\nfrom contextlib import closing\n\nwith closing(sqlite3.connect(\":memory:\")) as db, db:\n    db.execute(\"CREATE TABLE readings (id INTEGER PRIMARY KEY, beacon TEXT, charge INTEGER)\")\n    db.executemany(\"INSERT INTO readings (beacon, charge) VALUES (?, ?)\",\n                   [(\"East\", 5), (\"West\", 7), (\"East\", 2)])\n    for row in db.execute(\"SELECT charge FROM readings WHERE beacon = ? ORDER BY id\", (\"East\",)):\n        print(row[0])",
+          "checkpoint": {
+            "prompt": "A query retrieves one repeated beacon’s row history. What separates the filter value from SQL syntax, and what specifies output order?",
+            "reasoning": "Bind the beacon name as a parameter. Use ORDER BY on the reading ID for insertion order. Filtering alone makes no ordering promise."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -5367,7 +5419,11 @@
               }
             }
           ],
-          "run": "def status(method, path):\n    if path not in (\"/readings\", \"/summary\"):\n        return 404\n    if method == \"GET\":\n        return 200\n    if method == \"POST\" and path == \"/readings\":\n        return 201\n    return 405\n\nfor method, path in [(\"GET\", \"/readings\"), (\"POST\", \"/summary\"), (\"GET\", \"/unknown\")]:\n    print(method, path, status(method, path))"
+          "run": "def status(method, path):\n    if path not in (\"/readings\", \"/summary\"):\n        return 404\n    if method == \"GET\":\n        return 200\n    if method == \"POST\" and path == \"/readings\":\n        return 201\n    return 405\n\nfor method, path in [(\"GET\", \"/readings\"), (\"POST\", \"/summary\"), (\"GET\", \"/unknown\")]:\n    print(method, path, status(method, path))",
+          "checkpoint": {
+            "prompt": "A POST submits a JSON Boolean as charge. Which status and follow-up check show the endpoint handled it correctly?",
+            "reasoning": "Return 400. Then GET the readings and verify the count and prior values are unchanged. The input must pass the exact integer contract before writing."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -5820,7 +5876,11 @@
               "text": "Put every schema change, data backfill, and version update in one explicit database transaction. With SQLite, `BEGIN IMMEDIATE` reserves the write transaction before the version read, so concurrent startups cannot both decide to apply the same migration. The connection context commits on normal exit and rolls back on an exception. Use individual `execute` calls for this transaction because `executescript` can commit a pending transaction before running its script.\n\nTest a database that already has rows and a deliberate conflict partway through the migration. Verify that a failed migration leaves the version and prior schema intact. Keep a separate backup before trying a change on a database you care about."
             }
           ],
-          "run": "roster = [\"East\", \"West\"]\nreadings = {\"East\": [5, 7]}\nfor site in roster:\n    print(site, len(readings.get(site, [])))\n"
+          "run": "roster = [\"East\", \"West\"]\nreadings = {\"East\": [5, 7]}\nfor site in roster:\n    print(site, len(readings.get(site, [])))\n",
+          "checkpoint": {
+            "prompt": "West has no observation rows. A station hours query reports 1 after a left join. Which count would you inspect?",
+            "reasoning": "COUNT(*) includes the preserved roster row. Count the matched observation ID so the NULL on the right contributes zero."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -6132,7 +6192,11 @@
               "text": "In the Watchtower starter, open_db(path, mode) is supplied. Use the read-only mode ro for readiness, and check the expected schema version and required tables. A read-only connection fails if the file is missing. In your regression test, create the app around a temporary database, rename that file, check that liveness still returns 200, and check that readiness returns 503. Check that the probe leaves the path absent.\n\nCheck migration tests separately. A suffix change on a disposable file simulates the outage; use the named Docker volume to check persistence across a container replacement. Keep the SQLite event rows as a useful raw input for the next chapter."
             }
           ],
-          "run": "import json\n\nevent = {\"route\": \"/ready\", \"status\": 503}\nprint(json.dumps(event))\n"
+          "run": "import json\n\nevent = {\"route\": \"/ready\", \"status\": 503}\nprint(json.dumps(event))\n",
+          "checkpoint": {
+            "prompt": "The HTTP process answers but its SQLite file becomes inaccessible. Which probe can still pass, and what does the operator learn from the other probe?",
+            "reasoning": "Liveness can return 200. Readiness returns 503 until storage works, which is evidence to hold traffic and investigate the dependency."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -6617,7 +6681,11 @@
               "text": "Keep the raw export separate from derived tables. Stable sort keys and a fixed feature definition let a teammate reproduce results and compare two runs. Validate the required inputs before writing anything. Build the output files in a temporary directory beside the intended output, then publish the complete directory after the writes succeed. Keep an existing output intact and choose a new path for a rerun.\n\nThe rejected table records invalid input decisions. An empty rejected table still has a header and gives downstream tools a stable format."
             }
           ],
-          "run": "from datetime import datetime, timezone\n\nleft = datetime.fromisoformat(\"2026-05-01T12:00:00+02:00\")\nright = datetime.fromisoformat(\"2026-05-01T10:00:00Z\")\nprint(left.astimezone(timezone.utc) == right)\n"
+          "run": "from datetime import datetime, timezone\n\nleft = datetime.fromisoformat(\"2026-05-01T12:00:00+02:00\")\nright = datetime.fromisoformat(\"2026-05-01T10:00:00Z\")\nprint(left.astimezone(timezone.utc) == right)\n",
+          "checkpoint": {
+            "prompt": "An invalid row with ID 9 is followed by a valid row with the same ID and charge zero. Which one should reserve the ID?",
+            "reasoning": "The valid zero. Validate first, record the earlier rejection, then mark the first accepted ID as seen."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -6932,7 +7000,11 @@
               }
             }
           ],
-          "run": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n"
+          "run": "events = [(\"10:00\", 2), (\"10:49\", 5), (\"11:00\", 90), (\"11:05\", 80)]\nprint([charge for time, charge in events if \"10:00\" <= time < \"11:00\"])\n",
+          "checkpoint": {
+            "prompt": "At an 11:00 UTC cutoff, charges arrive at 10:00, 10:59:59, 11:00, and 11:00:01. Which records make a 60-minute feature?",
+            "reasoning": "The first two. The lower endpoint is included and the cutoff is excluded. A later arrival needs an availability check too."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -7081,7 +7153,13 @@
                 "answer": 0,
                 "feedback": "The beacon name.",
                 "reference": "select-feature-window",
-                "topic": "Set the prediction time first"
+                "topic": "Set the prediction time first",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
               },
               {
                 "prompt": "Why keep future outcomes separate from feature calculation?",
@@ -7094,7 +7172,13 @@
                 "answer": 3,
                 "feedback": "Pandas cannot load multiple tables.",
                 "reference": "select-feature-window",
-                "topic": "Set the prediction time first"
+                "topic": "Set the prediction time first",
+                "choiceOrder": [
+                  0,
+                  3,
+                  2,
+                  1
+                ]
               },
               {
                 "prompt": "At 11:00 with a 60-minute window, which time is included?",
@@ -7107,7 +7191,13 @@
                 "answer": 0,
                 "feedback": "11:00:01",
                 "reference": "select-feature-window",
-                "topic": "Select a half-open time window"
+                "topic": "Select a half-open time window",
+                "choiceOrder": [
+                  2,
+                  1,
+                  3,
+                  0
+                ]
               },
               {
                 "prompt": "What selects the correct station as well as time?",
@@ -7120,7 +7210,13 @@
                 "answer": 2,
                 "feedback": "Choose the row with the largest charge.",
                 "reference": "select-feature-window",
-                "topic": "Select a half-open time window"
+                "topic": "Select a half-open time window",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
               },
               {
                 "prompt": "Which series has the same mean as [0, 10] and less spread?",
@@ -7133,7 +7229,13 @@
                 "answer": 0,
                 "feedback": "[0, 20]",
                 "reference": "select-feature-window",
-                "topic": "Calculate a center and a spread"
+                "topic": "Calculate a center and a spread",
+                "choiceOrder": [
+                  1,
+                  0,
+                  3,
+                  2
+                ]
               },
               {
                 "prompt": "Why round only when formatting the final report?",
@@ -7146,7 +7248,13 @@
                 "answer": 0,
                 "feedback": "It makes time offsets unnecessary.",
                 "reference": "select-feature-window",
-                "topic": "Calculate a center and a spread"
+                "topic": "Calculate a center and a spread",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
               },
               {
                 "prompt": "What population spread does [12] have?",
@@ -7159,7 +7267,13 @@
                 "answer": 2,
                 "feedback": "Blank",
                 "reference": "select-feature-window",
-                "topic": "Give empty history its own meaning"
+                "topic": "Give empty history its own meaning",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
               },
               {
                 "prompt": "Which feature distinguishes a zero measurement from an empty interval?",
@@ -7172,7 +7286,13 @@
                 "answer": 0,
                 "feedback": "The course title",
                 "reference": "select-feature-window",
-                "topic": "Give empty history its own meaning"
+                "topic": "Give empty history its own meaning",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
               },
               {
                 "prompt": "When increasing a window from 60 to 120 minutes, which boundary changes?",
@@ -7185,7 +7305,13 @@
                 "answer": 0,
                 "feedback": "Neither boundary changes.",
                 "reference": "select-feature-window",
-                "topic": "Test the boundary where leakage enters"
+                "topic": "Test the boundary where leakage enters",
+                "choiceOrder": [
+                  0,
+                  3,
+                  2,
+                  1
+                ]
               },
               {
                 "prompt": "A feature changes after you add a 14:01 observation to a dataset with cutoff 14:00. What should you investigate?",
@@ -7198,7 +7324,13 @@
                 "answer": 0,
                 "feedback": "Whether count should be omitted.",
                 "reference": "select-feature-window",
-                "topic": "Test the boundary where leakage enters"
+                "topic": "Test the boundary where leakage enters",
+                "choiceOrder": [
+                  3,
+                  1,
+                  0,
+                  2
+                ]
               }
             ]
           ]
@@ -7417,7 +7549,11 @@
               "text": "The mission uses a longer synthetic fixture with 360 cutoffs for four beacons. It uses the same feature columns you built in the Survey Archive and a separate outage file containing beacon and outage time. Before training, inspect the row counts in the three periods and watch how missing charges are represented. The held-out period should stay separate during model selection. Its labels can be used for an evaluation after that selection."
             }
           ],
-          "run": "boundary = 72\nfor cutoff in [47, 48, 49]:\n    print(cutoff, cutoff + 24 <= boundary)\n"
+          "run": "boundary = 72\nfor cutoff in [47, 48, 49]:\n    print(cutoff, cutoff + 24 <= boundary)\n",
+          "checkpoint": {
+            "prompt": "Validation starts at hour 90. A training-side cutoff is hour 67 with a 24-hour outcome horizon. Where does it go and why?",
+            "reasoning": "Put it in the gap. Its label can be affected by an outage at hour 90, which belongs to validation."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -7732,7 +7868,11 @@
               }
             }
           ],
-          "run": "train = [(3, True), (7, False)]\nfor threshold in [-1, 3, 7]:\n    wrong = sum((charge <= threshold) != outage for charge, outage in train)\n    print(threshold, wrong)\n"
+          "run": "train = [(3, True), (7, False)]\nfor threshold in [-1, 3, 7]:\n    wrong = sum((charge <= threshold) != outage for charge, outage in train)\n    print(threshold, wrong)\n",
+          "checkpoint": {
+            "prompt": "A policy issues 8 alerts and 6 correctly precede outages. There were 12 actual outages. What do its two ratios say?",
+            "reasoning": "Precision is 6/8 and recall is 6/12. They describe how many alerts were correct and how many actual positives were caught."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -7881,7 +8021,13 @@
                 "answer": 0,
                 "feedback": "It depends on the threshold chosen on test.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Start with an always-healthy baseline"
+                "topic": "Start with an always-healthy baseline",
+                "choiceOrder": [
+                  0,
+                  3,
+                  2,
+                  1
+                ]
               },
               {
                 "prompt": "Why report the baseline alongside the fitted rule?",
@@ -7894,7 +8040,13 @@
                 "answer": 3,
                 "feedback": "It replaces an explanation of errors.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Start with an always-healthy baseline"
+                "topic": "Start with an always-healthy baseline",
+                "choiceOrder": [
+                  1,
+                  3,
+                  0,
+                  2
+                ]
               },
               {
                 "prompt": "A beacon stays online and the alert rule is silent. What is the result?",
@@ -7907,7 +8059,13 @@
                 "answer": 0,
                 "feedback": "FN",
                 "reference": "fit-beacon-threshold",
-                "topic": "Count the four outcomes"
+                "topic": "Count the four outcomes",
+                "choiceOrder": [
+                  1,
+                  3,
+                  2,
+                  0
+                ]
               },
               {
                 "prompt": "There are four labeled rows and three predictions. What should scoring do?",
@@ -7920,7 +8078,13 @@
                 "answer": 2,
                 "feedback": "Assume the labels were shuffled.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Count the four outcomes"
+                "topic": "Count the four outcomes",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
               },
               {
                 "prompt": "With TP=3 and FN=2, what is recall?",
@@ -7933,7 +8097,13 @@
                 "answer": 0,
                 "feedback": "5/3",
                 "reference": "fit-beacon-threshold",
-                "topic": "Use precision and recall for different questions"
+                "topic": "Use precision and recall for different questions",
+                "choiceOrder": [
+                  1,
+                  3,
+                  0,
+                  2
+                ]
               },
               {
                 "prompt": "There are no predicted alerts. What is precision?",
@@ -7946,7 +8116,13 @@
                 "answer": 0,
                 "feedback": "Equal to recall.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Use precision and recall for different questions"
+                "topic": "Use precision and recall for different questions",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
               },
               {
                 "prompt": "A missed outage costs 5 and a false alarm costs 1. With FN=2 and FP=3, what is the cost?",
@@ -7959,7 +8135,13 @@
                 "answer": 2,
                 "feedback": "17",
                 "reference": "fit-beacon-threshold",
-                "topic": "Fit a threshold and choose a cost"
+                "topic": "Fit a threshold and choose a cost",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
               },
               {
                 "prompt": "What does a blank feature do under the fixed policy?",
@@ -7972,7 +8154,13 @@
                 "answer": 0,
                 "feedback": "It becomes a negative threshold.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Fit a threshold and choose a cost"
+                "topic": "Fit a threshold and choose a cost",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
               },
               {
                 "prompt": "What is a good follow-up after noticing missing-history cases are missed often?",
@@ -7985,7 +8173,13 @@
                 "answer": 0,
                 "feedback": "Drop the baseline from the report.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Use held-out errors to explain the limits"
+                "topic": "Use held-out errors to explain the limits",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
               },
               {
                 "prompt": "Can synthetic test results establish the outage rate on a real network?",
@@ -7998,7 +8192,13 @@
                 "answer": 0,
                 "feedback": "Yes, if accuracy is above 90 percent.",
                 "reference": "fit-beacon-threshold",
-                "topic": "Use held-out errors to explain the limits"
+                "topic": "Use held-out errors to explain the limits",
+                "choiceOrder": [
+                  3,
+                  1,
+                  0,
+                  2
+                ]
               }
             ]
           ]
@@ -8217,7 +8417,11 @@
               "text": "The fit is part of the model. If later values influence the average or spread, the model has already used information from the future. Compute parameters from training once. Apply those same parameters to training, validation, and the later test. As a check, perturb later feature values and confirm the learned training parameters stay fixed."
             }
           ],
-          "run": "train_center, train_scale = 20, 10\nfor charge in [20, 40, 0]:\n    print(charge, (charge - train_center) / train_scale)\n"
+          "run": "train_center, train_scale = 20, 10\nfor charge in [20, 40, 0]:\n    print(charge, (charge - train_center) / train_scale)\n",
+          "checkpoint": {
+            "prompt": "Training charge has mean 30 and scale 5. Later values include 40 and a missing charge. What numbers does the transform produce?",
+            "reasoning": "They become 2 and 0 respectively. The missingness flag distinguishes the second row. Fitting new statistics on the later batch would leak information."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -8528,7 +8732,11 @@
               "text": "The learning rate controls distance traveled along the descent direction. A large change can pass a low-loss region and land at higher loss. A very small rate can improve steadily but slowly. Take a simple baseline loss before training, compare it with the next steps, and inspect the first step by hand when the curve rises. In the bias-only challenge, a rate of 15 makes the first loss worse even though a subsequent step recovers. A single final value would hide that behavior.\n\nTo check an analytic gradient, nudge one weight up and down by a small epsilon. Subtract the two losses and divide by 2 × epsilon. This centered difference estimates the local slope. Repeat for bias if needed."
             }
           ],
-          "run": "probability, label, feature, rate = .5, 1, 2, .4\ndw = feature * (probability - label)\nprint(dw, 0 - rate * dw)\n"
+          "run": "probability, label, feature, rate = .5, 1, 2, .4\ndw = feature * (probability - label)\nprint(dw, 0 - rate * dw)\n",
+          "checkpoint": {
+            "prompt": "A positive example with feature 4 starts at score zero. For this one row, compute the gradient for that weight and state which way descent moves it.",
+            "reasoning": "The residual is 0.5 − 1 = −0.5. The gradient is 4 times −0.5, or −2. Subtracting the update increases the weight."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -8836,7 +9044,11 @@
               "text": "Start with separate functions for linear_scores, sigmoid, log_loss and gradients. Check the two-row hand calculation before looping. Fit centers and scales from training, keep the binary flag fixed, and reuse those values in each period. The supplied loader and chart writer handle the fixture and outputs. The decision helper uses a grid from 0.05 to 1.00 by 0.05 and compares cost with -threshold as the tie-breaker.\n\nReturn (report, losses) from evaluate. Report keys are features, row_counts, training_centers, training_scales, weights, bias, validation_threshold, missed_outage_cost, old_charge_threshold, later_charge_rule, and later_logistic. Row counts cover train, validation, test, gap, retired, and incomplete. The score helper supplies tp, fp, tn, fn, precision and recall. Keep the names and parameters in feature order.\n\nTo test fit isolation, run the evaluation twice. In the second copy replace only present April charges and spreads with extreme valid values. April scores may change, but centers, scales, weights, bias, and the validation threshold must stay fixed. The project writes loss.svg and loss.csv beside its JSON report."
             }
           ],
-          "run": "curve = [0.693, 0.730, 0.598]\nprint(curve[0], curve[-1])\nprint(curve[1] > curve[0])\n"
+          "run": "curve = [0.693, 0.730, 0.598]\nprint(curve[0], curve[-1])\nprint(curve[1] > curve[0])\n",
+          "checkpoint": {
+            "prompt": "You plotted training loss and it fell, but the fixed model missed more events on April data. Which evidence do you use to decide how to report it?",
+            "reasoning": "Report both. The curve checks the training objective. The April counts measure real decisions on later rows. Explain the error tradeoff without tuning on April."
+          }
         },
         "quiz": {
           "minimum": 8,
@@ -9353,5 +9565,1199 @@
         ]
       ]
     }
+  },
+  {
+    "id": "trade-archive",
+    "version": 1,
+    "title": "The Trade Archive",
+    "stage": "Classical ML Portfolio",
+    "prerequisite": "gradient-observatory",
+    "summary": "Train on public campaign data, stop pre-call leakage, and defend an honest model comparison.",
+    "effect": "The archive can justify the call list and explain its limits.",
+    "cycles": [
+      {
+        "quest": "order-campaign-splits",
+        "exercises": [
+          "screen-out-postcall-fields"
+        ],
+        "reading": {
+          "title": "Define the decision and prepare public data",
+          "topic": "Write a pre-call feature contract, handle missing history, and preserve chronological source order",
+          "sections": [
+            {
+              "title": "Freeze the decision time",
+              "text": "For this portfolio project, a Portuguese bank must prioritize contacts just before calling. The recorded subscription is the label. Last call duration and the label describe information that arrives during or after the decision. They can make apparent model performance too high. A trusted feature belongs on a named allowlist only after you can explain when it becomes available. Current-campaign counts and contact fields in this extract are excluded because their timing relative to the proposed call is ambiguous.",
+              "example": {
+                "code": "row = {\"job\": \"admin.\", \"previous\": 0, \"duration\": 200, \"y\": \"yes\"}\nsafe = [\"job\", \"previous\"]\nprint({key: row[key] for key in safe})\n"
+              }
+            },
+            {
+              "title": "Read the source contract, not just the header",
+              "text": "Use bank-additional-full.csv from UCI Bank Marketing. This particular variant has 41,188 rows published in date order. The source separates the columns with semicolons. The mission uses job, housing, loan, previous campaign outcome, previous contact count, and days since earlier contact. Previous campaign outcome refers to a prior campaign and differs from y for the current outcome. Each remaining field needs a prediction-time justification, even if it is strongly predictive. The download script names and checks the source archive so a teammate can reproduce your evaluation.\n\nThe dataset was published by Moro, Rita, and Cortez through the UCI Machine Learning Repository under CC BY 4.0. The project ZIP includes data/source.md with the DOI, license, and exact sample transformation."
+            },
+            {
+              "title": "Translate missing history explicitly",
+              "text": "In this dataset variant, pdays 999 means there was no recorded earlier contact. It is a marker, not a measurement of 999 days. Translate it to a missing numeric value before fitting. Preserve 0 as a valid observed value. Categorical unknown is kept as a distinct category in this project. A future unfamiliar category needs separate handling at prediction. Keep preprocessing inside the model pipeline so both decisions are applied consistently.",
+              "example": {
+                "code": "import pandas as pd\n\nframe = pd.DataFrame({\"pdays\": [999, 0, 5], \"previous\": [0, 1, 2]})\nframe[\"pdays\"] = frame[\"pdays\"].replace(999, pd.NA)\nprint(frame.to_string(index=False))\n"
+              }
+            },
+            {
+              "title": "Split by published order and record the limits",
+              "text": "Preserve source order. For n rows use boundaries 3*n//5 and 4*n//5. Train on the earliest portion, choose the model and call threshold on the middle portion, and evaluate later. Count positives in all three periods. This source provides order but lacks exact dates and stable client IDs per row. A repeat contact may cross a boundary. Describe the result as a later-row evaluation and avoid claiming a client-disjoint split. Document the order and boundary assumptions before fitting."
+            },
+            {
+              "title": "Use the small sample for engineering feedback",
+              "text": "The in-browser sample takes every hundredth source row, starting with the first, and retains eight columns. It preserves the ordering and both classes in each split, so it is a fast check of the workflow. The portfolio run uses the entire source file. A change in sample size or positive rate can change the winning model. Keep separate output directories and label sample and full-data results clearly."
+            }
+          ],
+          "run": "rows = [\"a\", \"b\", \"c\", \"d\", \"e\"]\nprint(rows[:3], rows[3:4], rows[4:])\n",
+          "checkpoint": {
+            "prompt": "A colleague supplies call duration and the outcome of last year’s campaign. Which one could be admitted before today’s call, and what would you still verify?",
+            "reasoning": "A historical campaign outcome could be known earlier. Verify the field refers to a completed prior campaign. Current call duration arrives later and must be excluded."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "When is the proposed prediction made?",
+                "choices": [
+                  "After the subscription label is known.",
+                  "The decision must be actionable before starting contact.",
+                  "Before the call.",
+                  "As soon as the call ends."
+                ],
+                "answer": 2,
+                "feedback": "Whenever the test runs.",
+                "reference": "order-campaign-splits",
+                "topic": "Freeze the decision time"
+              },
+              {
+                "prompt": "Which field directly violates the pre-call contract?",
+                "choices": [
+                  "Current call duration.",
+                  "Prior campaign outcome.",
+                  "Duration is observed only during or after the current call.",
+                  "Previous contact count."
+                ],
+                "answer": 0,
+                "feedback": "A known housing indicator.",
+                "reference": "order-campaign-splits",
+                "topic": "Freeze the decision time"
+              },
+              {
+                "prompt": "Which published variant is used for the full project?",
+                "choices": [
+                  "The full additional data supplies the documented date ordering.",
+                  "bank-additional-full.csv",
+                  "The randomly selected 10% bank.csv subset",
+                  "A generated telemetry file"
+                ],
+                "answer": 1,
+                "feedback": "A list of training labels only",
+                "reference": "order-campaign-splits",
+                "topic": "Read the source contract, not just the header"
+              },
+              {
+                "prompt": "Which field records historical campaign outcome rather than the current target?",
+                "choices": [
+                  "duration",
+                  "y",
+                  "poutcome",
+                  "poutcome in this source refers to a previous campaign."
+                ],
+                "answer": 2,
+                "feedback": "month",
+                "reference": "order-campaign-splits",
+                "topic": "Read the source contract, not just the header"
+              },
+              {
+                "prompt": "What does pdays=999 mean for the selected variant?",
+                "choices": [
+                  "No recorded previous contact.",
+                  "A measured elapsed time of 999 days.",
+                  "Convert this sentinel to missing before fitting.",
+                  "The person subscribed."
+                ],
+                "answer": 0,
+                "feedback": "The current call lasted 999 seconds.",
+                "reference": "order-campaign-splits",
+                "topic": "Translate missing history explicitly"
+              },
+              {
+                "prompt": "A real value in pdays is zero. Should this mapping remove it?",
+                "choices": [
+                  "No, preserve it.",
+                  "Zero and the missing sentinel have different meanings.",
+                  "Yes, if the label is no.",
+                  "Yes, zero always indicates missing data."
+                ],
+                "answer": 0,
+                "feedback": "Replace it by 999.",
+                "reference": "order-campaign-splits",
+                "topic": "Translate missing history explicitly"
+              },
+              {
+                "prompt": "Why use chronological source order for the split?",
+                "choices": [
+                  "It approximates an evaluation on later campaigns.",
+                  "It guarantees disjoint client identities.",
+                  "The order is evidence about sequence, while repeated clients remain a limitation.",
+                  "It automatically equalizes label rates."
+                ],
+                "answer": 0,
+                "feedback": "It makes models ready for production.",
+                "reference": "order-campaign-splits",
+                "topic": "Split by published order and record the limits"
+              },
+              {
+                "prompt": "Which split may choose a call threshold?",
+                "choices": [
+                  "The held-out later split.",
+                  "All three merged.",
+                  "Use the middle split for policy choice.",
+                  "Validation."
+                ],
+                "answer": 3,
+                "feedback": "The archive header row.",
+                "reference": "order-campaign-splits",
+                "topic": "Split by published order and record the limits"
+              },
+              {
+                "prompt": "What is the main purpose of the small public sample?",
+                "choices": [
+                  "Replace full-data results in the portfolio.",
+                  "Directly measure a future campaign’s conversion rate.",
+                  "Verify that loading, fitting, and reporting work quickly.",
+                  "The sample is an engineering check of the workflow."
+                ],
+                "answer": 2,
+                "feedback": "Find the cheapest commercial call list.",
+                "reference": "order-campaign-splits",
+                "topic": "Use the small sample for engineering feedback"
+              },
+              {
+                "prompt": "Which result belongs in a full-data portfolio report?",
+                "choices": [
+                  "A single test result selected after trying changes.",
+                  "The best small-run result regardless of data source.",
+                  "The run using all source rows and the documented split.",
+                  "The project provides the official full dataset for the evidence."
+                ],
+                "answer": 2,
+                "feedback": "A result that includes duration.",
+                "reference": "order-campaign-splits",
+                "topic": "Use the small sample for engineering feedback"
+              }
+            ],
+            [
+              {
+                "prompt": "Why require an allowlist instead of just deleting y?",
+                "choices": [
+                  "Other newly added fields can also arrive after the decision.",
+                  "A target is always a valid feature.",
+                  "The dataset may lose every numeric field.",
+                  "Review each included feature against availability."
+                ],
+                "answer": 0,
+                "feedback": "OneHotEncoder selects models automatically.",
+                "reference": "order-campaign-splits",
+                "topic": "Freeze the decision time"
+              },
+              {
+                "prompt": "A feature’s value is assigned only when a call ends. How should it be treated?",
+                "choices": [
+                  "A usable input must be knowable at the decision.",
+                  "Exclude it from pre-call inputs.",
+                  "Include it when its correlation is high.",
+                  "Use it only for test predictions."
+                ],
+                "answer": 1,
+                "feedback": "Encode it as missing for training only.",
+                "reference": "order-campaign-splits",
+                "topic": "Freeze the decision time"
+              },
+              {
+                "prompt": "Which delimiter does the UCI CSV use?",
+                "choices": [
+                  "Tab",
+                  "Read the file using its published delimiter.",
+                  "Period",
+                  "Semicolon"
+                ],
+                "answer": 3,
+                "feedback": "Space",
+                "reference": "order-campaign-splits",
+                "topic": "Read the source contract, not just the header"
+              },
+              {
+                "prompt": "Why include the pinned source hash in setup?",
+                "choices": [
+                  "A checked source makes reproducing the same input easier.",
+                  "It verifies the training source artifact used for the example.",
+                  "It turns categorical text into numbers.",
+                  "It makes classifiers run faster."
+                ],
+                "answer": 1,
+                "feedback": "It proves the dataset has exact customer dates.",
+                "reference": "order-campaign-splits",
+                "topic": "Read the source contract, not just the header"
+              },
+              {
+                "prompt": "What effect would leaving 999 as numeric elapsed time have?",
+                "choices": [
+                  "The imputer should treat absent history differently from a measured time.",
+                  "It can distort a typical elapsed time measurement.",
+                  "It improves every later prediction.",
+                  "It eliminates missingness from the physical data."
+                ],
+                "answer": 1,
+                "feedback": "It reduces every column to a binary flag.",
+                "reference": "order-campaign-splits",
+                "topic": "Translate missing history explicitly"
+              },
+              {
+                "prompt": "What happens to an existing categorical unknown value here?",
+                "choices": [
+                  "It is replaced by the current call duration.",
+                  "It is kept as a category.",
+                  "The project makes categorical unknown explicit.",
+                  "It becomes the positive label."
+                ],
+                "answer": 1,
+                "feedback": "Its entire test row is removed.",
+                "reference": "order-campaign-splits",
+                "topic": "Translate missing history explicitly"
+              },
+              {
+                "prompt": "What can you conclude from absent client identifiers?",
+                "choices": [
+                  "Every row is an identical client.",
+                  "Date order and client identity are different safeguards.",
+                  "Train and test certainly contain no repeating people.",
+                  "The split cannot establish that clients never recur across periods."
+                ],
+                "answer": 3,
+                "feedback": "The order should be randomized instead.",
+                "reference": "order-campaign-splits",
+                "topic": "Split by published order and record the limits"
+              },
+              {
+                "prompt": "For ten ordered rows, which slice is test?",
+                "choices": [
+                  "The first six.",
+                  "Use the end of the middle 20 percent as the test start.",
+                  "Indices 6 and 7.",
+                  "Rows from index 8 onward."
+                ],
+                "answer": 3,
+                "feedback": "The middle four.",
+                "reference": "order-campaign-splits",
+                "topic": "Split by published order and record the limits"
+              },
+              {
+                "prompt": "Why keep the sample and full evaluation in separate directories?",
+                "choices": [
+                  "Their results and provenance should stay distinguishable.",
+                  "A report needs to identify the dataset used.",
+                  "It trains better than a common folder by itself.",
+                  "It changes the labels intentionally."
+                ],
+                "answer": 0,
+                "feedback": "It guarantees identical metrics.",
+                "reference": "order-campaign-splits",
+                "topic": "Use the small sample for engineering feedback"
+              },
+              {
+                "prompt": "How is the practice sample selected?",
+                "choices": [
+                  "Only positive rows from later campaigns.",
+                  "The systematic sample preserves order for quick checks.",
+                  "Every hundredth row in source order, starting at the first.",
+                  "The newest rows shuffled across time."
+                ],
+                "answer": 2,
+                "feedback": "A random sample stratified on labels.",
+                "reference": "order-campaign-splits",
+                "topic": "Use the small sample for engineering feedback"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "fit-mixed-type-pipeline",
+        "exercises": [
+          "encode-unseen-campaign-category"
+        ],
+        "reading": {
+          "title": "Fit and compare scikit-learn pipelines",
+          "topic": "Fit reusable transforms, a constant baseline, a logistic model, and a shallow tree",
+          "sections": [
+            {
+              "title": "Fit encoders and imputers on training",
+              "text": "OneHotEncoder learns a category vocabulary and emits one column per known category. Use handle_unknown=\"ignore\" so a later category leaves those columns zero. Keep already-known unknown strings as categories. Use SimpleImputer with strategy=\"median\" to fill numeric gaps and add_indicator=True to mark missing values seen in training. keep_empty_features=True keeps output width predictable even if training contains an entirely empty feature. StandardScaler then centers and scales the numeric output using training statistics.",
+              "example": {
+                "code": "from sklearn.preprocessing import OneHotEncoder\n\nencoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False)\nencoder.fit([[\"gate\"], [\"quay\"]])\nprint(encoder.transform([[\"quay\"], [\"new\"]]).astype(int).tolist())\n"
+              }
+            },
+            {
+              "title": "Use named transformations inside a pipeline",
+              "text": "Build a ColumnTransformer from triples of name, transformer, and column list. One triple handles the numeric columns and another handles the categorical columns. Put that transformer first in a Pipeline and the classifier last. Call fit with X_train and y_train. Call predict_proba for later frames with the same input columns. For this binary 0 and 1 task, take column 1 for positive scores. Give the two learnable classifiers separate preprocessing objects. Sharing a fitted object between experiments can accidentally replace its learned state.",
+              "example": {
+                "code": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\nfrom sklearn.tree import DecisionTreeClassifier\n\nx = pd.DataFrame({\"route\": [\"quay\", \"quay\", \"hill\", \"hill\"], \"visits\": [0, 1, 7, 8]})\nprep = ColumnTransformer([\n    (\"routes\", OneHotEncoder(handle_unknown=\"ignore\"), [\"route\"]),\n    (\"visits\", StandardScaler(), [\"visits\"]),\n])\nmodel = Pipeline([(\"prepare\", prep), (\"model\", DecisionTreeClassifier(max_depth=1, random_state=19))])\nmodel.fit(x, [0, 0, 1, 1])\nprint(model.predict_proba(x.iloc[[0, 3]])[:, 1].tolist())\n"
+              }
+            },
+            {
+              "title": "Compare models with different assumptions",
+              "text": "DummyClassifier(strategy=\"prior\") learns one constant score from the training label distribution. It has no ranking ability and gives an honest reference. LogisticRegression learns a weighted score from the transformed features and maps it to a probability estimate. A decision tree learns branching rules. Constraining max_depth and min_samples_leaf limits how narrowly it can tailor the model to the training rows. In the mission use max_iter=400 for logistic, depth 4 and minimum leaf size 8 for the tree, and random_state=19 for repeatability."
+            },
+            {
+              "title": "Rank with average precision",
+              "text": "Average precision summarizes precision as recall increases while you lower a cutoff. At each distinct score level, weight precision by the increase in recall and sum those contributions. All scores tied gives average precision equal to the positive rate in the evaluated set. Compare AP values for the same later labels. Do not pass thresholded predictions to average_precision_score when evaluating the ranking. AP can show the value of ranking rare positives even when accuracy is dominated by healthy cases.",
+              "example": {
+                "code": "from sklearn.metrics import average_precision_score\n\ny = [1, 0, 1, 0]\nprint(average_precision_score(y, [.2, .2, .2, .2]))\nprint(average_precision_score(y, [.9, .1, .8, .2]))\n"
+              }
+            },
+            {
+              "title": "Select before opening the later evaluation",
+              "text": "Fit all models on the earliest portion. Evaluate positive-class scores on validation and choose the higher-AP real model. Break a tie in favor of logistic. Use only the validation scores from the selected model to choose a call threshold. Score everything against the same later partition after freezing your choices. The test report can show both model rankings for comparison. A model that happens to win there earns no new selection until a later experiment is designed."
+            }
+          ],
+          "run": "from sklearn.preprocessing import OneHotEncoder\n\nencoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False)\nencoder.fit([[\"gate\"], [\"quay\"]])\nprint(encoder.transform([[\"quay\"], [\"new\"]]).astype(int).tolist())\n",
+          "checkpoint": {
+            "prompt": "Every validation score equals the training positive rate. Validation has 6 positives out of 30. What AP should you expect, and why?",
+            "reasoning": "Expect 0.20. All examples tie, so the constant ranking has AP equal to validation prevalence. This is the baseline for a learned ranking."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does OneHotEncoder learn during fit?",
+                "choices": [
+                  "An outage label from later rows.",
+                  "The encoder maps known categories to named positions.",
+                  "The numeric median.",
+                  "A training category vocabulary."
+                ],
+                "answer": 3,
+                "feedback": "A final test threshold.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Fit encoders and imputers on training"
+              },
+              {
+                "prompt": "How does the specified encoder handle a later unfamiliar category?",
+                "choices": [
+                  "handle_unknown ignore preserves the learned output layout.",
+                  "Its feature columns are all zero.",
+                  "It predicts label 1 automatically.",
+                  "It adds a new trained column."
+                ],
+                "answer": 1,
+                "feedback": "It deletes every row with that value.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Fit encoders and imputers on training"
+              },
+              {
+                "prompt": "What is the first component of the real classifier pipeline?",
+                "choices": [
+                  "The final threshold.",
+                  "The test evaluation report.",
+                  "The ColumnTransformer.",
+                  "The transformations run before the estimator."
+                ],
+                "answer": 2,
+                "feedback": "The label extractor.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Use named transformations inside a pipeline"
+              },
+              {
+                "prompt": "For model class order 0 then 1, which column contains positive probabilities?",
+                "choices": [
+                  "Column 0.",
+                  "Column 1.",
+                  "Both added together.",
+                  "Choose scores for the positive class."
+                ],
+                "answer": 1,
+                "feedback": "The last raw feature column.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Use named transformations inside a pipeline"
+              },
+              {
+                "prompt": "What does the prior baseline emit?",
+                "choices": [
+                  "A different ranking for unseen categories.",
+                  "The same learned positive rate for each row.",
+                  "The observed labels as scores.",
+                  "The score is constant across records."
+                ],
+                "answer": 1,
+                "feedback": "A tree with depth one.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Compare models with different assumptions"
+              },
+              {
+                "prompt": "What is an effect of limiting tree depth?",
+                "choices": [
+                  "Constraining branching can reduce overfitting.",
+                  "It guarantees perfect test precision.",
+                  "It restricts how many decisions can specialize the fit.",
+                  "It fits new medians on test."
+                ],
+                "answer": 2,
+                "feedback": "It turns the tree into logistic regression.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Compare models with different assumptions"
+              },
+              {
+                "prompt": "What inputs should ranking AP receive?",
+                "choices": [
+                  "Labels and positive-class scores.",
+                  "Only hard call decisions.",
+                  "AP evaluates the ranking across thresholds.",
+                  "One training row and the best threshold."
+                ],
+                "answer": 0,
+                "feedback": "A list of filenames.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Rank with average precision"
+              },
+              {
+                "prompt": "A set has 1 positive in 4 rows and every score ties. What is AP?",
+                "choices": [
+                  "0.5",
+                  "A constant model’s AP equals positive prevalence.",
+                  "0.75",
+                  "0.25"
+                ],
+                "answer": 3,
+                "feedback": "1.0",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Rank with average precision"
+              },
+              {
+                "prompt": "Which metric selects the actual model in this lab?",
+                "choices": [
+                  "Validation AP.",
+                  "Validation is used to choose among candidates.",
+                  "Test AP.",
+                  "Training duration."
+                ],
+                "answer": 0,
+                "feedback": "The rarest category name.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Select before opening the later evaluation"
+              },
+              {
+                "prompt": "Logistic and tree tie on validation. Which wins?",
+                "choices": [
+                  "Tree.",
+                  "The prior baseline.",
+                  "Logistic.",
+                  "Use the stated fixed tie rule."
+                ],
+                "answer": 2,
+                "feedback": "Whichever later test ranks higher.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Select before opening the later evaluation"
+              }
+            ],
+            [
+              {
+                "prompt": "Why enable a numeric missingness indicator?",
+                "choices": [
+                  "Imputed values may otherwise be indistinguishable from observed values.",
+                  "The indicator can record which values were absent.",
+                  "It removes every prior contact from training.",
+                  "It makes the model independent of labels."
+                ],
+                "answer": 0,
+                "feedback": "It adds a later feature selected by test.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Fit encoders and imputers on training"
+              },
+              {
+                "prompt": "Why fit the numeric median only on training?",
+                "choices": [
+                  "Later distributions cannot inform the fitted preprocessing.",
+                  "Median needs future labels to exist.",
+                  "Validation contains no numerical values.",
+                  "Keep fitting separate from later evaluation."
+                ],
+                "answer": 0,
+                "feedback": "Medians cannot be applied twice.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Fit encoders and imputers on training"
+              },
+              {
+                "prompt": "What connects a named transformation to its fields?",
+                "choices": [
+                  "A file size limit.",
+                  "A threshold and a set of test outcomes.",
+                  "A transformer and a list of input column names.",
+                  "A ColumnTransformer routes named subsets to their preprocessing steps."
+                ],
+                "answer": 2,
+                "feedback": "The order of results in the final report.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Use named transformations inside a pipeline"
+              },
+              {
+                "prompt": "Which operation should run on later rows after fitting?",
+                "choices": [
+                  "Predict with the already fitted pipeline.",
+                  "The training transformations are reused during inference.",
+                  "Add the later label as an input.",
+                  "Fit a fresh preprocessing vocabulary."
+                ],
+                "answer": 0,
+                "feedback": "Refit both model and threshold together.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Use named transformations inside a pipeline"
+              },
+              {
+                "prompt": "Which model learns branching conditions?",
+                "choices": [
+                  "Decision tree.",
+                  "A fixed label prevalence table.",
+                  "A tree divides the input space using feature tests.",
+                  "Dummy prior."
+                ],
+                "answer": 0,
+                "feedback": "The CSV parser.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Compare models with different assumptions"
+              },
+              {
+                "prompt": "What shape of model is logistic regression using?",
+                "choices": [
+                  "A weighted score followed by a probability mapping.",
+                  "The fitted coefficients replace the hand-written weights from the earlier chapter.",
+                  "A constant positive rate only.",
+                  "An unrestricted list of if statements learned by a tree."
+                ],
+                "answer": 0,
+                "feedback": "A procedure that requires hard-coded labels at prediction.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Compare models with different assumptions"
+              },
+              {
+                "prompt": "Why report prevalence next to AP?",
+                "choices": [
+                  "The constant-score reference depends on the evaluation positive rate.",
+                  "Prevalence makes AP easier to interpret.",
+                  "Prevalence selects the test partition automatically.",
+                  "AP is always the same across populations."
+                ],
+                "answer": 0,
+                "feedback": "AP already writes out all positives as labels.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Rank with average precision"
+              },
+              {
+                "prompt": "Which situation with rare positives can make accuracy misleading?",
+                "choices": [
+                  "A full split containing both classes.",
+                  "The majority class can dominate accuracy even with all positives missed.",
+                  "Always predicting the majority class.",
+                  "An accurate ranking with too many CSV columns."
+                ],
+                "answer": 2,
+                "feedback": "Showing both precision and recall.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Rank with average precision"
+              },
+              {
+                "prompt": "Why create new preprocessing objects for each candidate?",
+                "choices": [
+                  "Tree labels have a different alphabet.",
+                  "Columns must be fetched twice from the internet.",
+                  "Reusing mutable fitted objects can change a previously fitted pipeline.",
+                  "Each fit owns its learned state."
+                ],
+                "answer": 3,
+                "feedback": "Logistic regression uses test-only medians.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Select before opening the later evaluation"
+              },
+              {
+                "prompt": "When can later test scores guide a new training decision?",
+                "choices": [
+                  "Once test guides a choice, future evaluation must be independent.",
+                  "Immediately while calling the same test fresh.",
+                  "In a new study with a new held-out period reserved.",
+                  "Before the first validation comparison."
+                ],
+                "answer": 2,
+                "feedback": "Only by editing the original observations.",
+                "reference": "fit-mixed-type-pipeline",
+                "topic": "Select before opening the later evaluation"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "choose-capacity-policy",
+        "exercises": [
+          "score-imbalanced-ranking"
+        ],
+        "reading": {
+          "title": "Choose a call policy and explain the test errors",
+          "topic": "Choose a threshold with stated costs, check later workload, and prepare a defensible portfolio report",
+          "sections": [
+            {
+              "title": "Ranking and calls answer different questions",
+              "text": "A better ranking puts more actual subscribers near the top. A call policy turns a score into an action. Call when score meets or exceeds the chosen cutoff. Lower cutoffs generally make more calls. In the mission a false positive is an unproductive call and a false negative is a missed subscription. A score estimates association with historical outcomes. This offline replay does not measure whether the call caused the subscription."
+            },
+            {
+              "title": "Choose cost and capacity before the later evaluation",
+              "text": "On validation, try cutoffs 0.05 through 1.00 in steps of 0.05 and 1.01 as a no-call option. Minimize FP + 9×FN with ties going to the higher cutoff. These are illustrative cost units agreed for the exercise. The independent variant only accepts validation candidates with at most 20% of rows called. Compare cost among feasible candidates. The fixed later rate can differ from validation because the scores and positive rates change. Report what happened instead of choosing a cutoff from later labels.",
+              "example": {
+                "code": "risk = [.88, .71, .39, .12]\nfor cutoff in (.50, .75, 1.01):\n    print(cutoff, sum(value >= cutoff for value in risk))\n"
+              }
+            },
+            {
+              "title": "Explain error slices with counts and rates",
+              "text": "Report the later confusion counts, precision, recall, and call rate. Precision is correct calls divided by calls, and recall is reached subscriptions divided by observed subscriptions. If the denominator is zero, use None. A slice is a defined subgroup, here records with prior contact and records with no prior contact. Compute counts and rates on those rows only and include how many rows are in each slice. Use the original pdays sentinel to assign the slices. One subgroup comparison is a diagnostic. Checking broader effects requires additional data, questions, and representative outcomes.",
+              "example": {
+                "code": "examples = [(True, False), (False, True), (True, True)]\nfalse_calls = sum(call and not y for y, call in examples)\nmissed = sum(y and not call for y, call in examples)\nprint(false_calls, missed)\n"
+              }
+            },
+            {
+              "title": "Show the evidence a reviewer can verify",
+              "text": "Run the sample checks, download the full pinned data, and repeat the CLI from a fresh project directory. Read both report files before writing the README. Give the prediction time, training and validation policy, later measurements, one error, and one important limitation. Use the error index to trace back to the input row and explain why the available fields may be insufficient. Source order cannot rule out repeats from the same client. Historical outreach scores cannot estimate the causal benefit of new calls. An interviewer should be able to rerun your commands and reproduce a useful result."
+            },
+            {
+              "title": "Mission prep · connect the report and portfolio",
+              "text": "Keep the starter CLI and use the sample to iterate. Once it passes, export it and run python fetch_data.py to download the pinned public file, then python evaluate_calls.py data/bank-additional-full.csv --out full-evaluation. Tests verify the in-browser sample. Your README and walkthrough summarize the full-data run.\n\nReturn (summary, errors) from evaluation. Summary contains features, partitions with rows and positive_rate for each, validation_average_precision, selected_model, threshold, validation_cost, validation_call_rate, missed_positive_cost, max_validation_call_rate, test_average_precision, test_selected_policy, and test_by_history. Policy metrics contain tp, fp, tn, fn, precision, recall, and call_rate. Each history slice adds rows. Errors are tuples of zero-based input row index, history, score, and error type.\n\nLeave the model choice and decision rule frozen on the held-out set. Try changing only duration and y in one raw record and prove its feature frame stays identical. Reproduce the later report twice with the same inputs. Then use your own explanation to defend the decision window, the metric, a source limitation, and whether you would use the rule in a real campaign."
+            }
+          ],
+          "run": "risk = [.88, .71, .39, .12]\nfor cutoff in (.50, .75, 1.01):\n    print(cutoff, sum(value >= cutoff for value in risk))\n",
+          "checkpoint": {
+            "prompt": "A cutoff calls 18% of validation rows and 26% of later rows. The planning cap was 20%. What should your report say?",
+            "reasoning": "The rule met the validation constraint. Later workload exceeded the planning assumption at the frozen cutoff. A changed policy needs another independent evaluation."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "With identical model scores, what can changing the threshold affect?",
+                "choices": [
+                  "The recorded labels.",
+                  "The model’s fitted weights.",
+                  "The threshold changes the policy without changing the ranking model.",
+                  "Which records are called."
+                ],
+                "answer": 3,
+                "feedback": "The raw source order.",
+                "reference": "choose-capacity-policy",
+                "topic": "Ranking and calls answer different questions"
+              },
+              {
+                "prompt": "What does a false negative mean for this call policy?",
+                "choices": [
+                  "The predicted action is negative while the label is positive.",
+                  "A subscribed record was left off the call list.",
+                  "A non-subscriber was called.",
+                  "A subscriber was called."
+                ],
+                "answer": 1,
+                "feedback": "The model received no numeric fields.",
+                "reference": "choose-capacity-policy",
+                "topic": "Ranking and calls answer different questions"
+              },
+              {
+                "prompt": "If FP is 2 and FN is 3, what is FP + 9×FN?",
+                "choices": [
+                  "27",
+                  "Two unproductive calls plus 27 weighted misses gives 29.",
+                  "29",
+                  "11"
+                ],
+                "answer": 2,
+                "feedback": "5",
+                "reference": "choose-capacity-policy",
+                "topic": "Choose cost and capacity before the later evaluation"
+              },
+              {
+                "prompt": "Which threshold always calls nobody for a probability score?",
+                "choices": [
+                  "0.50",
+                  "1.00",
+                  "A probability cannot meet a cutoff above one.",
+                  "1.01"
+                ],
+                "answer": 3,
+                "feedback": "0.05",
+                "reference": "choose-capacity-policy",
+                "topic": "Choose cost and capacity before the later evaluation"
+              },
+              {
+                "prompt": "Which denominator defines recall here?",
+                "choices": [
+                  "All actual subscriptions.",
+                  "All unproductive calls.",
+                  "Recall asks how many actual positives the policy reached.",
+                  "All calls."
+                ],
+                "answer": 0,
+                "feedback": "All negatives.",
+                "reference": "choose-capacity-policy",
+                "topic": "Explain error slices with counts and rates"
+              },
+              {
+                "prompt": "Why report the size of each history slice?",
+                "choices": [
+                  "A rate based on very few rows may be unstable.",
+                  "Counts make subgroup comparisons interpretable.",
+                  "All slices must have the same size.",
+                  "It eliminates the need for precision."
+                ],
+                "answer": 0,
+                "feedback": "A slice with more rows is automatically fair.",
+                "reference": "choose-capacity-policy",
+                "topic": "Explain error slices with counts and rates"
+              },
+              {
+                "prompt": "Why should a portfolio walkthrough trace one error to its source row?",
+                "choices": [
+                  "It shows how the available evidence limits a decision.",
+                  "It proves the customer would subscribe if called.",
+                  "It allows changing test labels privately.",
+                  "A concrete case complements general error rates."
+                ],
+                "answer": 0,
+                "feedback": "It replaces aggregate metrics.",
+                "reference": "choose-capacity-policy",
+                "topic": "Show the evidence a reviewer can verify"
+              },
+              {
+                "prompt": "Which claim is justified by the later replay?",
+                "choices": [
+                  "The causal effect of one extra call.",
+                  "The dataset represents historical observations.",
+                  "The model’s reported performance on these historical held-out rows.",
+                  "Accuracy in every future market."
+                ],
+                "answer": 2,
+                "feedback": "A client-disjoint split without identifiers.",
+                "reference": "choose-capacity-policy",
+                "topic": "Show the evidence a reviewer can verify"
+              },
+              {
+                "prompt": "What belongs alongside the sample results in the portfolio?",
+                "choices": [
+                  "The evaluation run on the pinned full CSV.",
+                  "The full-data report is an explicit reproducible deliverable.",
+                  "The unvalidated result with duration.",
+                  "Only screenshots of passing browser tests."
+                ],
+                "answer": 0,
+                "feedback": "A threshold changed after test.",
+                "reference": "choose-capacity-policy",
+                "topic": "Mission prep · connect the report and portfolio"
+              },
+              {
+                "prompt": "How can a regression test catch adding duration back to features?",
+                "choices": [
+                  "Only fields unavailable at prediction are changed.",
+                  "Fit the same model twice without changing data.",
+                  "Perturb duration and y and assert the resulting input frame is identical.",
+                  "Drop all positive outcomes."
+                ],
+                "answer": 2,
+                "feedback": "Select the best test AP.",
+                "reference": "choose-capacity-policy",
+                "topic": "Mission prep · connect the report and portfolio"
+              }
+            ],
+            [
+              {
+                "prompt": "Which observation is an unproductive call in the replay?",
+                "choices": [
+                  "A false positive uses a call on an observed negative.",
+                  "A called row whose label is no.",
+                  "Every called row.",
+                  "An uncalled row whose label is yes."
+                ],
+                "answer": 1,
+                "feedback": "A row with known prior contact.",
+                "reference": "choose-capacity-policy",
+                "topic": "Ranking and calls answer different questions"
+              },
+              {
+                "prompt": "Why report precision in addition to ranked AP?",
+                "choices": [
+                  "Precision describes the selected policy at one cutoff.",
+                  "Average precision is the size of the test set.",
+                  "Precision is the same for every cutoff.",
+                  "AP summarizes ranking, while precision here evaluates calls."
+                ],
+                "answer": 0,
+                "feedback": "Both can replace the confusion counts.",
+                "reference": "choose-capacity-policy",
+                "topic": "Ranking and calls answer different questions"
+              },
+              {
+                "prompt": "A validation candidate calls 25% of rows under a 20% cap. How is it handled?",
+                "choices": [
+                  "Keep it if test precision is high.",
+                  "It violates the declared capacity constraint.",
+                  "Lower its score after test.",
+                  "Skip it before comparing cost."
+                ],
+                "answer": 3,
+                "feedback": "Round the call rate down to the cap.",
+                "reference": "choose-capacity-policy",
+                "topic": "Choose cost and capacity before the later evaluation"
+              },
+              {
+                "prompt": "Two feasible cutoffs have the same validation cost. Which is selected?",
+                "choices": [
+                  "The higher cutoff.",
+                  "The cutoff optimized on later labels.",
+                  "The deterministic tie rule favors lower call load.",
+                  "The lower cutoff."
+                ],
+                "answer": 0,
+                "feedback": "Always the no-call threshold regardless of cost.",
+                "reference": "choose-capacity-policy",
+                "topic": "Choose cost and capacity before the later evaluation"
+              },
+              {
+                "prompt": "How should precision be reported when there are zero calls?",
+                "choices": [
+                  "As 1.",
+                  "No calls means zero denominator.",
+                  "As undefined.",
+                  "As the test prevalence."
+                ],
+                "answer": 2,
+                "feedback": "As the number of rows.",
+                "reference": "choose-capacity-policy",
+                "topic": "Explain error slices with counts and rates"
+              },
+              {
+                "prompt": "What source value identifies no recorded prior contact?",
+                "choices": [
+                  "previous=10",
+                  "pdays=999",
+                  "pdays=0",
+                  "Use the original sentinel to assign this diagnostic slice."
+                ],
+                "answer": 1,
+                "feedback": "The current call duration",
+                "reference": "choose-capacity-policy",
+                "topic": "Explain error slices with counts and rates"
+              },
+              {
+                "prompt": "Which limitation results from missing stable client IDs?",
+                "choices": [
+                  "The source proves there are no repeat contacts.",
+                  "Source order gives time ordering but not client separation.",
+                  "Recurring clients may cross period boundaries.",
+                  "Labels are automatically missing."
+                ],
+                "answer": 2,
+                "feedback": "Later data can never be evaluated.",
+                "reference": "choose-capacity-policy",
+                "topic": "Show the evidence a reviewer can verify"
+              },
+              {
+                "prompt": "What would make model selection reproducible to a reviewer?",
+                "choices": [
+                  "Only the selected model’s name.",
+                  "The reviewer needs inputs, choices, and how to rerun them.",
+                  "A list of later scores without provenance.",
+                  "Pinned source, split policy, validation metric, and commands."
+                ],
+                "answer": 3,
+                "feedback": "A claim that logistic works everywhere.",
+                "reference": "choose-capacity-policy",
+                "topic": "Show the evidence a reviewer can verify"
+              },
+              {
+                "prompt": "What would changing a policy after inspecting held-out errors require?",
+                "choices": [
+                  "No change to how you describe the old holdout.",
+                  "A fresh held-out evaluation for the revised policy.",
+                  "Once test informs change, a later independent result is needed.",
+                  "Using call duration as the tie breaker."
+                ],
+                "answer": 1,
+                "feedback": "Deleting the error rows.",
+                "reference": "choose-capacity-policy",
+                "topic": "Mission prep · connect the report and portfolio"
+              },
+              {
+                "prompt": "Which table helps inspect whether errors differ across prior-contact groups?",
+                "choices": [
+                  "The full raw label column alone",
+                  "The requirements file",
+                  "It gives counts and policy rates by slice.",
+                  "test_by_history"
+                ],
+                "answer": 3,
+                "feedback": "A ranking sorted by input name",
+                "reference": "choose-capacity-policy",
+                "topic": "Mission prep · connect the report and portfolio"
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "A colleague wants to include final call duration because it increases AP. How do you respond?",
+            "choices": [
+              "Add it if test correlation is high.",
+              "Keep it outside the model since the decision occurs before the call.",
+              "Prediction-time availability determines whether a feature is valid.",
+              "Add it only to the tree."
+            ],
+            "answer": 1,
+            "feedback": "Use duration only when predictions are missing.",
+            "reference": "order-campaign-splits",
+            "topic": "Freeze the decision time"
+          },
+          {
+            "prompt": "Which values should the numerical pipeline impute when raw pdays values are 999, 0, and 4?",
+            "choices": [
+              "The sentinel encodes no history while zero is observed.",
+              "Only 999 after mapping it to missing.",
+              "Both 999 and zero.",
+              "Only four."
+            ],
+            "answer": 1,
+            "feedback": "Every positive value.",
+            "reference": "order-campaign-splits",
+            "topic": "Translate missing history explicitly"
+          },
+          {
+            "prompt": "What can source ordering establish for the test?",
+            "choices": [
+              "Exact per-row calendar dates.",
+              "Use the known order and document what it cannot establish.",
+              "The rows are later in the published sequence.",
+              "Client-disjoint identity groups."
+            ],
+            "answer": 2,
+            "feedback": "Proof that the input population never shifts.",
+            "reference": "order-campaign-splits",
+            "topic": "Split by published order and record the limits"
+          },
+          {
+            "prompt": "An encoder does not know a later occupation. What operation preserves its feature shape?",
+            "choices": [
+              "Fit-transform the test rows by themselves.",
+              "Transform with the fitted encoder using ignore for unknown categories.",
+              "The earlier vocabulary is a fixed part of the pipeline.",
+              "Resize the classifier manually."
+            ],
+            "answer": 1,
+            "feedback": "Insert test labels before transformation.",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Use named transformations inside a pipeline"
+          },
+          {
+            "prompt": "A prior baseline has equal scores on a later set with 8 positive rows out of 40. What is its AP?",
+            "choices": [
+              "Constant scores rank every row together, giving prevalence.",
+              "0.80",
+              "0.20",
+              "0.50"
+            ],
+            "answer": 2,
+            "feedback": "1.00",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Rank with average precision"
+          },
+          {
+            "prompt": "Validation AP is 0.19 for logistic and 0.21 for tree. Later AP is higher for logistic. Which policy belongs in this frozen report?",
+            "choices": [
+              "The tree policy chosen on validation.",
+              "The policy with more training rows.",
+              "The apparent test winner cannot override the prior development decision.",
+              "The logistic policy selected after test."
+            ],
+            "answer": 0,
+            "feedback": "The prior always wins when the results differ.",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Select before opening the later evaluation"
+          },
+          {
+            "prompt": "A threshold fits the validation call cap. Later call rate exceeds the cap. What should the report say?",
+            "choices": [
+              "The larger later workload proves better ranking.",
+              "The implementation always failed its validation contract.",
+              "Different score distributions can change workload at one fixed threshold.",
+              "The later workload exceeded the planning assumption."
+            ],
+            "answer": 3,
+            "feedback": "The test threshold should be chosen again and reported as fixed.",
+            "reference": "choose-capacity-policy",
+            "topic": "Choose cost and capacity before the later evaluation"
+          },
+          {
+            "prompt": "A policy produces TP=15, FP=5, and FN=10. Which ratios are correct?",
+            "choices": [
+              "Precision 15/25 and recall 15/20.",
+              "Both 15/20.",
+              "Precision divides by calls, recall by actual positives.",
+              "Precision 15/20 and recall 15/25."
+            ],
+            "answer": 3,
+            "feedback": "Both 15/25.",
+            "reference": "choose-capacity-policy",
+            "topic": "Explain error slices with counts and rates"
+          },
+          {
+            "prompt": "What should you say about a model that scores well on historical calls?",
+            "choices": [
+              "Observed association and causal impact answer different questions.",
+              "It proves that calling these people increases subscriptions.",
+              "It guarantees good future results.",
+              "It ranks these historical outcomes well, and a causal claim needs different evidence."
+            ],
+            "answer": 3,
+            "feedback": "It proves every subgroup has equal outcomes.",
+            "reference": "choose-capacity-policy",
+            "topic": "Show the evidence a reviewer can verify"
+          }
+        ],
+        [
+          {
+            "prompt": "An export adds a new feature measured the day after outreach. What should a fixed pre-call allowlist do?",
+            "choices": [
+              "Include it because it appears in training.",
+              "Exclude the new field unless a different prediction contract is designed.",
+              "Impute it with later class labels.",
+              "Availability must be checked before expanding allowed features."
+            ],
+            "answer": 1,
+            "feedback": "Use it only for validation.",
+            "reference": "order-campaign-splits",
+            "topic": "Freeze the decision time"
+          },
+          {
+            "prompt": "Why preserve the source citation and checksum for a portfolio?",
+            "choices": [
+              "Reproducibility starts with identifying the inputs.",
+              "Citations certify a model always works.",
+              "Others can verify the exact data used.",
+              "The checksum improves train accuracy."
+            ],
+            "answer": 2,
+            "feedback": "Attribution removes the need for validation.",
+            "reference": "order-campaign-splits",
+            "topic": "Read the source contract, not just the header"
+          },
+          {
+            "prompt": "What makes a passing sample run insufficient as full-data evidence?",
+            "choices": [
+              "A sample qualifies engineering behavior, while portfolio results use the full source.",
+              "It has exact dates that the full file lacks.",
+              "It cannot use any scikit-learn models.",
+              "It demonstrates the workflow on a small subset with its own label rates."
+            ],
+            "answer": 3,
+            "feedback": "A sample always has every later row.",
+            "reference": "order-campaign-splits",
+            "topic": "Use the small sample for engineering feedback"
+          },
+          {
+            "prompt": "Missing numeric values are imputed in training. How should later rows use the imputer?",
+            "choices": [
+              "The fitted numeric transform is part of the trained pipeline.",
+              "Fit a new median before every prediction.",
+              "Apply the median learned from training.",
+              "Use the later label to fill the value."
+            ],
+            "answer": 2,
+            "feedback": "Treat every missing field as a literal 999.",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Fit encoders and imputers on training"
+          },
+          {
+            "prompt": "What does a constrained decision tree learn that differs from logistic regression?",
+            "choices": [
+              "Tree leaves are reached by conditions on the allowed features.",
+              "The call duration despite the allowlist.",
+              "Only the overall positive rate.",
+              "A series of branching conditions."
+            ],
+            "answer": 3,
+            "feedback": "A formula that needs a later label to run.",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Compare models with different assumptions"
+          },
+          {
+            "prompt": "Why compare AP from two candidate models on the same test rows?",
+            "choices": [
+              "Matched inputs make the score contrast interpretable.",
+              "They must produce identical rankings.",
+              "The evaluated positive rate and examples must match for a fair comparison.",
+              "One model must see future labels."
+            ],
+            "answer": 2,
+            "feedback": "AP requires a separate file per classifier.",
+            "reference": "fit-mixed-type-pipeline",
+            "topic": "Rank with average precision"
+          },
+          {
+            "prompt": "With miss cost 9, a cutoff has 1 FP and 2 FN. What cost does validation compute?",
+            "choices": [
+              "One false call plus 18 weighted misses equals 19.",
+              "19",
+              "11",
+              "20"
+            ],
+            "answer": 1,
+            "feedback": "9",
+            "reference": "choose-capacity-policy",
+            "topic": "Choose cost and capacity before the later evaluation"
+          },
+          {
+            "prompt": "Two history groups each have 5 misses but one has 10 actual positives and one has 100. What do the counts imply?",
+            "choices": [
+              "The groups have identical recall.",
+              "Five missed subscriptions means different recall at different denominators.",
+              "The isolated errors prove bias.",
+              "The recall rates differ."
+            ],
+            "answer": 3,
+            "feedback": "The larger group has no misses.",
+            "reference": "choose-capacity-policy",
+            "topic": "Explain error slices with counts and rates"
+          },
+          {
+            "prompt": "A reviewer asks what would change before using this rule live. What should you show?",
+            "choices": [
+              "A new threshold selected on the same test report.",
+              "A reproduction run, the offline limitations, and how you would evaluate recent outreach.",
+              "Only the best metric without the split.",
+              "A professional handoff states the evidence and the conditions for future use."
+            ],
+            "answer": 1,
+            "feedback": "A guarantee that the historical model is unbiased.",
+            "reference": "choose-capacity-policy",
+            "topic": "Mission prep · connect the report and portfolio"
+          }
+        ]
+      ]
+    },
+    "mission": "before-the-call"
   }
 ]

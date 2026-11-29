@@ -1,6 +1,6 @@
 # Curriculum readiness audit
 
-This review follows the Python-zero route through The Gradient Observatory. For each
+This review follows the Python-zero route through The Trade Archive. For each
 chapter it compares the readings and practice contracts with the final mission
 and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
@@ -19,6 +19,7 @@ forward.
 | The Survey Archive | Audit missingness, normalize timestamps, deduplicate, filter a DataFrame, and summarize an array. The mission produces validated observations and features before the cutoff. | A feature schema with one beacon and cutoff per row, where zero charge and absent history have different meanings. |
 | The Forecast Spire | Define a future label, split with full follow-up, compare a baseline, fit a threshold, and measure precision and recall. The mission reports later results and explains errors. | The evaluation contract for a model that learns several features and outputs a probability. |
 | The Gradient Observatory | Trace scores and feature shapes, fit a train-only scaler, compute stable loss, derive one gradient update, and inspect a training curve. The mission compares two fixed alert policies on a fresh test period. | A reusable fit, validation, and test workflow for a public-data project. Carry the regression that detects preprocessing leakage and the ability to explain how error costs affect a decision. |
+| The Trade Archive | Set the pre-call feature contract, preserve source order, fit a reusable scikit-learn pipeline, compare ranked scores, and choose a validation policy with a cost or capacity constraint. The mission produces a public-data evaluation and asks the learner to defend one error. | A reproducible applied ML portfolio project and a fixed evaluation protocol that can carry into bigger model families. The review should cover the feature time, a failure you caught, and scenarios that need fresh data. |
 
 ## What changed after review
 
@@ -34,7 +35,61 @@ forward.
   and package requirements, in addition to checking reference solutions and
   starter failures. Progression tests cover the new chapter’s entry and mission.
 
-This is a review of the authored path and executable examples. It gives concrete
-readiness checks for the current missions. A first-time learner walkthrough
-would add evidence about pacing and whether the explanations are clear without
-outside help.
+## Evidence by audit criterion
+
+**Material sufficiency.** Each of the 26 cycles now has a short open-response
+checkpoint with a revealable explanation. It follows the runnable worked
+example and precedes the quiz. Each cycle also has a scaffolded exercise,
+a practice problem, and a required fresh coding problem. Feedback links to the
+section that teaches the missed idea. The readings and mission prep show where
+the learner should find formulas, example code, terminal steps, or a report
+schema before they encounter the corresponding requirement.
+
+**Mastery evidence.** Use the quiz to check recall, tracing, and interpretation.
+Use the fresh coding problem to verify application and the closed-book test
+to sample every concept in the chapter. The content check now rejects test
+variants that omit a cycle and assessments with heavily concentrated answer
+positions. Two quiz retakes had seven correct answers in the first slot. Their
+display order is now balanced, and stored answers keep their original meaning.
+The integrated mission asks the learner to explain
+results and adds a changed requirement in its independent variant. Project
+checks run deliberate defects where a test suite itself is a deliverable.
+The browser records passing behavior and a learner-confirmed explanation.
+Judging a written explanation and independence outside the app takes review.
+
+**Difficulty and transitions.** The opening route moves from runnable scripts
+to function stubs and single-file state exercises. A small CLI teaches modules
+and testing before the first API. The API then supplies a familiar contract
+for migration and deployment. Synthetic point-in-time data introduces one
+new concern at a time before threshold fitting and NumPy gradients. The public
+capstone practices category encoding, pipeline fitting, and policy selection
+separately before the combined project. A learner who struggles at a transition
+can rehearse it with the corresponding mission prep example before taking the
+chapter test.
+
+**Engagement.** The scenario changes the decision the learner is making.
+An oversized parcel can block a hatch, missing storage changes readiness,
+and a call-capacity limit trades fewer calls for more misses. The checkpoints
+ask for a prediction or diagnosis while feedback is still cheap. They can be
+revealed on demand and skipped during confident review. Actual enjoyment and
+pacing need observation with a first-time learner.
+
+**Career evidence.** The backend project can be reproduced in Docker and
+demonstrates migration safety, operational checks, and recovery. The public ML
+project can be reproduced on the full UCI file and demonstrates provenance,
+leakage regression tests, model comparison, a validation decision, and error
+analysis. For a walkthrough, reproduce an artifact from its README, trigger
+a documented failure, explain a design choice, and adapt one requirement.
+Interview practice, PyTorch training, and operating a served model remain part
+of the longer path.
+
+## First-time learner walkthrough
+
+Use Python zero and ask the learner to explain each objective before writing
+code. At one foundation, backend, and ML transition, observe a first attempt,
+how they recover from an intentional failure, and whether they can solve the
+fresh problem after feedback. Ask them to reproduce the final project from
+its ZIP and explain one decision in their own words. Record where they needed
+an external explanation, where difficulty jumped, and which scenario decisions
+felt meaningful. These observations would validate the authored pacing and
+engagement for the intended audience.

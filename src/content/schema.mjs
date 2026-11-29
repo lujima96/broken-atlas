@@ -49,7 +49,7 @@ export const taskSchema = z.object({
   objective: name,
   rules: z.array(name).min(1),
   cases: z.array(caseSchema).min(1),
-  packages: z.array(z.enum(['sqlite3', 'numpy', 'pandas'])).min(1).optional(),
+  packages: z.array(z.enum(['sqlite3', 'numpy', 'pandas', 'scikit-learn'])).min(1).optional(),
   project: z.object({
     archive: slug,
     files: z.record(editableFile, z.string()),
@@ -110,7 +110,12 @@ export const curriculumSchema = z.array(z.discriminatedUnion('kind', [
   z.object({ ...meta, kind: z.literal('delve'), concept: name, questions: z.array(question).min(2) }),
 ]))
 
-const studyQuestion = z.object({ ...questionFields, reference: slug, topic: name, code: name.optional() }).refine(hasAnswer)
+const studyQuestion = z.object({
+  ...questionFields, reference: slug, topic: name, code: name.optional(),
+  choiceOrder: z.array(z.number().int().nonnegative()).optional(),
+}).refine(hasAnswer).refine(({ choiceOrder, choices }) => !choiceOrder ||
+  (choiceOrder.length === choices.length && new Set(choiceOrder).size === choices.length &&
+    choiceOrder.every(index => index < choices.length)))
 const assessment = z.object({
   version: z.number().int().positive().optional(),
   minimum: z.number().int().positive(),
@@ -134,6 +139,7 @@ export const chapterSchema = z.array(z.object({
       topic: name,
       sections: z.array(z.object({ title: name, text: name, example: z.object({ code: name, input: z.array(z.string()).optional() }).optional() })).min(1),
       run: name,
+      checkpoint: z.object({ prompt: name, reasoning: name }),
     }),
     quiz: assessment,
     earlierQuiz: assessment.optional(),

@@ -53,6 +53,18 @@ for (const chapter of chapters) {
     }
     return prompts
   }
+  function checkChoicePositions(label, assessment) {
+    for (const variant of assessment.variants) {
+      const positions = new Map()
+      for (const question of variant) {
+        const position = question.choiceOrder?.indexOf(question.answer) ?? question.answer
+        positions.set(position, (positions.get(position) ?? 0) + 1)
+      }
+      if ([...positions.values()].some(count => count >= assessment.minimum || count > variant.length * 2 / 3)) {
+        throw new Error(`${chapter.id} ${label} concentrates too many correct answers in one displayed position.`)
+      }
+    }
+  }
 
   const quizPrompts = new Set()
   for (const cycle of chapter.cycles) {
@@ -60,7 +72,11 @@ for (const chapter of chapters) {
     if (quest.kind !== 'quest' || cycle.reading.run.trim() !== quest.example.code.trim()) {
       throw new Error(`${cycle.quest} must show the same worked example beside its prediction prompt.`)
     }
+    if (!cycle.reading.sections.some(section => section.example) || !cycle.exercises?.length) {
+      throw new Error(`${cycle.quest} requires a runnable reading example and a scaffolded exercise before practice.`)
+    }
     checkReferences('reading quiz', cycle.quiz, [cycle.quest], quizPrompts)
+    checkChoicePositions('reading quiz', cycle.quiz)
     if (cycle.earlierQuiz) checkReferences('archived quiz', cycle.earlierQuiz, [cycle.quest])
     if (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10)) {
       throw new Error(`${cycle.quest} requires ten questions in every quiz variant and an eight-answer passing standard.`)
@@ -68,6 +84,12 @@ for (const chapter of chapters) {
     for (const exercise of cycle.exercises ?? []) needQuest(exercise, 'exercise')
   }
   checkReferences('chapter test', chapter.test, chapter.cycles.map(cycle => cycle.quest), quizPrompts)
+  checkChoicePositions('chapter test', chapter.test)
+  for (const variant of chapter.test.variants) {
+    if (chapter.cycles.some(cycle => !variant.some(question => question.reference === cycle.quest))) {
+      throw new Error(`${chapter.id} chapter test must sample every cycle in each variant.`)
+    }
+  }
   const mission = needQuest(chapter.mission, 'boss')
   if (!mission.task.reflectionPrompt) throw new Error(`${mission.id} must have a mission explanation rubric.`)
   if (chapter.review) needQuest(chapter.review, 'delve')

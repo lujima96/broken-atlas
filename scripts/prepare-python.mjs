@@ -21,7 +21,7 @@ if (checksum !== sqlite.sha256) throw new Error('The SQLite wheel checksum does 
 await copyFile(wheel, resolve(root, 'public/runtime/python', sqlite.file_name))
 await copyFile(resolve(root, 'vendor/pyodide/CPython-LICENSE.txt'), resolve(root, 'public/runtime/python/sqlite3-LICENSE.txt'))
 
-const packages = new Set(['pandas'])
+const packages = new Set(['pandas', 'scikit-learn'])
 for (const name of packages) {
   for (const dependency of lock.packages[name].depends) packages.add(dependency)
 }
@@ -45,7 +45,7 @@ await Promise.all([...packages].map(async name => {
   } catch {
     // curl can use the host's proxy and trust store on managed build hosts.
     const result = await run('curl', ['--fail', '--silent', '--show-error', '--location', '--max-time', '45', url], {
-      encoding: 'buffer', maxBuffer: 16 * 1024 * 1024,
+      encoding: 'buffer', maxBuffer: 32 * 1024 * 1024,
     })
     bytes = result.stdout
   }

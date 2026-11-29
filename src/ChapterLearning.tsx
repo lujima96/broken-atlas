@@ -67,6 +67,14 @@ export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPo
           <h3>Worked example</h3>
           <ReadingExample task={quest.task} code={cycle.reading.run}><Choice question={quest.prediction} /></ReadingExample>
         </section>
+        <section id="reading-checkpoint" className="reading-section">
+          <h3>Check your reasoning</h3>
+          <p><Rich text={cycle.reading.checkpoint.prompt} /></p>
+          <details className="reasoning-check">
+            <summary>Compare your answer</summary>
+            <p><Rich text={cycle.reading.checkpoint.reasoning} /></p>
+          </details>
+        </section>
         <div className="study-actions">
           <button className="button primary" onClick={onQuiz}>{finished ? 'Open reading quiz' : 'Continue to reading quiz'}</button>
         </div>
@@ -77,7 +85,8 @@ export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPo
       <div className="study-aside">
         <p>{cycle.reading.topic}</p>
         <ul>{cycle.reading.sections.map((section, index) => <li key={section.title}><a href={`#reading-section-${index + 1}`}>{section.title}</a></li>)}
-          <li><a href="#reading-example">Worked example</a></li></ul>
+          <li><a href="#reading-example">Worked example</a></li>
+          <li><a href="#reading-checkpoint">Check your reasoning</a></li></ul>
         <button className="button subtle" onClick={onNotes}><FileText size={15} /> Chapter notes</button>
       </div>
     </aside>
@@ -180,14 +189,15 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
           {question.code && <pre className="example" id={`trace-${index}`}>{question.code}</pre>}
           <fieldset aria-describedby={question.code ? `trace-${index}` : undefined}>
             <legend><span className="question-position">{index + 1}.</span> <Rich text={question.prompt} /></legend>
-            {question.choices.map((option, optionIndex) => <label key={option} className={answers[index] === optionIndex ? 'selected' : ''}>
-              <input type="radio" name={`question-${index}`} checked={answers[index] === optionIndex} onChange={() => {
-                const next = answers.map((answer, item) => item === index ? optionIndex : answer)
-                setAnswers(next)
-                if (!closed) onDraft?.({ variant: initialVariant, answers: next })
-              }} />
-              <span><Rich text={option} /></span>
-            </label>)}
+            {(question.choiceOrder ?? question.choices.map((_, optionIndex) => optionIndex)).map(optionIndex =>
+              <label key={optionIndex} className={answers[index] === optionIndex ? 'selected' : ''}>
+                <input type="radio" name={`question-${index}`} checked={answers[index] === optionIndex} onChange={() => {
+                  const next = answers.map((answer, item) => item === index ? optionIndex : answer)
+                  setAnswers(next)
+                  if (!closed) onDraft?.({ variant: initialVariant, answers: next })
+                }} />
+                <span><Rich text={question.choices[optionIndex]} /></span>
+              </label>)}
           </fieldset>
         </section>)}
         <div className="study-actions">

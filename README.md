@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime and fetches the optional data wheels once, verifying their checksums against the Pyodide lock. Python runs in a dedicated worker. The site serves NumPy and pandas locally and loads them when a lesson needs them. Script tasks use supplied input lines and grade exact console output. Function tasks grade returned values.
+Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime and fetches optional data and ML packages once, verifying their checksums against the Pyodide lock. Python runs in a dedicated worker. The site loads NumPy, pandas, and scikit-learn only as lessons need them. Script tasks use supplied input lines and grade exact console output. Function tasks grade returned values.
 
 ## Learning flow
 
@@ -70,6 +70,12 @@ The [curriculum readiness audit](docs/curriculum-audit.md) covers each chapterâ€
 The Gradient Observatory follows The Forecast Spire. Trace a dot product by hand, fit a scaler on training data, derive the binary log-loss gradient, and train logistic regression with NumPy. Read the loss curve to diagnose a learning rate that overshoots. A validation step sets the alert threshold, and an April holdout compares the result with the frozen charge rule. The previously evaluated March rows are retired.
 
 The downloadable project includes a reproducible 120-day synthetic timeline and writes a loss chart, its CSV values, and a JSON comparison report. The independent variant removes charge spread and repeats the same train-only preprocessing and evaluation protocol. Follow the project README to run both variants in Python 3.12 with pinned NumPy.
+
+## Before the Call
+
+The Trade Archive follows The Gradient Observatory. Predict subscription before outreach on the UCI Bank Marketing dataset. Compare a prior baseline, logistic regression, and a shallow decision tree with train-only scikit-learn pipelines. Choose using validation average precision and explain a fixed call policy on later source rows. The independent version adds a validation call-capacity constraint.
+
+The browser runs the models on 412 published sample rows. The exported project downloads the full source by checksum and reports on all 41,188 entries. Use its report and error slices in a walkthrough of the leakage test, fit and split choices, and limits of the evaluation. [UCI dataset and license](https://doi.org/10.24432/C5K306)
 
 ## Author a chapter
 

@@ -91,7 +91,8 @@ export async function executePython(task: Task, code: string, mode: RunMode, inp
     const active = await warmPython()
     return await new Promise((resolve, reject) => {
       const executionTimeout = () => window.setTimeout(() => fail('This run exceeded five seconds. Check whether your loop can finish, then try again.'), 5000)
-      const packageTimeout = task.packages?.some(name => name === 'pandas' || name === 'numpy') ? 45000 : 20000
+      const packageTimeout = task.packages?.includes('scikit-learn') ? 60000
+        : task.packages?.some(name => name === 'pandas' || name === 'numpy') ? 45000 : 20000
       let wait = task.packages?.length
         ? window.setTimeout(() => fail('An optional Python package took too long to load. Try again.'), packageTimeout)
         : executionTimeout()
