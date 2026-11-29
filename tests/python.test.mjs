@@ -20,7 +20,8 @@ before(async () => {
 const submit = (task, code, mode = 'test', files) => JSON.parse(grade(JSON.stringify({ ...task, code, mode, files })))
 
 async function projectSolution(quest, phase, task) {
-  const filenames = [task.filename, ...Object.keys(task.project.files)]
+  const filenames = [task.filename, ...Object.keys(task.project.files),
+    ...(task.project.runReport ? [task.project.runReport.filename] : [])]
   return Object.fromEntries(await Promise.all(filenames.map(async name =>
     [name, await file(`../authoring/solutions/${quest.id}-${phase}/${name}`)],
   )))
@@ -44,6 +45,22 @@ for (const quest of curriculum.filter(quest => quest.kind !== 'delve')) {
 }
 
 const courier = curriculum.find(quest => quest.id === 'skyport-courier').task
+
+test('the CPU mission needs the right local report with internally consistent held-out results', async () => {
+  const quest = curriculum.find(quest => quest.id === 'loom-signal-classifier')
+  const task = quest.task
+  const files = await projectSolution(quest, 'practice', task)
+  const filename = task.project.runReport.filename
+  const check = evidence => submit(task, task.starter, 'test', { ...files, [filename]: evidence }).cases[0]
+
+  assert.match(check(undefined).detail, /import its run-report.json/)
+  assert.equal(check('{').status, 'fail')
+  const independent = await projectSolution(quest, 'transfer', quest.transfer)
+  assert.match(check(independent[filename]).detail, /wrong variant/)
+  const inconsistent = JSON.parse(files[filename])
+  inconsistent.models.linear.test.correct = 0
+  assert.match(check(JSON.stringify(inconsistent)).detail, /accuracy must match the confusion matrix/)
+})
 
 test('chapter reading examples run with the same Python packages and inputs as the browser', async () => {
   pyodide.setStdout({ batched() {} })

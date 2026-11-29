@@ -17,6 +17,7 @@ const pythonFile = z.string().regex(/^[a-z][a-z0-9_]*\.py$/)
 const projectPath = z.string().regex(/^(?:[a-z][a-z0-9_-]*\/)*(?:[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9]*)?|README\.md)$/)
 const editableFile = z.union([pythonFile, z.literal('README.md')])
 const projectFiles = z.record(projectPath, z.string())
+const reportFile = z.string().regex(/^[a-z][a-z0-9_-]*\.json$/)
 const projectAssets = z.record(z.union([
   projectPath,
   z.enum(['Dockerfile', '.dockerignore', '.gitignore', '.github/workflows/ci.yml']),
@@ -56,6 +57,7 @@ export const taskSchema = z.object({
     assets: projectAssets.optional(),
     argv: z.array(z.string()),
     demo: httpPlan.optional(),
+    runReport: z.object({ filename: reportFile, command: name }).optional(),
   }).optional(),
   explanation: question,
   reflectionPrompt: name.optional(),
@@ -65,6 +67,7 @@ export const taskSchema = z.object({
     if (task.entry || Object.hasOwn(task.project.files, task.filename) ||
         Object.keys(task.project.assets ?? {}).some(file => files.has(file))) return false
     if (task.project.demo && !files.has(`${task.project.demo.module}.py`)) return false
+    if (task.project.runReport && Object.hasOwn(task.project.assets ?? {}, task.project.runReport.filename)) return false
     return task.cases.every(test => {
       const project = test.project
       if (!project || test.args || test.stdin || test.invoke || test.usesHelper) return false

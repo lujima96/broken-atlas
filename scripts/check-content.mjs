@@ -14,7 +14,8 @@ for (const quest of curriculum) {
     if (new Set(task.cases.map(test => test.name)).size !== task.cases.length) {
       throw new Error(`${quest.id} ${phase} has duplicate case names.`)
     }
-    const files = task.project ? [task.filename, ...Object.keys(task.project.files)] : []
+    const files = task.project ? [task.filename, ...Object.keys(task.project.files),
+      ...(task.project.runReport ? [task.project.runReport.filename] : [])] : []
     for (const path of (task.project ? files.map(file => `${quest.id}-${phase}/${file}`) : [`${quest.id}-${phase}.py`])) {
       await readFile(new URL(`../authoring/solutions/${path}`, import.meta.url))
     }

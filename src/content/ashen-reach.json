@@ -14085,5 +14085,1012 @@
       },
       "reflectionPrompt": "Explain how composing two affine layers cancels the representational gain. Compare the two held-out runs and describe your gradient check."
     }
+  },
+  {
+    "id": "flatten-image-batches",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Flatten an image batch",
+    "competency": "Keep the batch axis and flatten each image independently.",
+    "story": "The loom queues small grayscale swatches for inspection.",
+    "effect": "Each swatch keeps its position in the queue.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "flatten_batch",
+      "starter": "def flatten_batch(images):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Flatten each grayscale image independently in row order.",
+      "rules": [
+        "Each input image has exactly one channel: [[row_1, row_2, …]].",
+        "Return one list of pixels per image, preserving image, row, and column order. Return [] if the batch is empty."
+      ],
+      "cases": [
+        {
+          "name": "Two images",
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    3,
+                    4
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    5,
+                    6
+                  ],
+                  [
+                    7,
+                    8
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              5,
+              6,
+              7,
+              8
+            ]
+          ]
+        },
+        {
+          "name": "One image",
+          "args": [
+            [
+              [
+                [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What does flattening each 1×28×28 row produce?",
+        "choices": [
+          "784 pixel features for each input image.",
+          "The code always raises an error.",
+          "One label per pixel.",
+          "28 batches with 28 images each."
+        ],
+        "answer": 0,
+        "feedback": "Only the image axes are combined."
+      }
+    },
+    "hints": [
+      "Which index selects the only channel of an image?",
+      "Read each image independently and keep order as you visit its rows.",
+      "Use one outer loop for images and collect pixels from the rows inside it."
+    ]
+  },
+  {
+    "id": "check-autograd-by-hand",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Check a gradient by hand",
+    "competency": "Calculate the average gradient that autograd should return for a ReLU weight.",
+    "story": "The inspection gauge proposes an adjustment. Trace its derivative before trusting it.",
+    "effect": "The first update now has an independent check.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "relu_weight_gradient",
+      "starter": "def relu_weight_gradient(weight, inputs, labels):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the ReLU model’s mean squared-loss derivative with respect to one weight.",
+      "rules": [
+        "For each input x, compute z = weight*x and prediction = max(0,z). Its loss is (prediction − label)**2.",
+        "Each weight derivative is 2*(prediction − label)*x if z > 0 and zero otherwise.",
+        "Average the derivatives across every input, including inactive ones. Inputs and labels have equal lengths. Return \"0.000\" for no inputs. Use three decimal places."
+      ],
+      "cases": [
+        {
+          "name": "Two active inputs",
+          "args": [
+            2,
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "expected": "5.000"
+        },
+        {
+          "name": "Negative input blocks the path",
+          "args": [
+            1,
+            [
+              -4,
+              2
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "expected": "2.000"
+        },
+        {
+          "name": "ReLU corner",
+          "args": [
+            0,
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "expected": "0.000"
+        },
+        {
+          "name": "No cases",
+          "args": [
+            3,
+            [],
+            []
+          ],
+          "expected": "0.000"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why is a mean-loss derivative divided by the total batch size?",
+        "choices": [
+          "The hidden width is always the same as the batch size.",
+          "Every active row has equal raw gradient.",
+          "The loss averages every row, including rows whose local derivative is zero.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "The derivative of an average carries the same denominator as the average itself."
+      }
+    },
+    "hints": [
+      "Draw the path from the weight to its row prediction and loss.",
+      "When the preactivation is positive, multiply the squared-error slope by the input.",
+      "Add the active contributions and divide once by the count of all examples."
+    ],
+    "concept": "Autograd follows the tensor calculation. An independent derivative can catch an incorrect loss or reduction.",
+    "example": {
+      "code": "weight = 2\nx = 3\ntarget = 1\nprediction = weight * x\nprint(2 * (prediction - target) * x)\n",
+      "note": "The last multiplication is the derivative of the prediction with respect to the weight."
+    },
+    "prediction": {
+      "prompt": "What gradient should autograd return for this squared loss?",
+      "choices": [
+        "5",
+        "The code always raises an error.",
+        "15",
+        "30"
+      ],
+      "answer": 3,
+      "feedback": "The residual is 5. Multiply by 2 for the squared error and by 3 for the input slope."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "linear_gradients",
+      "starter": "def linear_gradients(rows, targets, weights, bias):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return all mean squared-loss gradients for a two-feature linear model.",
+      "rules": [
+        "Each row has two input values. Predict w0*x0 + w1*x1 + bias.",
+        "For each row, the loss slope at the prediction is 2*(prediction − target). Multiply it by x0 for w0, x1 for w1, and 1 for bias.",
+        "Average each column’s contributions across rows. Return [dw0, dw1, db] as strings to three decimal places. Return three \"0.000\" entries for no rows."
+      ],
+      "cases": [
+        {
+          "name": "Opposing residuals",
+          "args": [
+            [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              1
+            ],
+            0
+          ],
+          "expected": [
+            "1.000",
+            "-2.000",
+            "0.000"
+          ]
+        },
+        {
+          "name": "Intercept only",
+          "args": [
+            [
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              1
+            ],
+            [
+              5,
+              4
+            ],
+            3
+          ],
+          "expected": [
+            "0.000",
+            "0.000",
+            "4.000"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            [],
+            [
+              1,
+              2
+            ],
+            0
+          ],
+          "expected": [
+            "0.000",
+            "0.000",
+            "0.000"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can the bias gradient be nonzero on a row where both features are zero?",
+        "choices": [
+          "The optimizer predicts a random feature.",
+          "The bias is added directly with derivative one.",
+          "The batch size equals the bias.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "The feature derivatives vanish on a zero row, while the direct bias path remains."
+      }
+    }
+  },
+  {
+    "id": "pack-model-batches",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Pack fixed-size batches",
+    "competency": "Group cases without dropping the incomplete final batch.",
+    "story": "The inspection table can hold only a few swatches at a time.",
+    "effect": "Every swatch still receives an inspection.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "batch_ids",
+      "starter": "def batch_ids(ids, size):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return consecutive example IDs in batches.",
+      "rules": [
+        "Size is a positive integer. Keep order and include the smaller final batch. Return [] if no IDs are given."
+      ],
+      "cases": [
+        {
+          "name": "Final short batch",
+          "args": [
+            [
+              8,
+              3,
+              2,
+              1,
+              0
+            ],
+            2
+          ],
+          "expected": [
+            [
+              8,
+              3
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Exact fill",
+          "args": [
+            [
+              3,
+              4
+            ],
+            2
+          ],
+          "expected": [
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            7
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "What happens when drop_last=False and the dataset size is not divisible by the batch size?",
+        "choices": [
+          "The last batch is skipped.",
+          "The loader duplicates the first sample.",
+          "The last batch contains fewer samples.",
+          "The code always raises an error."
+        ],
+        "answer": 2,
+        "feedback": "Loss calculations and shape checks need to handle a smaller final batch."
+      }
+    },
+    "hints": [
+      "Where should each slice begin?",
+      "Step range by size and use the next size entries as a slice.",
+      "A slice ending beyond the list gives the remaining elements."
+    ]
+  },
+  {
+    "id": "repair-a-batch-optimizer",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Repair an accumulating optimizer",
+    "competency": "Trace the faulty second update and clear its stale gradient.",
+    "story": "The gauge’s second correction is too large because it repeats part of the first.",
+    "effect": "Each adjustment now uses the current swatches.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "repair_training",
+      "starter": "def repair_training(starts, rate, weight):\n    trace = []\n    gradient = 0\n    for target in starts:\n        gradient += 2 * (weight - target)\n        weight -= rate * gradient\n        trace.append(f\"{weight:.3f}\")\n    return trace\n",
+      "objective": "Fix the supplied squared-loss update so each step uses only its own gradient.",
+      "rules": [
+        "Each value in starts is a target for one batch with prediction equal to the current weight.",
+        "For each batch, compute gradient = 2*(weight − target). Subtract rate times that gradient from weight.",
+        "Return the weight after every step as strings with three decimal places. Do not accumulate gradients across steps."
+      ],
+      "cases": [
+        {
+          "name": "Repeated target",
+          "args": [
+            [
+              1,
+              1
+            ],
+            0.25,
+            3
+          ],
+          "expected": [
+            "2.000",
+            "1.500"
+          ]
+        },
+        {
+          "name": "Changing target",
+          "args": [
+            [
+              2,
+              -1,
+              1
+            ],
+            0.5,
+            0
+          ],
+          "expected": [
+            "2.000",
+            "-1.000",
+            "1.000"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            0.1,
+            4
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which native PyTorch operation prevents this carryover?",
+        "choices": [
+          "model.eval() after calculating the loss.",
+          "optimizer.step() twice after every batch.",
+          "The code always raises an error.",
+          "optimizer.zero_grad() before computing each new batch gradient."
+        ],
+        "answer": 3,
+        "feedback": "Backward adds into gradient buffers. The reset prepares them for a new independent batch."
+      }
+    },
+    "hints": [
+      "Run the two repeated-target updates and trace the gradient variable after each.",
+      "The second gradient should use the current weight and target only.",
+      "Assign a fresh gradient inside each iteration. In PyTorch the matching step is zero_grad()."
+    ],
+    "concept": "Gradients accumulate in PyTorch buffers until explicitly cleared.",
+    "example": {
+      "code": "gradient = 0\nfor step_gradient in [4, 2]:\n    gradient += step_gradient\n    print(gradient)\n",
+      "note": "The second value includes both gradients."
+    },
+    "prediction": {
+      "prompt": "What is the second printed value?",
+      "choices": [
+        "2",
+        "4",
+        "6",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The += adds 2 to the saved 4."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "combine_batch_losses",
+      "starter": "def combine_batch_losses(parts):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the mean loss per sample across uneven batches.",
+      "rules": [
+        "Each part contains [batch_mean, sample_count]. Multiply its mean by its count, add these totals, and divide by the total count.",
+        "Format the result with three decimals. Return \"0.000\" when there are no samples."
+      ],
+      "cases": [
+        {
+          "name": "Uneven last batch",
+          "args": [
+            [
+              [
+                2,
+                4
+              ],
+              [
+                6,
+                1
+              ]
+            ]
+          ],
+          "expected": "2.800"
+        },
+        {
+          "name": "Ignore an empty part",
+          "args": [
+            [
+              [
+                1,
+                0
+              ],
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "expected": "3.000"
+        },
+        {
+          "name": "No batches",
+          "args": [
+            []
+          ],
+          "expected": "0.000"
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can averaging batch means give a different answer?",
+        "choices": [
+          "It changes the class IDs.",
+          "It shuffles the data.",
+          "The code always raises an error.",
+          "It gives equal influence to a short batch and a full batch."
+        ],
+        "answer": 3,
+        "feedback": "Weight each batch by the number of examples it represents."
+      }
+    }
+  },
+  {
+    "id": "choose-validation-epoch",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "exercise",
+    "title": "Choose a checkpoint",
+    "competency": "Select the earliest checkpoint at the highest validation accuracy.",
+    "story": "The keeper must choose which revision to submit before the official inspection.",
+    "effect": "A recorded selection rule controls which weights advance.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "choose_checkpoint",
+      "starter": "def choose_checkpoint(epochs):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the epoch with highest validation accuracy.",
+      "rules": [
+        "Each entry is [epoch_number, validation_accuracy]. If tied, choose the smaller epoch number. Return 0 when there are no entries."
+      ],
+      "cases": [
+        {
+          "name": "Tied and out of order",
+          "args": [
+            [
+              [
+                3,
+                0.78
+              ],
+              [
+                1,
+                0.75
+              ],
+              [
+                2,
+                0.78
+              ]
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Single checkpoint",
+          "args": [
+            [
+              [
+                5,
+                0.5
+              ]
+            ]
+          ],
+          "expected": 5
+        },
+        {
+          "name": "No checkpoints",
+          "args": [
+            []
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "What do you use to pick a checkpoint?",
+        "choices": [
+          "Validation accuracy with the stated tie rule.",
+          "The last training batch regardless of score.",
+          "The code always raises an error.",
+          "Accuracy on the official test rows."
+        ],
+        "answer": 0,
+        "feedback": "Selection is a development decision. Preserve the test for the final comparison."
+      }
+    },
+    "hints": [
+      "Which value ranks the checkpoints?",
+      "A tie on accuracy needs a second comparison using epoch.",
+      "Keep the earlier epoch if the new score only equals the existing best."
+    ]
+  },
+  {
+    "id": "trace-multiclass-errors",
+    "chapter_id": "loom-foundry",
+    "number": "Practice",
+    "version": 1,
+    "kind": "quest",
+    "title": "Trace multiclass errors",
+    "competency": "Build a confusion matrix that distinguishes directions of error.",
+    "story": "The ledger needs to show which swatches the model mistakes for which others.",
+    "effect": "The keeper can identify its most frequent confusion.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "main.py",
+      "entry": "confusion_counts",
+      "starter": "def confusion_counts(actual, predicted, classes):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return a confusion matrix with actual class in each row and prediction in each column.",
+      "rules": [
+        "Lists have equal lengths and values from 0 to classes−1. Initialize a separate row of zeros per class.",
+        "One pair increments matrix[actual][predicted]. Include rows for classes absent from the input."
+      ],
+      "cases": [
+        {
+          "name": "Asymmetric mistakes",
+          "args": [
+            [
+              0,
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              1,
+              1,
+              1
+            ],
+            3
+          ],
+          "expected": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "All wrong",
+          "args": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            2
+          ],
+          "expected": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            [],
+            2
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "What does matrix[2][4] report?",
+        "choices": [
+          "The code always raises an error.",
+          "Actual class 2 predicted as class 4.",
+          "Actual class 4 predicted as class 2.",
+          "The number of correct class 2 predictions."
+        ],
+        "answer": 1,
+        "feedback": "The row is the known label and the column is the predicted label."
+      }
+    },
+    "hints": [
+      "Draw the row and column that correspond to a single mistake.",
+      "Create a new list for each row or updates can accidentally affect several rows.",
+      "Use the actual label as the first index and the predicted label as the second."
+    ],
+    "concept": "Validation selects weights. The test set shows how those selected weights perform and where they fail.",
+    "example": {
+      "code": "matrix = [[4, 2], [1, 3]]\ncorrect = sum(matrix[i][i] for i in range(len(matrix)))\nprint(correct, sum(sum(row) for row in matrix))\n",
+      "note": "The diagonal holds the correct classifications."
+    },
+    "prediction": {
+      "prompt": "What does the console show?",
+      "choices": [
+        "7 7",
+        "The code always raises an error.",
+        "3 10",
+        "7 10"
+      ],
+      "answer": 3,
+      "feedback": "The diagonal sums to 7 and all cells sum to 10."
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "recall_per_class",
+      "starter": "def recall_per_class(matrix):\n    # Use the rules in the brief to decide what to return.\n    pass\n",
+      "objective": "Return the share of each actual class recovered by the model.",
+      "rules": [
+        "For each row i, divide matrix[i][i] by that row’s total. Format it to three decimals.",
+        "Return \"unseen\" for a row that has no examples. Use row order. Return [] for an empty matrix."
+      ],
+      "cases": [
+        {
+          "name": "One low-recall class",
+          "args": [
+            [
+              [
+                4,
+                1,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "expected": [
+            "0.800",
+            "0.400",
+            "unseen"
+          ]
+        },
+        {
+          "name": "All correct",
+          "args": [
+            [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ]
+          ],
+          "expected": [
+            "1.000",
+            "1.000"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which denominator measures recall for class 2?",
+        "choices": [
+          "The total of prediction column 2.",
+          "The code always raises an error.",
+          "The total of the actual class 2 row.",
+          "The count of the entire dataset."
+        ],
+        "answer": 2,
+        "feedback": "Recall measures the share identified among examples truly belonging to that class."
+      }
+    }
+  },
+  {
+    "id": "loom-signal-classifier",
+    "chapter_id": "loom-foundry",
+    "number": "Project",
+    "version": 1,
+    "kind": "boss",
+    "title": "Loom Signal Classifier",
+    "competency": "Train a CPU classifier, save its selected checkpoint, and investigate errors on public data.",
+    "story": "The restored loom must distinguish swatches no one used to adjust its weights.",
+    "effect": "The keeper can reproduce the inspection from saved weights.",
+    "location": "The Loom Foundry",
+    "task": {
+      "filename": "review_run.py",
+      "starter": "\"\"\"Review a local training report using only the Python standard library.\"\"\"\n\nimport json\nfrom math import isclose, isfinite\nfrom pathlib import Path\nimport re\n\nfrom dataset_spec import CLASSES, FILES, SOURCE\nimport settings\n\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef number(value, lower, upper=None):\n    return type(value) in (int, float) and isfinite(value) and value >= lower and (\n        upper is None or value <= upper\n    )\n\n\ndef read_report():\n    path = Path(\"run-report.json\")\n    require(path.is_file(), \"Run the downloaded project and import its run-report.json in the lesson.\")\n    try:\n        report = json.loads(path.read_text(encoding=\"utf-8\"))\n    except json.JSONDecodeError as error:\n        raise ValueError(\"The imported file must contain the generated JSON report.\") from error\n    require(isinstance(report, dict), \"Choose the JSON object generated by run_training.py.\")\n    return report\n\n\ndef review_setup(report):\n    expected = {\n        \"format\": 1, \"dataset\": \"Fashion-MNIST\", \"dataset_source\": SOURCE, \"data_sha256\": FILES,\n        \"variant\": settings.VARIANT, \"epochs\": settings.EPOCHS, \"seed\": settings.SEED,\n        \"split_seed\": settings.SPLIT_SEED, \"batch_size\": settings.BATCH_SIZE,\n        \"hidden_width\": settings.WIDTH, \"dropout\": settings.DROPOUT,\n        \"counts\": {\"train\": settings.TRAIN_COUNT, \"validation\": settings.VALIDATION_COUNT,\n                   \"test\": settings.TEST_COUNT},\n    }\n    for key, value in expected.items():\n        require(report.get(key) == value, f\"The local report has the wrong {key}. Rerun this mission with the supplied settings.\")\n    version = report.get(\"torch_version\")\n    require(isinstance(version, str) and version.split(\"+\")[0] == \"2.8.0\", \"Install the pinned PyTorch version and rerun.\")\n    require(report.get(\"local_checks\") == 7, \"Run all seven supplied local checks before reporting.\")\n    require(number(report.get(\"gradient_max_error\"), 0, 1e-9), \"Compare all four autograd derivatives against the NumPy calculation.\")\n\n\ndef review_selection(name, stats):\n    require(isinstance(stats, dict), f\"The report needs a {name} model record.\")\n    history = stats.get(\"history\")\n    require(isinstance(history, list) and len(history) == settings.EPOCHS, f\"Record each {name} training epoch.\")\n    for epoch, row in enumerate(history, 1):\n        require(isinstance(row, dict) and row.get(\"epoch\") == epoch\n                and number(row.get(\"train_loss\"), 0) and number(row.get(\"validation_loss\"), 0)\n                and number(row.get(\"validation_accuracy\"), 0, 1), f\"Record finite {name} losses and valid validation accuracy.\")\n    best = max(history, key=lambda row: row[\"validation_accuracy\"])[\"epoch\"]\n    require(stats.get(\"selected_epoch\") == best, f\"Use the earliest {name} checkpoint with highest validation accuracy.\")\n    digest = stats.get(\"checkpoint_sha256\")\n    require(stats.get(\"checkpoint\") == f\"{name}.pt\" and isinstance(digest, str)\n            and re.fullmatch(\"[0-9a-f]{64}\", digest) and stats.get(\"reloaded_logits_match\") is True,\n            f\"Save {name}.pt, reload it, and compare its probe logits before evaluation.\")\n\n\ndef review_held_out(name, stats):\n    test = stats.get(\"test\")\n    require(isinstance(test, dict) and test.get(\"count\") == settings.TEST_COUNT and number(test.get(\"loss\"), 0),\n            f\"Evaluate the selected {name} checkpoint on all official test examples.\")\n    matrix = test.get(\"confusion\")\n    require(isinstance(matrix, list) and len(matrix) == len(CLASSES), f\"Record a ten-row {name} confusion matrix.\")\n    for row in matrix:\n        require(isinstance(row, list) and len(row) == len(CLASSES)\n                and all(type(value) is int and value >= 0 for value in row) and sum(row) == 1000,\n                f\"The {name} confusion matrix needs one row of 1,000 actual cases per class.\")\n    correct = sum(matrix[index][index] for index in range(len(CLASSES)))\n    require(test.get(\"correct\") == correct and number(test.get(\"accuracy\"), 0, 1)\n            and isclose(test[\"accuracy\"], correct / settings.TEST_COUNT),\n            f\"The {name} accuracy must match the confusion matrix diagonal.\")\n    if name == \"mlp\":\n        samples = test.get(\"error_examples\")\n        require(isinstance(samples, list) and len(samples) == min(12, settings.TEST_COUNT - correct),\n                \"Record the first twelve held-out mistakes or every mistake if there are fewer.\")\n        previous = -1\n        for sample in samples:\n            require(isinstance(sample, dict), \"Each inspected mistake needs an index and two class IDs.\")\n            i, actual, predicted = (sample.get(key) for key in (\"index\", \"actual\", \"predicted\"))\n            require(type(i) is int and previous < i < settings.TEST_COUNT\n                    and all(type(value) is int and 0 <= value < len(CLASSES) for value in (actual, predicted))\n                    and actual != predicted and matrix[actual][predicted] > 0\n                    and number(sample.get(\"confidence\"), .1, 1),\n                    \"Mistakes must be ordered official test rows consistent with the confusion matrix.\")\n            previous = i\n    return test[\"accuracy\"]\n\n\ndef comparison(report):\n    models = report.get(\"models\")\n    require(isinstance(models, dict) and models.keys() == {\"linear\", \"mlp\"},\n            \"Compare both trained models on the same held-out cases.\")\n    accuracy = {}\n    for name, stats in models.items():\n        review_selection(name, stats)\n        accuracy[name] = review_held_out(name, stats)\n    return accuracy\n\n\nif __name__ == \"__main__\":\n    report = read_report()\n    review_setup(report)\n    scores = comparison(report)\n    for name, accuracy in scores.items():\n        print(f\"{name}: {accuracy:.2%} official test accuracy\")\n    matrix = report[\"models\"][\"mlp\"][\"test\"][\"confusion\"]\n    actual, predicted = max(((a, b) for a in range(10) for b in range(10) if a != b),\n                            key=lambda pair: matrix[pair[0]][pair[1]])\n    print(f\"Largest MLP confusion: {CLASSES[actual]} classified as {CLASSES[predicted]} ({matrix[actual][predicted]} cases).\")\n",
+      "objective": "Train and reload a two-layer Fashion-MNIST model. Compare it with a fitted linear baseline.",
+      "rules": [
+        "Download the project and run its Python 3.12 CPU workflow locally. Keep the supplied data split and settings. Use the browser to review the output.",
+        "In model.py, use Flatten, an affine ten-logit baseline, and a hidden-width-64 model with ReLU. For the first run, use the plain MLP with no stochastic regularization.",
+        "Compare four autograd gradients with independent NumPy results. Repair train_batch so the second optimizer step uses its own gradients. Use a sample-weighted epoch mean.",
+        "In evaluate return a metrics dictionary with count, correct, accuracy, loss, and a 10×10 confusion matrix. Return error tuples with ordered row index, actual, predicted, and confidence. Use eval() and inference_mode().",
+        "Write a checkpoint with format=1, kind, width, dropout, epoch, and state_dict. Reload the earliest maximum-validation checkpoint on CPU and confirm its logits match the saved model on the probe.",
+        "Return history rows with epoch, train_loss, validation_loss, and validation_accuracy. The provided CLI evaluates both reloaded models on official test data and writes the report and an error CSV."
+      ],
+      "project": {
+        "archive": "loom-signal-classifier",
+        "files": {
+          "model.py": "\"\"\"Make the linear baseline and the two-layer classifier.\"\"\"\n\nimport numpy as np\nimport torch\nfrom torch import nn\n\n\ndef build_model(kind, width, dropout):\n    # Use nn.Sequential and preserve the first dimension of each batch.\n    raise NotImplementedError(\"Build the linear and two-layer classifiers.\")\n\n\ndef gradient_error():\n    \"\"\"Compare autograd with a hand-derived two-layer binary gradient.\"\"\"\n    x = torch.tensor([[1., 2.], [-2., 1.]], dtype=torch.float64)\n    y = torch.tensor([1., 0.], dtype=x.dtype)\n    w1 = torch.tensor([[.5, -.6], [1., .2]], dtype=x.dtype, requires_grad=True)\n    b1 = torch.tensor([.1, -.2], dtype=x.dtype, requires_grad=True)\n    w2 = torch.tensor([.7, -.4], dtype=x.dtype, requires_grad=True)\n    b2 = torch.tensor(.2, dtype=x.dtype, requires_grad=True)\n\n    # Compare autograd against the independent NumPy derivatives.\n    raise NotImplementedError(\"Compute all four gradients and their maximum difference.\")\n",
+          "train.py": "\"\"\"Fit on training batches, select with validation, and evaluate.\"\"\"\n\nfrom pathlib import Path\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader\n\nfrom model import build_model\nimport settings\n\n\ndef train_batch(model, optimizer, inputs, targets):\n    # The second update is wrong. Trace what remains in the gradient buffers.\n    logits = model(inputs)\n    loss = nn.functional.cross_entropy(logits, targets)\n    loss.backward()\n    optimizer.step()\n    return float(loss.detach())\n\n\ndef train_epoch(model, loader, optimizer):\n    raise NotImplementedError(\"Train one epoch and report the mean loss per sample.\")\n\n\ndef evaluate(model, loader):\n    # Return metrics and (index, actual, predicted, confidence) tuples.\n    raise NotImplementedError(\"Evaluate under inference mode and count mistakes.\")\n\n\ndef save_checkpoint(path, model, kind, epoch):\n    raise NotImplementedError(\"Save versioned settings, epoch, and the state_dict.\")\n\n\ndef load_checkpoint(path: Path):\n    raise NotImplementedError(\"Reload the fitted weights into a fresh CPU model.\")\n\n\ndef fit(kind, training, validation_loader, checkpoint):\n    torch.manual_seed(settings.SEED)\n    model = build_model(kind, settings.WIDTH, settings.DROPOUT)\n    train_loader = DataLoader(training, batch_size=settings.BATCH_SIZE, shuffle=True,\n                              generator=torch.Generator().manual_seed(settings.SEED))\n    optimizer = torch.optim.Adam(model.parameters(), lr=settings.LEARNING_RATE)\n    history = []\n    probe = validation_loader.dataset.tensors[0][:16]\n    # Select by validation and check probe logits after a disk round trip.\n    raise NotImplementedError(\"Return (reloaded_model, epoch, history, logits_match).\")\n",
+          "README.md": "# Loom Signal Classifier\n\nTrain a two-layer classifier from initialized weights on Fashion-MNIST.\nCompare it with a fitted linear baseline, then reproduce predictions from\nthe selected weights. This CPU experiment uses 12,000 training and 2,000\nvalidation images from a fixed permutation of the 60,000 development rows.\nIt evaluates both selected models on all 10,000 official test rows.\n\n## Setup\n\nExtract the ZIP and open a terminal in this folder. Use Python 3.12.\nCreate an environment with `python -m venv .venv`. Activate it with\n`source .venv/bin/activate` on macOS/Linux or\n`.venv\\Scripts\\Activate.ps1` in Windows PowerShell.\nOn Linux or Windows x86-64, install the pinned CPU dependencies.\n\n```sh\npython -m pip install -r requirements.txt\n```\n\nOn Apple Silicon, use `python -m pip install numpy==2.2.6 torch==2.8.0`\ninstead. Keep the same Python and library versions when comparing reruns.\nThe first run needs internet access for the wheels and approximately 30 MB\nof Fashion-MNIST data. Later runs can reuse the checked files in `data/`.\n\n## Implement in this order\n\n1. In `model.py`, build the two architectures. Then calculate the four\n   derivatives in the small binary autograd example and compare them with\n   independent NumPy calculations. Use the formulas in the first reading.\n2. In `train.py`, repair `train_batch` and implement the sample-weighted\n   epoch mean and evaluation. Use the supplied tests with tiny tensors first.\n3. Implement checkpoint writing and reload, then make the fitting loop\n   retain the earliest epoch that reaches the highest validation accuracy.\n   Keep the supplied run configuration, split, and test evaluation.\n\nStart with the tiny local checks. After the model and gradient comparison work,\nrun the walkthrough without needing any dataset. Use a new output directory\nfor each complete run.\n\n```sh\npython -m unittest -v test_training\npython torch_walkthrough.py\npython run_training.py --out results\n```\n\nThe full CLI runs all native checks before training. It then writes\n`mlp.pt`, `linear.pt`, `errors.csv`, and `run-report.json`. Import\n`results/run-report.json` in the web lesson. Keep the checkpoint files\nfor the next deployment exercise. Keep generated weights and data out of\nsource control. Cite Fashion-MNIST’s [dataset repository and MIT license](\nhttps://github.com/zalandoresearch/fashion-mnist) in a portfolio README.\n\n## Review a mistake\n\nChoose a test index from `results/errors.csv`. For example, run\n`python inspect_example.py 17`, replacing 17 with your chosen index.\nThe script prints the official label and pixels. Compare it with the predicted\nlabel and score. Use `run-report.json` to report counts for a common confusion.\nExplain why that mistake makes sense for this dataset and suggest a change you\nwould evaluate using development data in a new experiment. Scores are model\nprobabilities; this experiment does not establish calibration.\n\nExplain which checkpoint you selected, how you proved the reload preserved\nlogits, and what failed when the gradient reset was omitted. Compare both\nmodels on the same official test rows and discuss the size of the gain.\n"
+        },
+        "assets": {
+          "dataset_spec.py": "\"\"\"Pinned public source and class names shared by both runtimes.\"\"\"\n\nSOURCE = \"https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/\"\nFILES = {\n    \"train-images-idx3-ubyte.gz\": \"3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84\",\n    \"train-labels-idx1-ubyte.gz\": \"a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845\",\n    \"t10k-images-idx3-ubyte.gz\": \"346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073\",\n    \"t10k-labels-idx1-ubyte.gz\": \"67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5\",\n}\nCLASSES = (\n    \"T-shirt/top\", \"Trouser\", \"Pullover\", \"Dress\", \"Coat\",\n    \"Sandal\", \"Shirt\", \"Sneaker\", \"Bag\", \"Ankle boot\",\n)\n",
+          "fashion_data.py": "\"\"\"Read the official Fashion-MNIST IDX files into CPU tensors.\"\"\"\n\nimport gzip\nimport hashlib\nfrom pathlib import Path\nimport struct\nfrom urllib.request import urlopen\n\nimport torch\nfrom torch.utils.data import TensorDataset\n\n\nfrom dataset_spec import FILES, SOURCE\n\n\ndef read_file(cache, filename):\n    path = cache / filename\n    if path.exists():\n        packed = path.read_bytes()\n    else:\n        with urlopen(SOURCE + filename, timeout=60) as response:\n            packed = response.read()\n    if hashlib.sha256(packed).hexdigest() != FILES[filename]:\n        raise ValueError(f\"Checksum mismatch for {path}. Verify the dataset source and replace the damaged file.\")\n    if not path.exists():\n        path.write_bytes(packed)\n    return gzip.decompress(packed)\n\n\ndef read_split(cache, prefix, count):\n    images = read_file(cache, f\"{prefix}-images-idx3-ubyte.gz\")\n    labels = read_file(cache, f\"{prefix}-labels-idx1-ubyte.gz\")\n    if (struct.unpack_from(\">4I\", images) != (2051, count, 28, 28)\n            or struct.unpack_from(\">2I\", labels) != (2049, count)\n            or len(images) != 16 + count * 784 or len(labels) != 8 + count):\n        raise ValueError(f\"Unexpected Fashion-MNIST dimensions for {prefix}.\")\n    pixels = torch.frombuffer(bytearray(images[16:]), dtype=torch.uint8).reshape(count, 1, 28, 28)\n    targets = torch.frombuffer(bytearray(labels[8:]), dtype=torch.uint8).long()\n    if torch.any(targets > 9):\n        raise ValueError(f\"Unexpected Fashion-MNIST class ID in {prefix}.\")\n    return pixels, targets\n\n\ndef make_dataset(pixels, targets, indices=None):\n    if indices is not None:\n        pixels, targets = pixels[indices], targets[indices]\n    return TensorDataset(pixels.float().div_(255), targets)\n\n\ndef load_development(cache, train_count, validation_count, seed):\n    cache.mkdir(parents=True, exist_ok=True)\n    pixels, targets = read_split(cache, \"train\", 60_000)\n    order = torch.randperm(len(targets), generator=torch.Generator().manual_seed(seed))\n    return (\n        make_dataset(pixels, targets, order[:train_count]),\n        make_dataset(pixels, targets, order[train_count:train_count + validation_count]),\n    )\n\n\ndef load_test(cache):\n    return make_dataset(*read_split(cache, \"t10k\", 10_000))\n",
+          "settings.py": "\"\"\"Fixed settings for the portfolio comparison.\"\"\"\n\nVARIANT = \"plain\"\nDROPOUT = 0.0\nWIDTH = 64\nSEED = 47\nSPLIT_SEED = 2026\nBATCH_SIZE = 128\nEPOCHS = 5\nLEARNING_RATE = 0.002\nTRAIN_COUNT = 12_000\nVALIDATION_COUNT = 2_000\nTEST_COUNT = 10_000\n",
+          "requirements.txt": "--extra-index-url https://download.pytorch.org/whl/cpu\ntorch==2.8.0+cpu\nnumpy==2.2.6\n",
+          "test_training.py": "\"\"\"Run fast checks before training on the public dataset.\"\"\"\n\nfrom pathlib import Path\nimport tempfile\nimport unittest\nfrom unittest.mock import patch\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\nfrom model import build_model, gradient_error\nimport settings\nfrom train import evaluate, fit, load_checkpoint, save_checkpoint, train_batch, train_epoch\n\n\ndef tiny_data():\n    pixels = torch.linspace(0., 1., 5 * 784).reshape(5, 1, 28, 28)\n    return TensorDataset(pixels, torch.tensor([0, 1, 1, 0, 2]))\n\n\nclass TrainingChecks(unittest.TestCase):\n    def setUp(self):\n        torch.manual_seed(5)\n\n    def test_logits_match_the_number_of_cases_and_classes(self):\n        images, _ = tiny_data().tensors\n        model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT)\n        self.assertEqual(model(images).shape, (5, 10))\n        dropout = [layer.p for layer in model.modules() if isinstance(layer, nn.Dropout)]\n        self.assertAlmostEqual(max(dropout, default=0.), settings.DROPOUT)\n        if settings.DROPOUT > 0:\n            model.train()\n            self.assertFalse(torch.equal(model(images), model(images)))\n            model.eval()\n            self.assertTrue(torch.equal(model(images), model(images)))\n        linear = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        self.assertEqual(linear(images[:1]).shape, (1, 10))\n        self.assertEqual(sum(isinstance(layer, nn.Linear) for layer in linear.modules()), 1)\n\n    def test_autograd_matches_all_four_hand_calculated_gradients(self):\n        self.assertLess(gradient_error(), 1e-9)\n\n    def test_consecutive_steps_clear_accumulated_gradients(self):\n        pixels, labels = tiny_data().tensors\n        model = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        expected = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        expected.load_state_dict(model.state_dict())\n        optimizer = torch.optim.SGD(model.parameters(), lr=.02)\n        reference = torch.optim.SGD(expected.parameters(), lr=.02)\n        for indices in ([0, 1], [2, 3, 4]):\n            inputs, targets = pixels[indices], labels[indices]\n            reference.zero_grad()\n            loss = nn.functional.cross_entropy(expected(inputs), targets)\n            loss.backward()\n            reference.step()\n            self.assertAlmostEqual(train_batch(model, optimizer, inputs, targets), loss.item())\n            self.assertTrue(all(torch.allclose(a, b) for a, b in zip(model.parameters(), expected.parameters())))\n\n    def test_epoch_uses_training_mode_and_a_sample_weighted_mean(self):\n        loader = DataLoader(tiny_data(), batch_size=3)\n        model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT)\n        model.eval()\n\n        def batch(current, optimizer, inputs, targets):\n            self.assertTrue(current.training)\n            return float(len(targets))\n\n        with patch(\"train.train_batch\", side_effect=batch):\n            self.assertAlmostEqual(train_epoch(model, loader, None), (3 * 3 + 2 * 2) / 5)\n\n    def test_evaluation_uses_inference_mode_and_reports_ordered_errors(self):\n        class AlwaysTwo(nn.Module):\n            def forward(self, x):\n                if self.training or not torch.is_inference_mode_enabled():\n                    raise AssertionError(\"Evaluation needs both eval() and inference_mode().\")\n                row = torch.zeros((len(x), 10))\n                row[:, 2] = 5\n                return row\n\n        metrics, errors = evaluate(AlwaysTwo(), DataLoader(tiny_data(), batch_size=3))\n        self.assertEqual(metrics[\"count\"], 5)\n        self.assertEqual(metrics[\"correct\"], 1)\n        self.assertAlmostEqual(metrics[\"accuracy\"], .2)\n        self.assertEqual([row[:3] for row in errors], [(0, 0, 2), (1, 1, 2), (2, 1, 2), (3, 0, 2)])\n        self.assertEqual(metrics[\"confusion\"][0][2], 2)\n\n    def test_reload_reconstructs_model_and_keeps_inference_logits(self):\n        pixels, _ = tiny_data().tensors\n        with tempfile.TemporaryDirectory() as directory:\n            model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT).eval()\n            path = Path(directory) / \"weights.pt\"\n            save_checkpoint(path, model, \"mlp\", 4)\n            returned, epoch = load_checkpoint(path)\n            self.assertEqual(epoch, 4)\n            self.assertFalse(returned.training)\n            with torch.inference_mode():\n                self.assertTrue(torch.equal(model(pixels), returned(pixels)))\n\n    def test_fit_retains_the_earliest_checkpoint_on_a_validation_tie(self):\n        data = tiny_data()\n        loader = DataLoader(data, batch_size=3)\n        validation_results = [(.6, .6), (.8, .6), (.8, .5), (.6, .7), (.4, .8)]\n        results = [({\"accuracy\": score, \"loss\": loss}, []) for score, loss in validation_results]\n        with tempfile.TemporaryDirectory() as directory, patch(\"train.evaluate\", side_effect=results):\n            checkpoint = Path(directory) / \"selected.pt\"\n            _, chosen, history, matched = fit(\"linear\", data, loader, checkpoint)\n            self.assertEqual(chosen, 2)\n            self.assertEqual(len(history), settings.EPOCHS)\n            self.assertTrue(matched)\n\n\nif __name__ == \"__main__\":\n    torch.set_num_threads(1)\n    unittest.main()\n",
+          "run_training.py": "\"\"\"Reproduce the CPU experiment and write a small evidence report.\"\"\"\n\nimport argparse\nimport csv\nimport hashlib\nimport json\nfrom pathlib import Path\nimport unittest\n\nimport torch\nfrom torch.utils.data import DataLoader\n\nfrom dataset_spec import CLASSES, FILES, SOURCE\nfrom fashion_data import load_development, load_test\nfrom model import gradient_error\nimport settings\nfrom train import evaluate, fit\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--data\", type=Path, default=Path(\"data\"))\n    parser.add_argument(\"--out\", type=Path, default=Path(\"results\"))\n    args = parser.parse_args()\n\n    torch.set_num_threads(1)\n    torch.use_deterministic_algorithms(True)\n    checks = unittest.defaultTestLoader.loadTestsFromName(\"test_training\")\n    results = unittest.TextTestRunner(verbosity=1).run(checks)\n    if not results.wasSuccessful():\n        raise SystemExit(\"Fix the local checks before fitting on Fashion-MNIST.\")\n\n    args.out.mkdir(parents=True)\n    training, validation = load_development(args.data, settings.TRAIN_COUNT,\n                                            settings.VALIDATION_COUNT, settings.SPLIT_SEED)\n    validation_loader = DataLoader(validation, batch_size=settings.BATCH_SIZE)\n    comparisons = {}\n    selected = {}\n    for kind in (\"linear\", \"mlp\"):\n        path = args.out / f\"{kind}.pt\"\n        model, epoch, history, same_logits = fit(kind, training, validation_loader, path)\n        if not same_logits:\n            raise ValueError(f\"Reload changed the {kind} validation probe outputs.\")\n        selected[kind] = model\n        comparisons[kind] = {\n            \"selected_epoch\": epoch,\n            \"history\": history,\n            \"checkpoint\": path.name,\n            \"checkpoint_sha256\": hashlib.sha256(path.read_bytes()).hexdigest(),\n            \"reloaded_logits_match\": same_logits,\n        }\n        print(f\"{kind}: selected epoch {epoch} on validation\", flush=True)\n\n    held_out = load_test(args.data)\n    test_loader = DataLoader(held_out, batch_size=settings.BATCH_SIZE)\n    for kind, model in selected.items():\n        metrics, errors = evaluate(model, test_loader)\n        comparisons[kind][\"test\"] = metrics\n        print(f\"{kind}: test accuracy {metrics['accuracy']:.2%}\", flush=True)\n        if kind == \"mlp\":\n            comparisons[kind][\"test\"][\"error_examples\"] = [\n                {\"index\": i, \"actual\": actual, \"predicted\": predicted, \"confidence\": score}\n                for i, actual, predicted, score in errors[:12]\n            ]\n            with (args.out / \"errors.csv\").open(\"w\", newline=\"\", encoding=\"utf-8\") as output:\n                writer = csv.writer(output)\n                writer.writerow([\"test_index\", \"actual\", \"predicted\", \"confidence\"])\n                writer.writerows((i, CLASSES[actual], CLASSES[predicted], score)\n                                 for i, actual, predicted, score in errors)\n\n    report = {\n        \"format\": 1,\n        \"dataset\": \"Fashion-MNIST\",\n        \"dataset_source\": SOURCE,\n        \"data_sha256\": FILES,\n        \"variant\": settings.VARIANT,\n        \"torch_version\": str(torch.__version__),\n        \"epochs\": settings.EPOCHS,\n        \"seed\": settings.SEED,\n        \"split_seed\": settings.SPLIT_SEED,\n        \"batch_size\": settings.BATCH_SIZE,\n        \"hidden_width\": settings.WIDTH,\n        \"dropout\": settings.DROPOUT,\n        \"counts\": {\"train\": len(training), \"validation\": len(validation), \"test\": len(held_out)},\n        \"local_checks\": results.testsRun,\n        \"gradient_max_error\": gradient_error(),\n        \"models\": comparisons,\n    }\n    (args.out / \"run-report.json\").write_text(json.dumps(report, indent=2, allow_nan=False) + \"\\n\", encoding=\"utf-8\")\n    print(f\"Import {args.out / 'run-report.json'} into the lesson. Keep mlp.pt, linear.pt, and errors.csv for your walkthrough.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "report_checks.py": "\"\"\"Visible browser checks of the report produced by the local project.\"\"\"\n\nimport unittest\n\nfrom review_run import comparison, read_report, review_setup\n\n\nclass ReportChecks(unittest.TestCase):\n    def test_data_split_fixed_settings_and_gradient_comparison(self):\n        review_setup(read_report())\n\n    def test_checkpoint_reload_and_held_out_evidence(self):\n        comparison(read_report())\n",
+          "inspect_example.py": "\"\"\"Print an official held-out image in the terminal for an error walkthrough.\"\"\"\n\nimport argparse\nfrom pathlib import Path\n\nfrom dataset_spec import CLASSES\nfrom fashion_data import read_split\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"index\", type=int)\n    parser.add_argument(\"--data\", type=Path, default=Path(\"data\"))\n    args = parser.parse_args()\n    if not 0 <= args.index < 10_000:\n        parser.error(\"Test index must be from 0 through 9999.\")\n    pixels, targets = read_split(args.data, \"t10k\", 10_000)\n    print(f\"Official test row {args.index}. Actual class: {CLASSES[targets[args.index]]}\")\n    shades = \" .:-=+*#%@\"\n    for row in pixels[args.index, 0].tolist():\n        print(\"\".join(shades[value * (len(shades) - 1) // 255] * 2 for value in row))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "torch_walkthrough.py": "\"\"\"Try tensors, autograd, and a short test batch without downloading images.\"\"\"\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\nfrom model import gradient_error\n\n\ndef main():\n    weight = torch.tensor(2., requires_grad=True)\n    loss = (weight * 3 - 1).square()\n    loss.backward()\n    print(\"Loss and accumulated gradient:\", loss.item(), weight.grad.item())\n    print(\"Two-layer NumPy/autograd maximum difference:\", gradient_error())\n\n    images = torch.zeros(5, 1, 28, 28)\n    classes = torch.tensor([0, 1, 2, 3, 4], dtype=torch.long)\n    model = nn.Sequential(nn.Flatten(), nn.Linear(784, 10))\n    for x, y in DataLoader(TensorDataset(images, classes), batch_size=3):\n        scores = model(x)\n        print(\"Input, labels, logits:\", tuple(x.shape), tuple(y.shape), tuple(scores.shape))\n        print(\"Batch cross-entropy:\", nn.functional.cross_entropy(scores, y).item())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          ".gitignore": ".venv/\n__pycache__/\ndata/\nresults*/\n*.pt\n"
+        },
+        "argv": [],
+        "runReport": {
+          "filename": "run-report.json",
+          "command": "python run_training.py --out results"
+        }
+      },
+      "cases": [
+        {
+          "name": "Review the local split, gradients, checkpoint reload and held-out results",
+          "project": {
+            "type": "unittest",
+            "module": "report_checks"
+          },
+          "expected": "passes"
+        }
+      ],
+      "explanation": {
+        "prompt": "What justifies reloading the selected checkpoint before testing?",
+        "choices": [
+          "It can improve the official labels.",
+          "It verifies that the saved artifact reproduces the selected model’s behavior.",
+          "Reloading picks a new epoch by test accuracy.",
+          "The code always raises an error."
+        ],
+        "answer": 1,
+        "feedback": "Round-trip comparison tests what another program will receive from disk."
+      },
+      "reflectionPrompt": "Describe the native gradient-reset failure and your reload check. Compare the two official test scores and inspect one error by test index, actual class, and predicted class."
+    },
+    "hints": [
+      "Get the small native checks green before downloading the full dataset. Trace the second optimizer step first.",
+      "Use the validation curve to choose one epoch. Save that state and compare the same probe through both model instances.",
+      "Read errors.csv, inspect one official row by test index, and relate it to a confusion-matrix entry."
+    ],
+    "concept": "A reproducible model is a trained artifact with a traceable selection rule and independent evaluation.",
+    "example": {
+      "code": "epochs = [.75, .80, .80, .77]\nprint(max(range(len(epochs)), key=epochs.__getitem__) + 1)\n",
+      "note": "A tie keeps the earlier validation checkpoint."
+    },
+    "prediction": {
+      "prompt": "Which epoch is selected?",
+      "choices": [
+        "4",
+        "3",
+        "2",
+        "The code always raises an error."
+      ],
+      "answer": 2,
+      "feedback": "The first occurrence of the maximum is at epoch 2."
+    },
+    "transfer": {
+      "filename": "review_run.py",
+      "starter": "\"\"\"Review a local training report using only the Python standard library.\"\"\"\n\nimport json\nfrom math import isclose, isfinite\nfrom pathlib import Path\nimport re\n\nfrom dataset_spec import CLASSES, FILES, SOURCE\nimport settings\n\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef number(value, lower, upper=None):\n    return type(value) in (int, float) and isfinite(value) and value >= lower and (\n        upper is None or value <= upper\n    )\n\n\ndef read_report():\n    path = Path(\"run-report.json\")\n    require(path.is_file(), \"Run the downloaded project and import its run-report.json in the lesson.\")\n    try:\n        report = json.loads(path.read_text(encoding=\"utf-8\"))\n    except json.JSONDecodeError as error:\n        raise ValueError(\"The imported file must contain the generated JSON report.\") from error\n    require(isinstance(report, dict), \"Choose the JSON object generated by run_training.py.\")\n    return report\n\n\ndef review_setup(report):\n    expected = {\n        \"format\": 1, \"dataset\": \"Fashion-MNIST\", \"dataset_source\": SOURCE, \"data_sha256\": FILES,\n        \"variant\": settings.VARIANT, \"epochs\": settings.EPOCHS, \"seed\": settings.SEED,\n        \"split_seed\": settings.SPLIT_SEED, \"batch_size\": settings.BATCH_SIZE,\n        \"hidden_width\": settings.WIDTH, \"dropout\": settings.DROPOUT,\n        \"counts\": {\"train\": settings.TRAIN_COUNT, \"validation\": settings.VALIDATION_COUNT,\n                   \"test\": settings.TEST_COUNT},\n    }\n    for key, value in expected.items():\n        require(report.get(key) == value, f\"The local report has the wrong {key}. Rerun this mission with the supplied settings.\")\n    version = report.get(\"torch_version\")\n    require(isinstance(version, str) and version.split(\"+\")[0] == \"2.8.0\", \"Install the pinned PyTorch version and rerun.\")\n    require(report.get(\"local_checks\") == 7, \"Run all seven supplied local checks before reporting.\")\n    require(number(report.get(\"gradient_max_error\"), 0, 1e-9), \"Compare all four autograd derivatives against the NumPy calculation.\")\n\n\ndef review_selection(name, stats):\n    require(isinstance(stats, dict), f\"The report needs a {name} model record.\")\n    history = stats.get(\"history\")\n    require(isinstance(history, list) and len(history) == settings.EPOCHS, f\"Record each {name} training epoch.\")\n    for epoch, row in enumerate(history, 1):\n        require(isinstance(row, dict) and row.get(\"epoch\") == epoch\n                and number(row.get(\"train_loss\"), 0) and number(row.get(\"validation_loss\"), 0)\n                and number(row.get(\"validation_accuracy\"), 0, 1), f\"Record finite {name} losses and valid validation accuracy.\")\n    best = max(history, key=lambda row: row[\"validation_accuracy\"])[\"epoch\"]\n    require(stats.get(\"selected_epoch\") == best, f\"Use the earliest {name} checkpoint with highest validation accuracy.\")\n    digest = stats.get(\"checkpoint_sha256\")\n    require(stats.get(\"checkpoint\") == f\"{name}.pt\" and isinstance(digest, str)\n            and re.fullmatch(\"[0-9a-f]{64}\", digest) and stats.get(\"reloaded_logits_match\") is True,\n            f\"Save {name}.pt, reload it, and compare its probe logits before evaluation.\")\n\n\ndef review_held_out(name, stats):\n    test = stats.get(\"test\")\n    require(isinstance(test, dict) and test.get(\"count\") == settings.TEST_COUNT and number(test.get(\"loss\"), 0),\n            f\"Evaluate the selected {name} checkpoint on all official test examples.\")\n    matrix = test.get(\"confusion\")\n    require(isinstance(matrix, list) and len(matrix) == len(CLASSES), f\"Record a ten-row {name} confusion matrix.\")\n    for row in matrix:\n        require(isinstance(row, list) and len(row) == len(CLASSES)\n                and all(type(value) is int and value >= 0 for value in row) and sum(row) == 1000,\n                f\"The {name} confusion matrix needs one row of 1,000 actual cases per class.\")\n    correct = sum(matrix[index][index] for index in range(len(CLASSES)))\n    require(test.get(\"correct\") == correct and number(test.get(\"accuracy\"), 0, 1)\n            and isclose(test[\"accuracy\"], correct / settings.TEST_COUNT),\n            f\"The {name} accuracy must match the confusion matrix diagonal.\")\n    if name == \"mlp\":\n        samples = test.get(\"error_examples\")\n        require(isinstance(samples, list) and len(samples) == min(12, settings.TEST_COUNT - correct),\n                \"Record the first twelve held-out mistakes or every mistake if there are fewer.\")\n        previous = -1\n        for sample in samples:\n            require(isinstance(sample, dict), \"Each inspected mistake needs an index and two class IDs.\")\n            i, actual, predicted = (sample.get(key) for key in (\"index\", \"actual\", \"predicted\"))\n            require(type(i) is int and previous < i < settings.TEST_COUNT\n                    and all(type(value) is int and 0 <= value < len(CLASSES) for value in (actual, predicted))\n                    and actual != predicted and matrix[actual][predicted] > 0\n                    and number(sample.get(\"confidence\"), .1, 1),\n                    \"Mistakes must be ordered official test rows consistent with the confusion matrix.\")\n            previous = i\n    return test[\"accuracy\"]\n\n\ndef comparison(report):\n    models = report.get(\"models\")\n    require(isinstance(models, dict) and models.keys() == {\"linear\", \"mlp\"},\n            \"Compare both trained models on the same held-out cases.\")\n    accuracy = {}\n    for name, stats in models.items():\n        review_selection(name, stats)\n        accuracy[name] = review_held_out(name, stats)\n    return accuracy\n\n\nif __name__ == \"__main__\":\n    report = read_report()\n    review_setup(report)\n    scores = comparison(report)\n    for name, accuracy in scores.items():\n        print(f\"{name}: {accuracy:.2%} official test accuracy\")\n    matrix = report[\"models\"][\"mlp\"][\"test\"][\"confusion\"]\n    actual, predicted = max(((a, b) for a in range(10) for b in range(10) if a != b),\n                            key=lambda pair: matrix[pair[0]][pair[1]])\n    print(f\"Largest MLP confusion: {CLASSES[actual]} classified as {CLASSES[predicted]} ({matrix[actual][predicted]} cases).\")\n",
+      "objective": "Train the dropout version and compare its validation curve with the earlier run.",
+      "rules": [
+        "Download the project and run its Python 3.12 CPU workflow locally. Keep the supplied data split and settings. Use the browser to review the output.",
+        "In model.py, use Flatten, an affine ten-logit baseline, and a hidden-width-64 model with ReLU. In the MLP put Dropout(0.25) immediately after ReLU. Verify that two training-mode calls differ and repeated evaluation stays fixed.",
+        "Compare four autograd gradients with independent NumPy results. Repair train_batch so the second optimizer step uses its own gradients. Use a sample-weighted epoch mean.",
+        "In evaluate return a metrics dictionary with count, correct, accuracy, loss, and a 10×10 confusion matrix. Return error tuples with ordered row index, actual, predicted, and confidence. Use eval() and inference_mode().",
+        "Write a checkpoint with format=1, kind, width, dropout, epoch, and state_dict. Reload the earliest maximum-validation checkpoint on CPU and confirm its logits match the saved model on the probe.",
+        "Return history rows with epoch, train_loss, validation_loss, and validation_accuracy. The provided CLI evaluates both reloaded models on official test data and writes the report and an error CSV."
+      ],
+      "project": {
+        "archive": "loom-signal-classifier-dropout",
+        "files": {
+          "model.py": "\"\"\"Make the linear baseline and the two-layer classifier.\"\"\"\n\nimport numpy as np\nimport torch\nfrom torch import nn\n\n\ndef build_model(kind, width, dropout):\n    # Use nn.Sequential and preserve the first dimension of each batch.\n    raise NotImplementedError(\"Build the linear and two-layer classifiers.\")\n\n\ndef gradient_error():\n    \"\"\"Compare autograd with a hand-derived two-layer binary gradient.\"\"\"\n    x = torch.tensor([[1., 2.], [-2., 1.]], dtype=torch.float64)\n    y = torch.tensor([1., 0.], dtype=x.dtype)\n    w1 = torch.tensor([[.5, -.6], [1., .2]], dtype=x.dtype, requires_grad=True)\n    b1 = torch.tensor([.1, -.2], dtype=x.dtype, requires_grad=True)\n    w2 = torch.tensor([.7, -.4], dtype=x.dtype, requires_grad=True)\n    b2 = torch.tensor(.2, dtype=x.dtype, requires_grad=True)\n\n    # Compare autograd against the independent NumPy derivatives.\n    raise NotImplementedError(\"Compute all four gradients and their maximum difference.\")\n",
+          "train.py": "\"\"\"Fit on training batches, select with validation, and evaluate.\"\"\"\n\nfrom pathlib import Path\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader\n\nfrom model import build_model\nimport settings\n\n\ndef train_batch(model, optimizer, inputs, targets):\n    # The second update is wrong. Trace what remains in the gradient buffers.\n    logits = model(inputs)\n    loss = nn.functional.cross_entropy(logits, targets)\n    loss.backward()\n    optimizer.step()\n    return float(loss.detach())\n\n\ndef train_epoch(model, loader, optimizer):\n    raise NotImplementedError(\"Train one epoch and report the mean loss per sample.\")\n\n\ndef evaluate(model, loader):\n    # Return metrics and (index, actual, predicted, confidence) tuples.\n    raise NotImplementedError(\"Evaluate under inference mode and count mistakes.\")\n\n\ndef save_checkpoint(path, model, kind, epoch):\n    raise NotImplementedError(\"Save versioned settings, epoch, and the state_dict.\")\n\n\ndef load_checkpoint(path: Path):\n    raise NotImplementedError(\"Reload the fitted weights into a fresh CPU model.\")\n\n\ndef fit(kind, training, validation_loader, checkpoint):\n    torch.manual_seed(settings.SEED)\n    model = build_model(kind, settings.WIDTH, settings.DROPOUT)\n    train_loader = DataLoader(training, batch_size=settings.BATCH_SIZE, shuffle=True,\n                              generator=torch.Generator().manual_seed(settings.SEED))\n    optimizer = torch.optim.Adam(model.parameters(), lr=settings.LEARNING_RATE)\n    history = []\n    probe = validation_loader.dataset.tensors[0][:16]\n    # Select by validation and check probe logits after a disk round trip.\n    raise NotImplementedError(\"Return (reloaded_model, epoch, history, logits_match).\")\n",
+          "README.md": "# Loom Signal Classifier\n\nTrain a two-layer classifier from initialized weights on Fashion-MNIST.\nCompare it with a fitted linear baseline, then reproduce predictions from\nthe selected weights. This CPU experiment uses 12,000 training and 2,000\nvalidation images from a fixed permutation of the 60,000 development rows.\nIt evaluates both selected models on all 10,000 official test rows.\n\n## Setup\n\nExtract the ZIP and open a terminal in this folder. Use Python 3.12.\nCreate an environment with `python -m venv .venv`. Activate it with\n`source .venv/bin/activate` on macOS/Linux or\n`.venv\\Scripts\\Activate.ps1` in Windows PowerShell.\nOn Linux or Windows x86-64, install the pinned CPU dependencies.\n\n```sh\npython -m pip install -r requirements.txt\n```\n\nOn Apple Silicon, use `python -m pip install numpy==2.2.6 torch==2.8.0`\ninstead. Keep the same Python and library versions when comparing reruns.\nThe first run needs internet access for the wheels and approximately 30 MB\nof Fashion-MNIST data. Later runs can reuse the checked files in `data/`.\n\n## Implement in this order\n\n1. In `model.py`, build the two architectures. Then calculate the four\n   derivatives in the small binary autograd example and compare them with\n   independent NumPy calculations. Use the formulas in the first reading.\n2. In `train.py`, repair `train_batch` and implement the sample-weighted\n   epoch mean and evaluation. Use the supplied tests with tiny tensors first.\n3. Implement checkpoint writing and reload, then make the fitting loop\n   retain the earliest epoch that reaches the highest validation accuracy.\n   Keep the supplied run configuration, split, and test evaluation.\n\nStart with the tiny local checks. After the model and gradient comparison work,\nrun the walkthrough without needing any dataset. Use a new output directory\nfor each complete run.\n\n```sh\npython -m unittest -v test_training\npython torch_walkthrough.py\npython run_training.py --out results\n```\n\nThe full CLI runs all native checks before training. It then writes\n`mlp.pt`, `linear.pt`, `errors.csv`, and `run-report.json`. Import\n`results/run-report.json` in the web lesson. Keep the checkpoint files\nfor the next deployment exercise. Keep generated weights and data out of\nsource control. Cite Fashion-MNIST’s [dataset repository and MIT license](\nhttps://github.com/zalandoresearch/fashion-mnist) in a portfolio README.\n\n## Review a mistake\n\nChoose a test index from `results/errors.csv`. For example, run\n`python inspect_example.py 17`, replacing 17 with your chosen index.\nThe script prints the official label and pixels. Compare it with the predicted\nlabel and score. Use `run-report.json` to report counts for a common confusion.\nExplain why that mistake makes sense for this dataset and suggest a change you\nwould evaluate using development data in a new experiment. Scores are model\nprobabilities; this experiment does not establish calibration.\n\nExplain which checkpoint you selected, how you proved the reload preserved\nlogits, and what failed when the gradient reset was omitted. Compare both\nmodels on the same official test rows and discuss the size of the gain.\n\n## Independent experiment\n\nUse dropout probability 0.25 immediately after the hidden ReLU. The fixed\nsettings supplied in this ZIP handle the experiment label. Add the dropout\nlayer to the two-layer classifier and verify training runs with stochastic\nactivations, while evaluation and the reloaded checkpoint are repeatable.\nKeep the seed, split, hidden width, and update schedule. Compare validation\ncurves with your earlier run and describe what your held-out results show.\n"
+        },
+        "assets": {
+          "dataset_spec.py": "\"\"\"Pinned public source and class names shared by both runtimes.\"\"\"\n\nSOURCE = \"https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/\"\nFILES = {\n    \"train-images-idx3-ubyte.gz\": \"3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84\",\n    \"train-labels-idx1-ubyte.gz\": \"a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845\",\n    \"t10k-images-idx3-ubyte.gz\": \"346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073\",\n    \"t10k-labels-idx1-ubyte.gz\": \"67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5\",\n}\nCLASSES = (\n    \"T-shirt/top\", \"Trouser\", \"Pullover\", \"Dress\", \"Coat\",\n    \"Sandal\", \"Shirt\", \"Sneaker\", \"Bag\", \"Ankle boot\",\n)\n",
+          "fashion_data.py": "\"\"\"Read the official Fashion-MNIST IDX files into CPU tensors.\"\"\"\n\nimport gzip\nimport hashlib\nfrom pathlib import Path\nimport struct\nfrom urllib.request import urlopen\n\nimport torch\nfrom torch.utils.data import TensorDataset\n\n\nfrom dataset_spec import FILES, SOURCE\n\n\ndef read_file(cache, filename):\n    path = cache / filename\n    if path.exists():\n        packed = path.read_bytes()\n    else:\n        with urlopen(SOURCE + filename, timeout=60) as response:\n            packed = response.read()\n    if hashlib.sha256(packed).hexdigest() != FILES[filename]:\n        raise ValueError(f\"Checksum mismatch for {path}. Verify the dataset source and replace the damaged file.\")\n    if not path.exists():\n        path.write_bytes(packed)\n    return gzip.decompress(packed)\n\n\ndef read_split(cache, prefix, count):\n    images = read_file(cache, f\"{prefix}-images-idx3-ubyte.gz\")\n    labels = read_file(cache, f\"{prefix}-labels-idx1-ubyte.gz\")\n    if (struct.unpack_from(\">4I\", images) != (2051, count, 28, 28)\n            or struct.unpack_from(\">2I\", labels) != (2049, count)\n            or len(images) != 16 + count * 784 or len(labels) != 8 + count):\n        raise ValueError(f\"Unexpected Fashion-MNIST dimensions for {prefix}.\")\n    pixels = torch.frombuffer(bytearray(images[16:]), dtype=torch.uint8).reshape(count, 1, 28, 28)\n    targets = torch.frombuffer(bytearray(labels[8:]), dtype=torch.uint8).long()\n    if torch.any(targets > 9):\n        raise ValueError(f\"Unexpected Fashion-MNIST class ID in {prefix}.\")\n    return pixels, targets\n\n\ndef make_dataset(pixels, targets, indices=None):\n    if indices is not None:\n        pixels, targets = pixels[indices], targets[indices]\n    return TensorDataset(pixels.float().div_(255), targets)\n\n\ndef load_development(cache, train_count, validation_count, seed):\n    cache.mkdir(parents=True, exist_ok=True)\n    pixels, targets = read_split(cache, \"train\", 60_000)\n    order = torch.randperm(len(targets), generator=torch.Generator().manual_seed(seed))\n    return (\n        make_dataset(pixels, targets, order[:train_count]),\n        make_dataset(pixels, targets, order[train_count:train_count + validation_count]),\n    )\n\n\ndef load_test(cache):\n    return make_dataset(*read_split(cache, \"t10k\", 10_000))\n",
+          "settings.py": "\"\"\"Fixed settings for the portfolio comparison.\"\"\"\n\nVARIANT = \"dropout\"\nDROPOUT = 0.25\nWIDTH = 64\nSEED = 47\nSPLIT_SEED = 2026\nBATCH_SIZE = 128\nEPOCHS = 5\nLEARNING_RATE = 0.002\nTRAIN_COUNT = 12_000\nVALIDATION_COUNT = 2_000\nTEST_COUNT = 10_000\n",
+          "requirements.txt": "--extra-index-url https://download.pytorch.org/whl/cpu\ntorch==2.8.0+cpu\nnumpy==2.2.6\n",
+          "test_training.py": "\"\"\"Run fast checks before training on the public dataset.\"\"\"\n\nfrom pathlib import Path\nimport tempfile\nimport unittest\nfrom unittest.mock import patch\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\nfrom model import build_model, gradient_error\nimport settings\nfrom train import evaluate, fit, load_checkpoint, save_checkpoint, train_batch, train_epoch\n\n\ndef tiny_data():\n    pixels = torch.linspace(0., 1., 5 * 784).reshape(5, 1, 28, 28)\n    return TensorDataset(pixels, torch.tensor([0, 1, 1, 0, 2]))\n\n\nclass TrainingChecks(unittest.TestCase):\n    def setUp(self):\n        torch.manual_seed(5)\n\n    def test_logits_match_the_number_of_cases_and_classes(self):\n        images, _ = tiny_data().tensors\n        model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT)\n        self.assertEqual(model(images).shape, (5, 10))\n        dropout = [layer.p for layer in model.modules() if isinstance(layer, nn.Dropout)]\n        self.assertAlmostEqual(max(dropout, default=0.), settings.DROPOUT)\n        if settings.DROPOUT > 0:\n            model.train()\n            self.assertFalse(torch.equal(model(images), model(images)))\n            model.eval()\n            self.assertTrue(torch.equal(model(images), model(images)))\n        linear = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        self.assertEqual(linear(images[:1]).shape, (1, 10))\n        self.assertEqual(sum(isinstance(layer, nn.Linear) for layer in linear.modules()), 1)\n\n    def test_autograd_matches_all_four_hand_calculated_gradients(self):\n        self.assertLess(gradient_error(), 1e-9)\n\n    def test_consecutive_steps_clear_accumulated_gradients(self):\n        pixels, labels = tiny_data().tensors\n        model = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        expected = build_model(\"linear\", settings.WIDTH, settings.DROPOUT)\n        expected.load_state_dict(model.state_dict())\n        optimizer = torch.optim.SGD(model.parameters(), lr=.02)\n        reference = torch.optim.SGD(expected.parameters(), lr=.02)\n        for indices in ([0, 1], [2, 3, 4]):\n            inputs, targets = pixels[indices], labels[indices]\n            reference.zero_grad()\n            loss = nn.functional.cross_entropy(expected(inputs), targets)\n            loss.backward()\n            reference.step()\n            self.assertAlmostEqual(train_batch(model, optimizer, inputs, targets), loss.item())\n            self.assertTrue(all(torch.allclose(a, b) for a, b in zip(model.parameters(), expected.parameters())))\n\n    def test_epoch_uses_training_mode_and_a_sample_weighted_mean(self):\n        loader = DataLoader(tiny_data(), batch_size=3)\n        model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT)\n        model.eval()\n\n        def batch(current, optimizer, inputs, targets):\n            self.assertTrue(current.training)\n            return float(len(targets))\n\n        with patch(\"train.train_batch\", side_effect=batch):\n            self.assertAlmostEqual(train_epoch(model, loader, None), (3 * 3 + 2 * 2) / 5)\n\n    def test_evaluation_uses_inference_mode_and_reports_ordered_errors(self):\n        class AlwaysTwo(nn.Module):\n            def forward(self, x):\n                if self.training or not torch.is_inference_mode_enabled():\n                    raise AssertionError(\"Evaluation needs both eval() and inference_mode().\")\n                row = torch.zeros((len(x), 10))\n                row[:, 2] = 5\n                return row\n\n        metrics, errors = evaluate(AlwaysTwo(), DataLoader(tiny_data(), batch_size=3))\n        self.assertEqual(metrics[\"count\"], 5)\n        self.assertEqual(metrics[\"correct\"], 1)\n        self.assertAlmostEqual(metrics[\"accuracy\"], .2)\n        self.assertEqual([row[:3] for row in errors], [(0, 0, 2), (1, 1, 2), (2, 1, 2), (3, 0, 2)])\n        self.assertEqual(metrics[\"confusion\"][0][2], 2)\n\n    def test_reload_reconstructs_model_and_keeps_inference_logits(self):\n        pixels, _ = tiny_data().tensors\n        with tempfile.TemporaryDirectory() as directory:\n            model = build_model(\"mlp\", settings.WIDTH, settings.DROPOUT).eval()\n            path = Path(directory) / \"weights.pt\"\n            save_checkpoint(path, model, \"mlp\", 4)\n            returned, epoch = load_checkpoint(path)\n            self.assertEqual(epoch, 4)\n            self.assertFalse(returned.training)\n            with torch.inference_mode():\n                self.assertTrue(torch.equal(model(pixels), returned(pixels)))\n\n    def test_fit_retains_the_earliest_checkpoint_on_a_validation_tie(self):\n        data = tiny_data()\n        loader = DataLoader(data, batch_size=3)\n        validation_results = [(.6, .6), (.8, .6), (.8, .5), (.6, .7), (.4, .8)]\n        results = [({\"accuracy\": score, \"loss\": loss}, []) for score, loss in validation_results]\n        with tempfile.TemporaryDirectory() as directory, patch(\"train.evaluate\", side_effect=results):\n            checkpoint = Path(directory) / \"selected.pt\"\n            _, chosen, history, matched = fit(\"linear\", data, loader, checkpoint)\n            self.assertEqual(chosen, 2)\n            self.assertEqual(len(history), settings.EPOCHS)\n            self.assertTrue(matched)\n\n\nif __name__ == \"__main__\":\n    torch.set_num_threads(1)\n    unittest.main()\n",
+          "run_training.py": "\"\"\"Reproduce the CPU experiment and write a small evidence report.\"\"\"\n\nimport argparse\nimport csv\nimport hashlib\nimport json\nfrom pathlib import Path\nimport unittest\n\nimport torch\nfrom torch.utils.data import DataLoader\n\nfrom dataset_spec import CLASSES, FILES, SOURCE\nfrom fashion_data import load_development, load_test\nfrom model import gradient_error\nimport settings\nfrom train import evaluate, fit\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--data\", type=Path, default=Path(\"data\"))\n    parser.add_argument(\"--out\", type=Path, default=Path(\"results\"))\n    args = parser.parse_args()\n\n    torch.set_num_threads(1)\n    torch.use_deterministic_algorithms(True)\n    checks = unittest.defaultTestLoader.loadTestsFromName(\"test_training\")\n    results = unittest.TextTestRunner(verbosity=1).run(checks)\n    if not results.wasSuccessful():\n        raise SystemExit(\"Fix the local checks before fitting on Fashion-MNIST.\")\n\n    args.out.mkdir(parents=True)\n    training, validation = load_development(args.data, settings.TRAIN_COUNT,\n                                            settings.VALIDATION_COUNT, settings.SPLIT_SEED)\n    validation_loader = DataLoader(validation, batch_size=settings.BATCH_SIZE)\n    comparisons = {}\n    selected = {}\n    for kind in (\"linear\", \"mlp\"):\n        path = args.out / f\"{kind}.pt\"\n        model, epoch, history, same_logits = fit(kind, training, validation_loader, path)\n        if not same_logits:\n            raise ValueError(f\"Reload changed the {kind} validation probe outputs.\")\n        selected[kind] = model\n        comparisons[kind] = {\n            \"selected_epoch\": epoch,\n            \"history\": history,\n            \"checkpoint\": path.name,\n            \"checkpoint_sha256\": hashlib.sha256(path.read_bytes()).hexdigest(),\n            \"reloaded_logits_match\": same_logits,\n        }\n        print(f\"{kind}: selected epoch {epoch} on validation\", flush=True)\n\n    held_out = load_test(args.data)\n    test_loader = DataLoader(held_out, batch_size=settings.BATCH_SIZE)\n    for kind, model in selected.items():\n        metrics, errors = evaluate(model, test_loader)\n        comparisons[kind][\"test\"] = metrics\n        print(f\"{kind}: test accuracy {metrics['accuracy']:.2%}\", flush=True)\n        if kind == \"mlp\":\n            comparisons[kind][\"test\"][\"error_examples\"] = [\n                {\"index\": i, \"actual\": actual, \"predicted\": predicted, \"confidence\": score}\n                for i, actual, predicted, score in errors[:12]\n            ]\n            with (args.out / \"errors.csv\").open(\"w\", newline=\"\", encoding=\"utf-8\") as output:\n                writer = csv.writer(output)\n                writer.writerow([\"test_index\", \"actual\", \"predicted\", \"confidence\"])\n                writer.writerows((i, CLASSES[actual], CLASSES[predicted], score)\n                                 for i, actual, predicted, score in errors)\n\n    report = {\n        \"format\": 1,\n        \"dataset\": \"Fashion-MNIST\",\n        \"dataset_source\": SOURCE,\n        \"data_sha256\": FILES,\n        \"variant\": settings.VARIANT,\n        \"torch_version\": str(torch.__version__),\n        \"epochs\": settings.EPOCHS,\n        \"seed\": settings.SEED,\n        \"split_seed\": settings.SPLIT_SEED,\n        \"batch_size\": settings.BATCH_SIZE,\n        \"hidden_width\": settings.WIDTH,\n        \"dropout\": settings.DROPOUT,\n        \"counts\": {\"train\": len(training), \"validation\": len(validation), \"test\": len(held_out)},\n        \"local_checks\": results.testsRun,\n        \"gradient_max_error\": gradient_error(),\n        \"models\": comparisons,\n    }\n    (args.out / \"run-report.json\").write_text(json.dumps(report, indent=2, allow_nan=False) + \"\\n\", encoding=\"utf-8\")\n    print(f\"Import {args.out / 'run-report.json'} into the lesson. Keep mlp.pt, linear.pt, and errors.csv for your walkthrough.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "report_checks.py": "\"\"\"Visible browser checks of the report produced by the local project.\"\"\"\n\nimport unittest\n\nfrom review_run import comparison, read_report, review_setup\n\n\nclass ReportChecks(unittest.TestCase):\n    def test_data_split_fixed_settings_and_gradient_comparison(self):\n        review_setup(read_report())\n\n    def test_checkpoint_reload_and_held_out_evidence(self):\n        comparison(read_report())\n",
+          "inspect_example.py": "\"\"\"Print an official held-out image in the terminal for an error walkthrough.\"\"\"\n\nimport argparse\nfrom pathlib import Path\n\nfrom dataset_spec import CLASSES\nfrom fashion_data import read_split\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"index\", type=int)\n    parser.add_argument(\"--data\", type=Path, default=Path(\"data\"))\n    args = parser.parse_args()\n    if not 0 <= args.index < 10_000:\n        parser.error(\"Test index must be from 0 through 9999.\")\n    pixels, targets = read_split(args.data, \"t10k\", 10_000)\n    print(f\"Official test row {args.index}. Actual class: {CLASSES[targets[args.index]]}\")\n    shades = \" .:-=+*#%@\"\n    for row in pixels[args.index, 0].tolist():\n        print(\"\".join(shades[value * (len(shades) - 1) // 255] * 2 for value in row))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "torch_walkthrough.py": "\"\"\"Try tensors, autograd, and a short test batch without downloading images.\"\"\"\n\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\nfrom model import gradient_error\n\n\ndef main():\n    weight = torch.tensor(2., requires_grad=True)\n    loss = (weight * 3 - 1).square()\n    loss.backward()\n    print(\"Loss and accumulated gradient:\", loss.item(), weight.grad.item())\n    print(\"Two-layer NumPy/autograd maximum difference:\", gradient_error())\n\n    images = torch.zeros(5, 1, 28, 28)\n    classes = torch.tensor([0, 1, 2, 3, 4], dtype=torch.long)\n    model = nn.Sequential(nn.Flatten(), nn.Linear(784, 10))\n    for x, y in DataLoader(TensorDataset(images, classes), batch_size=3):\n        scores = model(x)\n        print(\"Input, labels, logits:\", tuple(x.shape), tuple(y.shape), tuple(scores.shape))\n        print(\"Batch cross-entropy:\", nn.functional.cross_entropy(scores, y).item())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          ".gitignore": ".venv/\n__pycache__/\ndata/\nresults*/\n*.pt\n"
+        },
+        "argv": [],
+        "runReport": {
+          "filename": "run-report.json",
+          "command": "python run_training.py --out results"
+        }
+      },
+      "cases": [
+        {
+          "name": "Review the local split, gradients, checkpoint reload and held-out results",
+          "project": {
+            "type": "unittest",
+            "module": "report_checks"
+          },
+          "expected": "passes"
+        }
+      ],
+      "explanation": {
+        "prompt": "What justifies reloading the selected checkpoint before testing?",
+        "choices": [
+          "It verifies that the saved artifact reproduces the selected model’s behavior.",
+          "The code always raises an error.",
+          "It can improve the official labels.",
+          "Reloading picks a new epoch by test accuracy."
+        ],
+        "answer": 0,
+        "feedback": "Round-trip comparison tests what another program will receive from disk."
+      },
+      "reflectionPrompt": "Explain how you verified dropout was active only in training, and compare the validation curves and one held-out class result with your plain run."
+    }
   }
 ]

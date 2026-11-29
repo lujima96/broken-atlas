@@ -12428,5 +12428,1670 @@
       ]
     },
     "mission": "relay-fault-network"
+  },
+  {
+    "id": "loom-foundry",
+    "version": 1,
+    "title": "The Loom Foundry",
+    "stage": "PyTorch Training",
+    "prerequisite": "split-signal-lab",
+    "summary": "Verify autograd, repair a mini-batch optimizer, and train a reproducible public-data classifier on CPU.",
+    "effect": "The restored loom sorts new swatches using a checked model whose decisions can be replayed.",
+    "cycles": [
+      {
+        "quest": "check-autograd-by-hand",
+        "exercises": [
+          "flatten-image-batches"
+        ],
+        "reading": {
+          "title": "Read tensors and check autograd",
+          "topic": "Map the NumPy network to trainable PyTorch tensors and verify the derivative",
+          "sections": [
+            {
+              "title": "Start on CPU and read the shapes",
+              "text": "A tensor holds numbers on numbered axes, much like a NumPy array. It also has a dtype and a device. This chapter runs on CPU with Python 3.12. The browser examples run small Python traces of the same ideas. The chapter mission ZIP runs the real tensors locally. A Fashion-MNIST image has one grayscale channel and 28 rows by 28 columns. A batch of B images has shape (B,1,28,28). Flatten from axis 1 to get (B,784). Keep the first axis so every image still receives its own result. Keep inputs as floating-point numbers scaled from byte pixels to 0–1. For multiclass training, store integer class IDs in a torch.long vector of shape (B,).",
+              "example": {
+                "code": "batch = [[[[1, 2], [3, 4]]], [[[5, 6], [7, 8]]]]\nflat = [[value for row in image[0] for value in row] for image in batch]\nprint(len(flat), len(flat[0]))\n"
+              }
+            },
+            {
+              "title": "Separate logits from class IDs and probabilities",
+              "text": "The linear comparator is an unactivated affine score for each class. In PyTorch use nn.Sequential(nn.Flatten(), nn.Linear(784, 10)). The MLP uses nn.Flatten(), nn.Linear(784, 64), nn.ReLU(), and nn.Linear(64, 10). Both emit (B,10) raw scores, or logits. The largest logit selects the predicted class. For one row with scores [2.0,−1.0,0.5], that is class 0. Use softmax over the class axis (dim=1) for probabilities in the error report. CrossEntropyLoss expects raw scores and integer targets and includes a stable log-softmax internally. Feeding probabilities into it applies the transformation twice. Labels are class IDs, so class 9 is just a category rather than a larger or closer number than class 0.",
+              "example": {
+                "code": "scores = [[2.0, -1.0, .5], [.25, 3.0, -.5]]\nprint([max(range(len(row)), key=row.__getitem__) for row in scores])\n"
+              }
+            },
+            {
+              "title": "Trace a scalar loss backward",
+              "text": "Autograd records differentiable tensor operations when a result depends on trainable tensors. A leaf parameter such as torch.tensor(2., requires_grad=True) receives a .grad when you call backward() on a scalar loss. For prediction = w*x, residual = prediction − y, loss = residual**2, the derivative is 2*residual*x. With w=2, x=3, y=1, the loss is 25 and the weight gradient is 30. For a ReLU prediction, multiply by 1 when the preactivation is positive and 0 when it is zero or negative. The derivative of a mean averages over all rows even if some contribute zero. A bias is added directly so its slope is 1. These rules also hold if there are multiple features, with each feature taking the place of x for its own weight.",
+              "example": {
+                "code": "weight = 2\nx = 3\ntarget = 1\nprediction = weight * x\nprint(2 * (prediction - target) * x)\n"
+              }
+            },
+            {
+              "title": "Verify the two-layer NumPy result",
+              "text": "Start with the Split Signal Lab equations Z = X @ W1 + b1, H = max(0,Z), and s = H @ w2 + b2. The tiny parity check uses binary labels and binary_cross_entropy_with_logits before the multiclass project switches to cross-entropy. Run backward once with trainable tensors. Independently recompute the NumPy intermediates from CPU arrays. A trainable tensor must be detached before .numpy(). Conversion gives a view of the memory, so leave those NumPy inputs unchanged. In NumPy, sig = exp(-logaddexp(0, -s)) and ds = (sig − y)/B. Broadcast the N row derivatives with ds[:,None] before multiplying by w2 and the mask (Z > 0). Compare X.T @ dZ, dZ.sum(axis=0), H.T @ ds, and ds.sum() to the four .grad values. Use float64 for this small check and a tolerance rather than exact equality. A lower training loss cannot tell you whether your intended derivative matches the graph."
+            },
+            {
+              "title": "Map the three runtimes",
+              "text": "Run the browser practice to trace expected behavior without extra setup. In the mission ZIP, open a terminal in the extracted folder, make and activate a Python 3.12 virtual environment, and install the pinned CPU dependencies. Try python torch_walkthrough.py after implementing the parity function. It prints a real scalar gradient, NumPy disagreement, and shapes for two batches without downloading data. Run python -m unittest -v test_training for local feedback while you build. Only run the full CPU training once the local tests pass. The final browser review interprets the JSON from that command."
+            }
+          ],
+          "run": "weight = 2\nx = 3\ntarget = 1\nprediction = weight * x\nprint(2 * (prediction - target) * x)\n",
+          "checkpoint": {
+            "prompt": "A batch of six grayscale swatches enters the MLP. What are the raw image, flattened, and score shapes? What shape holds the labels?",
+            "reasoning": "(6,1,28,28), (6,784), and (6,10). The label vector has shape (6,) with one torch.long ID per swatch."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Four grayscale images enter the model. What is the shape before flattening?",
+                "choices": [
+                  "(4,28)",
+                  "The order is batch, channel, height, width.",
+                  " (4,1,28,28)",
+                  "(1,4,28,28)"
+                ],
+                "answer": 2,
+                "feedback": "(28,28,4)",
+                "reference": "check-autograd-by-hand",
+                "topic": "Start on CPU and read the shapes",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What stays first after flattening the image axes?",
+                "choices": [
+                  "The batch size.",
+                  "The channel count.",
+                  "Flatten from axis 1 so every example stays separate.",
+                  "The class count."
+                ],
+                "answer": 0,
+                "feedback": "The optimizer step.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Start on CPU and read the shapes",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which values should go into multiclass cross-entropy as model output?",
+                "choices": [
+                  "Cross-entropy applies the stable log-softmax itself.",
+                  "Raw logits.",
+                  "Class IDs from argmax.",
+                  "Softmax probabilities."
+                ],
+                "answer": 1,
+                "feedback": "The confusion matrix.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Separate logits from class IDs and probabilities",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "How many outputs per image does either classifier produce?",
+                "choices": [
+                  "784 labels.",
+                  "One weight.",
+                  "Ten raw scores.",
+                  "Every row has one score for each class."
+                ],
+                "answer": 2,
+                "feedback": "64 probabilities.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Separate logits from class IDs and probabilities",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "If x=2, w=3 and target=4, what is the squared-loss weight gradient?",
+                "choices": [
+                  "8",
+                  "4",
+                  "The residual is 2 and its squared-error derivative times x is 2 × 2 × 2.",
+                  "2"
+                ],
+                "answer": 0,
+                "feedback": "−8",
+                "reference": "check-autograd-by-hand",
+                "topic": "Trace a scalar loss backward",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "A positive rectified example has slope 6 and an inactive one has slope 0. What is their mean contribution?",
+                "choices": [
+                  "3",
+                  "Average over both rows.",
+                  "0",
+                  "6"
+                ],
+                "answer": 0,
+                "feedback": "12",
+                "reference": "check-autograd-by-hand",
+                "topic": "Trace a scalar loss backward",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Which gradient comes from summing dZ over rows?",
+                "choices": [
+                  "The first-layer bias gradient.",
+                  "The second-layer weight gradient.",
+                  "The same hidden bias is added to each row.",
+                  "The gradient for each label."
+                ],
+                "answer": 0,
+                "feedback": "The validation accuracy.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Verify the two-layer NumPy result",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why detach a parameter before converting it to NumPy for the comparison?",
+                "choices": [
+                  "It must copy weights to the GPU.",
+                  "It sets every weight to zero.",
+                  "Detaching yields a tensor view without tracking operations on it.",
+                  "The NumPy calculation is independent of the autograd graph."
+                ],
+                "answer": 3,
+                "feedback": "It makes all arithmetic exact.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Verify the two-layer NumPy result",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "How can you try real tensor operations without downloading Fashion-MNIST?",
+                "choices": [
+                  "Use the report reader to train.",
+                  "Build the browser with torch imported.",
+                  "Run the local walkthrough with the small built-in tensors.",
+                  "The walkthrough runs in the virtual environment with synthetic batches."
+                ],
+                "answer": 2,
+                "feedback": "Wait until a checkpoint exists.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Map the three runtimes",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which exercise is the right place to run PyTorch training?",
+                "choices": [
+                  "The reading quiz.",
+                  "The browser CodeMirror interpreter.",
+                  "The downloaded CPU project.",
+                  "The browser validates reported outcomes from the local runtime."
+                ],
+                "answer": 2,
+                "feedback": "The JSON viewer.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Map the three runtimes",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "Which shape holds a batch of three flattened images?",
+                "choices": [
+                  " (3,784)",
+                  "(3,10)",
+                  "(784,3)",
+                  "There are 784 pixels per image and three rows."
+                ],
+                "answer": 0,
+                "feedback": "(1,784)",
+                "reference": "check-autograd-by-hand",
+                "topic": "Start on CPU and read the shapes",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What dtype does cross-entropy require for integer class IDs in this project?",
+                "choices": [
+                  "Integer classes index the logit columns and use the long integer dtype.",
+                  "torch.long",
+                  "torch.float64",
+                  "torch.bool"
+                ],
+                "answer": 1,
+                "feedback": "torch.uint8",
+                "reference": "check-autograd-by-hand",
+                "topic": "Start on CPU and read the shapes",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Logits are [−3, 2, 0.7]. Which class is selected?",
+                "choices": [
+                  "0",
+                  "The largest score is at zero-based index 1.",
+                  "2",
+                  "1"
+                ],
+                "answer": 3,
+                "feedback": "−3",
+                "reference": "check-autograd-by-hand",
+                "topic": "Separate logits from class IDs and probabilities",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What axis should probabilities sum over when scoring a batch?",
+                "choices": [
+                  "Convert each 10-class score row into its own distribution.",
+                  "The class columns for each example.",
+                  "The image height.",
+                  "The batch rows for each class."
+                ],
+                "answer": 1,
+                "feedback": "The optimizer parameters.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Separate logits from class IDs and probabilities",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "The only feature on a row is x=0. Which parameter can still have squared-loss gradient?",
+                "choices": [
+                  "The bias reaches the score directly.",
+                  "The bias.",
+                  "The feature weight always.",
+                  "Both always."
+                ],
+                "answer": 1,
+                "feedback": "The dataset index.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Trace a scalar loss backward",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "For z=−1, which factor multiplies the incoming derivative through ReLU?",
+                "choices": [
+                  "−1",
+                  "0",
+                  "Negative preactivations are clipped and have zero derivative.",
+                  "1"
+                ],
+                "answer": 1,
+                "feedback": "The batch size.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Trace a scalar loss backward",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why make the independent comparison using float64 and a tolerance?",
+                "choices": [
+                  "It turns autograd into finite differences.",
+                  "Higher precision and a small allowed difference make the comparison useful.",
+                  "It makes every tensor a label.",
+                  "Operations can round differently while calculating the same derivative."
+                ],
+                "answer": 3,
+                "feedback": "It removes all gradient accumulation.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Verify the two-layer NumPy result",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "ds has shape (B,). Why use ds[:,None] for dZ?",
+                "choices": [
+                  "It turns features into labels.",
+                  "Adding a size-one axis broadcasts across the hidden columns.",
+                  "It repeats the bias gradient twice.",
+                  "Each example's derivative must multiply every hidden output weight."
+                ],
+                "answer": 3,
+                "feedback": "It reduces all rows to a scalar.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Verify the two-layer NumPy result",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which local command runs the fast training regression tests?",
+                "choices": [
+                  "python -m unittest -v test_training",
+                  "The suite runs tiny tensors before the full data workload.",
+                  "python run_training.py --out results",
+                  "python inspect_example.py 0"
+                ],
+                "answer": 0,
+                "feedback": "python -m venv .venv",
+                "reference": "check-autograd-by-hand",
+                "topic": "Map the three runtimes",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What environment should reproduce the lesson’s local checks?",
+                "choices": [
+                  "A browser page with DevTools open.",
+                  "The virtual environment and dependency versions separate the task from machine-wide packages.",
+                  "A Python 3.12 virtual environment with the pinned CPU packages.",
+                  "An installed GPU driver without Python."
+                ],
+                "answer": 2,
+                "feedback": "An unversioned global notebook.",
+                "reference": "check-autograd-by-hand",
+                "topic": "Map the three runtimes",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "repair-a-batch-optimizer",
+        "exercises": [
+          "pack-model-batches"
+        ],
+        "reading": {
+          "title": "Fit and debug mini-batches",
+          "topic": "Keep splits separate, reset gradients, and decide what a training curve can tell you",
+          "sections": [
+            {
+              "title": "Separate datasets, loaders, and splits",
+              "text": "A Dataset gives one image-label pair at an index. TensorDataset pairs already prepared tensors. DataLoader groups those rows into mini-batches. With batch_size=128 and drop_last=False, an incomplete final batch still counts. Shuffle only the training loader. A separate torch.Generator().manual_seed(seed) makes its order repeatable without reusing the model’s random draws. The supplied corpus has 60,000 development rows and 10,000 untouched official test rows. A seeded permutation assigns 12,000 of the development rows to training and a different 2,000 to validation. The spare development rows keep this run small and stay unused. Training computes updates. Validation selects the checkpoint. Test supplies the final comparison after selection.",
+              "example": {
+                "code": "ids = [8, 3, 2, 1, 0]\nsize = 2\nbatches = [ids[i:i + size] for i in range(0, len(ids), size)]\nprint(batches)\n"
+              }
+            },
+            {
+              "title": "Put five actions in the optimizer step",
+              "text": "Use model.train() when starting an epoch. For each batch reset with optimizer.zero_grad(set_to_none=True), compute scores in a forward pass, compute cross-entropy against the target IDs, call loss.backward(), then call optimizer.step(). The backward pass adds gradients to each parameter buffer, which is useful when deliberately combining work. In this chapter each batch should use its own gradient. Calling step changes parameters but leaves the gradient buffers alone. The exercise gives you a scalar approximation of a real bug in the mission starter. If the first update is right but a later update disagrees with a hand trace, inspect the reset before changing hyperparameters.",
+              "example": {
+                "code": "gradient = 0\nfor step_gradient in [4, 2]:\n    gradient += step_gradient\n    print(gradient)\n"
+              }
+            },
+            {
+              "title": "Average loss per image across unequal batches",
+              "text": "Cross-entropy’s default mean divides by the current batch count. To report per-image epoch loss, convert each mean back to a sum and divide by the total number of images after the loop. With a full batch of four at mean 2 and a final batch of one at mean 6, the combined mean is (4*2 + 1*6)/5 = 2.8. The simple average 4 gives the one-image batch as much weight as four images. Use float(loss.detach()) or loss.item() for logging. It records a number without retaining the autograd graph.",
+              "example": {
+                "code": "parts = [(2, 4), (6, 1)]\nprint(sum(loss * count for loss, count in parts) / sum(count for _, count in parts))\n"
+              }
+            },
+            {
+              "title": "Compare fair, repeatable training runs",
+              "text": "The mission uses the same fixed loader split, epoch count and update schedule for both a single Linear and a two-layer MLP. Adam is the provided optimizer. It adapts its parameter steps using recent gradients; the lesson tests the forward/backward sequence before asking you to reason about optimizer choice. Loss is the quantity being optimized and accuracy is the share of correctly classified images. Falling training loss alongside rising validation loss can signal overfitting. A scattered or flat curve calls for a reproducible small-batch check before changing several settings. Keep the original comparison when trying a new configuration so you can explain what changed."
+            },
+            {
+              "title": "Use dropout as a controlled follow-up",
+              "text": "Dropout randomly zeros some activations during training. Use nn.Dropout(0.25) after the hidden ReLU in the independent mission. The first project uses the plain MLP. Preserve the split, seed, hidden width, and update schedule. In training mode dropout can produce different scores for two calls on the same batch. Evaluation mode disables it. Compare the validation traces to see whether regularization helped on this run and include one later result from the fixed holdout. A gain on this small corpus does not guarantee a gain on another task."
+            }
+          ],
+          "run": "gradient = 0\nfor step_gradient in [4, 2]:\n    gradient += step_gradient\n    print(gradient)\n",
+          "checkpoint": {
+            "prompt": "Reset is missing. A batch contributes gradient 4 and the next contributes 2. Which gradient does step use on the second batch? Why might a single-batch test miss the problem?",
+            "reasoning": "The second buffer holds 6. A fresh first batch starts with no stale gradient, so two consecutive updates reveal it."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "A dataset has 257 rows and the batch size is 128 with drop_last=False. How many rows are in its last batch?",
+                "choices": [
+                  "0",
+                  "Two full batches cover 256 rows.",
+                  "128",
+                  "1"
+                ],
+                "answer": 3,
+                "feedback": "257",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Separate datasets, loaders, and splits",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which observations may contribute to an optimizer update?",
+                "choices": [
+                  "Training is the only split that supplies gradients.",
+                  "Only training rows.",
+                  "Validation rows after the first epoch.",
+                  "Validation and official test rows."
+                ],
+                "answer": 1,
+                "feedback": "The official test rows if withheld labels are an issue.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Separate datasets, loaders, and splits",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which action clears accumulated gradients?",
+                "choices": [
+                  "loss.backward()",
+                  "model.eval()",
+                  "optimizer.zero_grad()",
+                  "Backward adds to buffers until a reset."
+                ],
+                "answer": 2,
+                "feedback": "optimizer.step()",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Put five actions in the optimizer step",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "What immediately precedes optimizer.step() in a normal batch update?",
+                "choices": [
+                  "Disable gradient tracking before forward.",
+                  "Compute the new gradients with loss.backward().",
+                  "Reopen the test file.",
+                  "The optimizer uses the gradients just calculated."
+                ],
+                "answer": 1,
+                "feedback": "Call a second forward evaluation in dropout mode.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Put five actions in the optimizer step",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Two batches have sizes 4 and 1 with mean losses 2 and 6. What is the per-image loss?",
+                "choices": [
+                  "4",
+                  "2.8",
+                  "3.6",
+                  "Sum the five individual contributions before dividing."
+                ],
+                "answer": 1,
+                "feedback": "1.4",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Average loss per image across unequal batches",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why record loss.item() instead of keeping the original tensor for every batch?",
+                "choices": [
+                  "A logged number does not need autograd history.",
+                  "It updates the model’s weights.",
+                  "It logs a scalar without keeping its computation graph.",
+                  "It lets the test labels join training."
+                ],
+                "answer": 2,
+                "feedback": "It averages the next four batches.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Average loss per image across unequal batches",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why fit both models on the same rows?",
+                "choices": [
+                  "Changing the sample would confound the architecture comparison.",
+                  "Both models must produce identical predictions.",
+                  "Matched training rows make the comparison easier to interpret.",
+                  "Validation accuracy equals training accuracy on fixed data."
+                ],
+                "answer": 0,
+                "feedback": "The model must be tuned on its holdout.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Compare fair, repeatable training runs",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Training loss falls but validation loss rises for several epochs. What should you investigate?",
+                "choices": [
+                  "Whether to promote the highest test score instead.",
+                  "Later fits may specialize too closely to training records.",
+                  "Whether to add test images to training immediately.",
+                  "Overfitting and which earlier validation checkpoint to keep."
+                ],
+                "answer": 3,
+                "feedback": "Whether to round training loss to zero.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Compare fair, repeatable training runs",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Where does the independent project put dropout?",
+                "choices": [
+                  "After the hidden ReLU.",
+                  "Dropout regularizes hidden activations during training.",
+                  "On the label IDs.",
+                  "After writing the checkpoint file."
+                ],
+                "answer": 0,
+                "feedback": "On the official dataset split.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Use dropout as a controlled follow-up",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "During which mode should a saved dropout model produce repeatable predictions?",
+                "choices": [
+                  "Training mode with arbitrary new draws.",
+                  "Any mode after backward.",
+                  "Evaluation mode.",
+                  "Evaluation disables the random mask."
+                ],
+                "answer": 2,
+                "feedback": "Only before the first update.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Use dropout as a controlled follow-up",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What is DataLoader responsible for in this run?",
+                "choices": [
+                  "Grouping images and labels into batches.",
+                  "The dataset provides cases while the loader batches them.",
+                  "Choosing the fitted checkpoint.",
+                  "Reducing the gradient of cross-entropy."
+                ],
+                "answer": 0,
+                "feedback": "Assigning class IDs after prediction.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Separate datasets, loaders, and splits",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Which loader shuffles its order during optimization?",
+                "choices": [
+                  "The training loader.",
+                  "The validation loader only.",
+                  "The test loader only.",
+                  "Keep later evaluation in stable row order."
+                ],
+                "answer": 0,
+                "feedback": "Each loader must shuffle before evaluation.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Separate datasets, loaders, and splits",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why might a broken reset remain hidden after one batch?",
+                "choices": [
+                  "Optimizer steps never change weights before the second epoch.",
+                  "The task is too small to use gradients.",
+                  "There are no previously accumulated gradients on a fresh model.",
+                  "A second batch is needed to expose carryover."
+                ],
+                "answer": 2,
+                "feedback": "The reset affects only validation accuracy.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Put five actions in the optimizer step",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does clearing gradients leave intact?",
+                "choices": [
+                  "The model's learned weights.",
+                  "Resetting buffers leaves the parameters available for another pass.",
+                  "The batch labels but no weights.",
+                  "The old gradient buffers exactly as they were."
+                ],
+                "answer": 0,
+                "feedback": "Only the old loss graph.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Put five actions in the optimizer step",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Two examples average 3 and three examples average 1. What is the overall per-image loss?",
+                "choices": [
+                  "1.8",
+                  "1.2",
+                  "Use (2×3 + 3×1)/5.",
+                  "2"
+                ],
+                "answer": 0,
+                "feedback": "4",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Average loss per image across unequal batches",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why is the final batch size included in the epoch total?",
+                "choices": [
+                  "Every example should contribute once to the reported mean.",
+                  "A short batch contributes its actual number of images.",
+                  "The final batch determines the number of classes.",
+                  "Its mean is ignored whenever the batch is short."
+                ],
+                "answer": 0,
+                "feedback": "Counting it doubles the previous batch.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Average loss per image across unequal batches",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which metric measures the fraction of correct top predictions?",
+                "choices": [
+                  "Accuracy.",
+                  "Accuracy counts correct cases across the split.",
+                  "Validation count.",
+                  "Cross-entropy."
+                ],
+                "answer": 0,
+                "feedback": "Learning rate.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Compare fair, repeatable training runs",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "How can you isolate the effect of changing model width?",
+                "choices": [
+                  "Change the seed and loss function as well.",
+                  "Controlling other variables makes a difference interpretable.",
+                  "Keep the split and update schedule fixed for the comparison.",
+                  "Select the epoch that did best on test for each setting."
+                ],
+                "answer": 2,
+                "feedback": "Discard the original result.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Compare fair, repeatable training runs",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "How can you check that enabled dropout is behaving as intended?",
+                "choices": [
+                  "Watch only one output in training mode.",
+                  "Verify that deleting the checkpoint changes the training set.",
+                  "Stochastic training and repeatable evaluation are observable independently.",
+                  "Compare repeated training-mode calls and repeated evaluation-mode calls."
+                ],
+                "answer": 3,
+                "feedback": "Look at the number of true labels.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Use dropout as a controlled follow-up",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Should you change the split when comparing the plain model and dropout model in this mission?",
+                "choices": [
+                  "The regularization setting is the one intended change.",
+                  "Move one test row to training.",
+                  "Keep the split fixed.",
+                  "Choose subsets separately by final accuracy."
+                ],
+                "answer": 2,
+                "feedback": "Use the whole official test split for regularization.",
+                "reference": "repair-a-batch-optimizer",
+                "topic": "Use dropout as a controlled follow-up",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "trace-multiclass-errors",
+        "exercises": [
+          "choose-validation-epoch"
+        ],
+        "reading": {
+          "title": "Select, reload, and evaluate a model",
+          "topic": "Create an inference checkpoint and turn official test errors into evidence",
+          "sections": [
+            {
+              "title": "Select one checkpoint with validation",
+              "text": "After each epoch measure validation accuracy. Use the earliest epoch with the highest value. In a loop over increasing epochs, replace the checkpoint only when the accuracy is strictly greater. Save the model at that point, while it still has the selected weights. A checkpoint stores a format version, kind, hidden width, dropout probability, epoch and state_dict. A state_dict maps names to learned tensors. Recreate the same architecture before using load_state_dict to load its values. The artifact here is for inference. Resuming training would additionally need the optimizer and random state.",
+              "example": {
+                "code": "epochs = [.75, .80, .80, .77]\nprint(max(range(len(epochs)), key=epochs.__getitem__) + 1)\n"
+              }
+            },
+            {
+              "title": "Switch modes and check a fresh reload",
+              "text": "Use model.eval() and torch.inference_mode() together for evaluation. eval() switches layers such as dropout to evaluation behavior. inference_mode() disables gradient tracking so inference does not build a training graph. They control different things. Load the supplied format with torch.load(path, map_location=\"cpu\", weights_only=True) and reconstruct a new model with the stored architecture. Compare both models’ logits on the same fixed 16 validation samples, with evaluation mode on both. Compare logits before argmax so a change that leaves the top class unchanged is still visible. Only after both models are selected and checked does the CLI load the official test images."
+            },
+            {
+              "title": "Read a confusion matrix with a direction",
+              "text": "Keep actual classes on rows and predictions on columns. A row tracks all cases that truly belonged to one class. A cell [actual=2][predicted=4] counts class 2 images that were predicted as class 4. The diagonal sum is the number correct. Divide by the total to get overall accuracy. For recall of class 2 divide its diagonal cell by its row total; if the row total is zero, say the class is unseen. A high overall accuracy can hide an individual weak class. Each official Fashion-MNIST test class has exactly 1,000 examples, and keeping errors indexed in stable test order lets another person inspect the same image.",
+              "example": {
+                "code": "matrix = [[4, 2], [1, 3]]\ncorrect = sum(matrix[i][i] for i in range(len(matrix)))\nprint(correct, sum(sum(row) for row in matrix))\n"
+              }
+            },
+            {
+              "title": "Turn a mistake into an experiment",
+              "text": "Find a frequent off-diagonal cell first, then inspect specific examples. For instance, if coats are predicted as pullovers, use errors.csv and python inspect_example.py INDEX to look at an official image. Record its index, true label, predicted label, and confidence. Explain a possible ambiguity such as low contrast or a shape shared by both categories. This is a hypothesis you would test on development data. Confidence is the model’s estimated probability and may be poorly calibrated. A confident wrong answer is useful evidence. Keep the official test result reported as measured, including the size of the gain over the fitted linear baseline. Future dataset or model choices should use fresh validation evidence."
+            },
+            {
+              "title": "Mission preparation: trace the handoff",
+              "text": "Start by fixing the native unit tests. In train_epoch use the real number of targets as the loss weight. In evaluate use cross_entropy with reduction=\"sum\", count all rows, and return the per-image loss. Use logits.softmax(dim=1).max(dim=1) for confidences and guesses. For an efficient matrix, encode each pair as 10*actual + predicted, call torch.bincount with minlength=100, and reshape to (10,10). Track the total rows seen before the batch to form stable error indices. Finish fit by selecting on validation, saving a versioned state_dict, and reloading the correct epoch. Run python run_training.py --out results. Import only results/run-report.json into the lesson. Keep the checkpoints and errors.csv for your walkthrough and later serving work."
+            }
+          ],
+          "run": "matrix = [[4, 2], [1, 3]]\ncorrect = sum(matrix[i][i] for i in range(len(matrix)))\nprint(correct, sum(sum(row) for row in matrix))\n",
+          "checkpoint": {
+            "prompt": "The two classifiers predict the same class after reloading but the ten logits changed. What check caught that? What split selected the epoch?",
+            "reasoning": "Compare the full score vectors before and after loading with eval() and inference_mode(). Validation selects the epoch."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Validation scores are [.81,.83,.83,.80]. What epoch is selected?",
+                "choices": [
+                  "4",
+                  "3",
+                  "Epoch 2 is the first maximum.",
+                  "2"
+                ],
+                "answer": 3,
+                "feedback": "1",
+                "reference": "trace-multiclass-errors",
+                "topic": "Select one checkpoint with validation",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Why save model kind and hidden width alongside a state_dict?",
+                "choices": [
+                  "Shape and named layers must agree with the saved tensor values.",
+                  "The loader needs to reconstruct the same structure before loading weights.",
+                  "They choose the official test images.",
+                  "They contain the labels learned by the optimizer."
+                ],
+                "answer": 1,
+                "feedback": "They change every class prediction during validation.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Select one checkpoint with validation",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What controls dropout during inference?",
+                "choices": [
+                  "torch.inference_mode() by itself",
+                  "Evaluation mode changes layer behavior.",
+                  "model.eval()",
+                  "optimizer.zero_grad()"
+                ],
+                "answer": 2,
+                "feedback": "loss.backward()",
+                "reference": "trace-multiclass-errors",
+                "topic": "Switch modes and check a fresh reload",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Why compare logits instead of class IDs after reloading?",
+                "choices": [
+                  "The comparison needs official test labels.",
+                  "Class IDs retain more detail than each score.",
+                  "Logits check the full prediction vector.",
+                  "Small changes may leave the largest class unchanged."
+                ],
+                "answer": 3,
+                "feedback": "Reloading always changes the number of classes.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Switch modes and check a fresh reload",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "The actual class 3 row is [1,2,0,7]. What is recall for class 3?",
+                "choices": [
+                  "0.7",
+                  "0.2",
+                  "Divide the diagonal count 7 by all 10 actual class 3 examples.",
+                  "0.3"
+                ],
+                "answer": 0,
+                "feedback": "1.0",
+                "reference": "trace-multiclass-errors",
+                "topic": "Read a confusion matrix with a direction",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "If matrix[2][4] equals 12, what did the model do?",
+                "choices": [
+                  "Predicted class 4 for 12 actual class 2 examples.",
+                  "The first index is the known class.",
+                  "Correctly found 12 class 4 examples.",
+                  "Predicted class 2 for 12 actual class 4 examples."
+                ],
+                "answer": 0,
+                "feedback": "Produced 12 confidence values above .5.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Read a confusion matrix with a direction",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What makes an inspected mistake traceable?",
+                "choices": [
+                  "The official test index, actual and predicted classes, and a stated hypothesis.",
+                  "A refit on the same test image.",
+                  "Only the top model score.",
+                  "Someone else can inspect the same evidence and question the hypothesis."
+                ],
+                "answer": 0,
+                "feedback": "An explanation without observing the case.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Turn a mistake into an experiment",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does a confidence of .95 on a wrong image show?",
+                "choices": [
+                  "The model has 95% recall for that class.",
+                  "Confidence may be high even when the prediction is wrong.",
+                  "The model assigned high probability to an incorrect prediction.",
+                  "The test split must contain mislabeled data."
+                ],
+                "answer": 2,
+                "feedback": "The model is calibrated on all images.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Turn a mistake into an experiment",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which file should you import in the browser?",
+                "choices": [
+                  "results/run-report.json",
+                  "The browser checks the smaller report. Keep the weights and CSV on your machine.",
+                  "results/errors.csv",
+                  "results/mlp.pt"
+                ],
+                "answer": 0,
+                "feedback": "requirements.txt",
+                "reference": "trace-multiclass-errors",
+                "topic": "Mission preparation: trace the handoff",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "If the last batch starts after 128 test rows, what index does its first example receive?",
+                "choices": [
+                  "Add the within-batch offset to the number of rows already seen.",
+                  "0",
+                  "128",
+                  "127"
+                ],
+                "answer": 2,
+                "feedback": "129",
+                "reference": "trace-multiclass-errors",
+                "topic": "Mission preparation: trace the handoff",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "How can a chronological loop preserve the earliest tied model?",
+                "choices": [
+                  "A strict comparison retains an earlier tie.",
+                  "Overwrite only when accuracy strictly improves.",
+                  "Always overwrite after the last epoch.",
+                  "Overwrite every time accuracy is equal."
+                ],
+                "answer": 1,
+                "feedback": "Overwrite based on official test loss.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Select one checkpoint with validation",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What would you need in addition to inference weights to resume training exactly?",
+                "choices": [
+                  "The optimizer state and random state.",
+                  "A new confusion matrix.",
+                  "Only the official test predictions.",
+                  "Training has state beyond the parameter values."
+                ],
+                "answer": 0,
+                "feedback": "A smaller validation set.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Select one checkpoint with validation",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does inference_mode() do here?",
+                "choices": [
+                  "Rearranges the learned weights.",
+                  "Gradient bookkeeping is unnecessary for inference.",
+                  "Activates training dropout.",
+                  "Disables gradient tracking during evaluation."
+                ],
+                "answer": 3,
+                "feedback": "Selects a checkpoint using official labels.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Switch modes and check a fresh reload",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which rows are used for the reload probe?",
+                "choices": [
+                  "A fixed batch of validation images.",
+                  "Every image that the test missed.",
+                  "A stable development probe checks that both models produce the same scores.",
+                  "A second training run with a new seed."
+                ],
+                "answer": 0,
+                "feedback": "A random sample of class IDs without images.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Switch modes and check a fresh reload",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "When should recall for class 1 be marked unseen?",
+                "choices": [
+                  "No label at that index was predicted but several class 1 examples exist.",
+                  "No true examples means the recall denominator is zero.",
+                  "There are zero actual class 1 examples.",
+                  "Overall accuracy is below .5."
+                ],
+                "answer": 2,
+                "feedback": "All actual class 1 cases were correct.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Read a confusion matrix with a direction",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which cells contribute to overall correct predictions?",
+                "choices": [
+                  "Every off-diagonal cell.",
+                  "The main diagonal.",
+                  "The first column only.",
+                  "A correct prediction has matching actual and predicted IDs."
+                ],
+                "answer": 1,
+                "feedback": "The row with most examples.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Read a confusion matrix with a direction",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "How should an official test result guide a proposed new model experiment?",
+                "choices": [
+                  "Tune against the official rows until the metric rises.",
+                  "Reusing the test for selection would erase its role as a final comparison.",
+                  "Keep the test result and test the hypothesis on development data.",
+                  "Remove the hardest errors from the test report."
+                ],
+                "answer": 2,
+                "feedback": "Treat the observed gain as universal.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Turn a mistake into an experiment",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does inspecting examples add beyond a confusion count?",
+                "choices": [
+                  "It raises accuracy without training.",
+                  "The images support a hypothesis you can test separately.",
+                  "It automatically removes biased labels.",
+                  "It can reveal a plausible shared feature behind a repeated mistake."
+                ],
+                "answer": 3,
+                "feedback": "It proves probabilities are calibrated.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Turn a mistake into an experiment",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why export both checkpoint files?",
+                "choices": [
+                  "The browser needs both weight files uploaded to render Markdown.",
+                  "Another person can reproduce the predictions and compare both models.",
+                  "Comparable saved artifacts let someone rerun the inference.",
+                  "A checkpoint replaces the dataset citation."
+                ],
+                "answer": 1,
+                "feedback": "The loss cannot be computed before writing a CSV.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Mission preparation: trace the handoff",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "What protects the error index from changing across repeated official evaluations?",
+                "choices": [
+                  "Shuffle on every epoch before evaluation.",
+                  "Sort the scores globally before assigning indices.",
+                  "A stable input order preserves the official dataset row IDs.",
+                  "Use the same test ordering without shuffling."
+                ],
+                "answer": 3,
+                "feedback": "Assign new IDs based on confidence.",
+                "reference": "trace-multiclass-errors",
+                "topic": "Mission preparation: trace the handoff",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "The bridge receives eight images of shape (1,28,28). What shape enters the first Linear layer?",
+            "choices": [
+              "(784,8)",
+              " (8,784)",
+              "Flatten the three image axes and keep eight cases.",
+              "(8,10)"
+            ],
+            "answer": 1,
+            "feedback": "(1,784)",
+            "reference": "check-autograd-by-hand",
+            "topic": "Start on CPU and read the shapes",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "The final layer outputs shape (B,10). What should softmax over dim=1 sum to?",
+            "choices": [
+              "Each image gets a probability distribution over ten classes.",
+              "One for each row.",
+              "One for each column.",
+              "The number of classes on each row."
+            ],
+            "answer": 1,
+            "feedback": "The batch size globally.",
+            "reference": "check-autograd-by-hand",
+            "topic": "Separate logits from class IDs and probabilities",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "How do you obtain dW1 from the NumPy hidden preactivation gradient dZ?",
+            "choices": [
+              "dZ.sum(axis=0)",
+              "Each feature has a separate contribution to every hidden unit across rows.",
+              "X.T @ dZ",
+              "X @ dZ.T"
+            ],
+            "answer": 2,
+            "feedback": "hidden.T @ ds",
+            "reference": "check-autograd-by-hand",
+            "topic": "Verify the two-layer NumPy result",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "A batch size of 3 reads ordered IDs [9,2,8,1,7]. What is the final batch?",
+            "choices": [
+              "[9,2,8]",
+              "[1,7]",
+              "The loader groups consecutive rows and keeps the short final batch.",
+              "[]"
+            ],
+            "answer": 1,
+            "feedback": "[8,1,7]",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Separate datasets, loaders, and splits",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "Why does an optimizer test check two updates against a reference?",
+            "choices": [
+              "Only the second update has a previous gradient to carry over.",
+              "Two updates force validation accuracy to be perfect.",
+              "A missing gradient reset can leave the first step correct.",
+              "The test needs an official class ID to choose an epoch."
+            ],
+            "answer": 2,
+            "feedback": "Two forward calls automatically clear the gradient.",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Put five actions in the optimizer step",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "Training loss fell in the last epoch and validation accuracy was worse. Which checkpoint rule still applies?",
+            "choices": [
+              "Keep the earliest maximum validation score.",
+              "Select using official test accuracy.",
+              "The documented selection criterion is validation accuracy, independent of training loss.",
+              "Keep the last model regardless of validation."
+            ],
+            "answer": 0,
+            "feedback": "Keep the model with largest training loss.",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Compare fair, repeatable training runs",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Two evaluation passes of the same loaded dropout model disagree. What should you check first?",
+            "choices": [
+              "Whether the browser loaded the wrong font.",
+              "Whether the official dataset has enough classes.",
+              "Training mode can keep dropout active during inference.",
+              "Whether the model is in evaluation mode."
+            ],
+            "answer": 3,
+            "feedback": "Whether the example has a class ID of zero.",
+            "reference": "trace-multiclass-errors",
+            "topic": "Switch modes and check a fresh reload",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "A matrix has diagonal values [5,4,1] and 20 entries total. What is accuracy?",
+            "choices": [
+              "0.10",
+              "0.70",
+              "Ten correct divided by twenty total is one half.",
+              "0.50"
+            ],
+            "answer": 3,
+            "feedback": "0.25",
+            "reference": "trace-multiclass-errors",
+            "topic": "Read a confusion matrix with a direction",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "What should learners keep locally for the later serving chapter?",
+            "choices": [
+              "The model needs trained weights with compatible architecture metadata.",
+              "Only the quiz response history.",
+              "Only the raw loss chart as an image.",
+              "The selected checkpoint and the run configuration."
+            ],
+            "answer": 3,
+            "feedback": "The browser’s cached source files.",
+            "reference": "trace-multiclass-errors",
+            "topic": "Mission preparation: trace the handoff",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          }
+        ],
+        [
+          {
+            "prompt": "An image’s lightest byte is 255. What value should it enter the tensor as in this setup?",
+            "choices": [
+              "255.0",
+              "1.0",
+              "0.5",
+              "The supplied normalization divides bytes by 255."
+            ],
+            "answer": 1,
+            "feedback": "0.0",
+            "reference": "check-autograd-by-hand",
+            "topic": "Start on CPU and read the shapes",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "For a prediction w*x, w=−2, x=2, target=−1, what is the squared-loss weight gradient?",
+            "choices": [
+              "The prediction is −4, residual −3, and weight derivative is 2×−3×2.",
+              "−6",
+              "−12",
+              "12"
+            ],
+            "answer": 2,
+            "feedback": "9",
+            "reference": "check-autograd-by-hand",
+            "topic": "Trace a scalar loss backward",
+            "choiceOrder": [
+              0,
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "prompt": "What does agreement between the four NumPy derivatives and .grad test?",
+            "choices": [
+              "The check narrows errors in loss, shape, or reduction on a known case.",
+              "The gradients calculated during validation were applied.",
+              "The classifier will always perform best on test.",
+              "The small graph behaves as the independently derived gradients predict."
+            ],
+            "answer": 3,
+            "feedback": "The CPU and GPU execute bit-for-bit identically.",
+            "reference": "check-autograd-by-hand",
+            "topic": "Verify the two-layer NumPy result",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "What does a separate fixed generator for the training loader make repeatable?",
+            "choices": [
+              "It decouples loader draws from weight initialization.",
+              "The validation and test class frequencies.",
+              "The batch order for a given training seed.",
+              "The need for a fresh gradient calculation."
+            ],
+            "answer": 2,
+            "feedback": "The count of features after flattening.",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Separate datasets, loaders, and splits",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "A full batch of 6 has mean loss 1, and 2 examples have mean loss 5. What is the per-image loss?",
+            "choices": [
+              "Divide 6×1 + 2×5 by all eight samples.",
+              "1.5",
+              "3",
+              "2"
+            ],
+            "answer": 3,
+            "feedback": "4",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Average loss per image across unequal batches",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "Why use the same split and width when testing dropout?",
+            "choices": [
+              "One controlled change is easier to interpret.",
+              "The purpose of dropout is to pick the best split.",
+              "They keep the comparison focused on the activation mask.",
+              "The score must stay identical in training and evaluation."
+            ],
+            "answer": 2,
+            "feedback": "Dropout can only run with a different class count.",
+            "reference": "repair-a-batch-optimizer",
+            "topic": "Use dropout as a controlled follow-up",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Which checkpoint field contains learned tensor values?",
+            "choices": [
+              "The metadata guides architecture reconstruction; state_dict holds weights.",
+              "state_dict",
+              "epoch",
+              "hidden width"
+            ],
+            "answer": 1,
+            "feedback": "format version",
+            "reference": "trace-multiclass-errors",
+            "topic": "Select one checkpoint with validation",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Actual shirts almost always become pullovers. Which cell would show that?",
+            "choices": [
+              "The pullover row and shirt column.",
+              "Direction is actual first and prediction second.",
+              "The shirt diagonal cell.",
+              "The shirt row and pullover column."
+            ],
+            "answer": 3,
+            "feedback": "Every diagonal cell.",
+            "reference": "trace-multiclass-errors",
+            "topic": "Read a confusion matrix with a direction",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "The nonlinear model does slightly better than the linear baseline on the official set. What is justified?",
+            "choices": [
+              "Retune both models on the official errors and preserve the original claim.",
+              "Report the measured gain under the shared evaluation setup and discuss its size.",
+              "Claim the model is always superior for future inputs.",
+              "An observed test effect depends on datasets and the fixed protocol."
+            ],
+            "answer": 1,
+            "feedback": "Forego an error analysis because accuracy improved.",
+            "reference": "trace-multiclass-errors",
+            "topic": "Turn a mistake into an experiment",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          }
+        ]
+      ]
+    },
+    "mission": "loom-signal-classifier"
   }
 ]

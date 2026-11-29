@@ -197,6 +197,13 @@ test('fresh progress requires both assessments in the added chapters', () => {
   assert.equal(step(value, 'mission:relay-fault-network').state, 'locked')
   value = passChapterTest(value, 'split-signal-lab')
   assert.equal(step(value, 'mission:relay-fault-network').state, 'available')
+  assert.equal(step(value, 'reading:check-autograd-by-hand').state, 'locked')
+  value.records['relay-fault-network@1'] = { completedAt: 3 }
+  assert.equal(step(value, 'reading:check-autograd-by-hand').state, 'available')
+  assert.equal(step(value, 'mission:loom-signal-classifier').state, 'locked')
+  value = passChapterTest(value, 'loom-foundry')
+  assert.equal(step(value, 'mission:loom-signal-classifier').state, 'available')
+  assert.equal(step(value, 'mission-variant:loom-signal-classifier').state, 'locked')
 })
 
 test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {

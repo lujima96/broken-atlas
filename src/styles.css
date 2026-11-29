@@ -444,6 +444,9 @@ kbd { color: var(--gold); font-size: .71rem; }
 .references-body .reflection { margin-top: 12px; }
 .references-body textarea { min-height: 135px; }
 .workspace-references { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); display: grid; justify-items: start; gap: 4px; font-size: .78rem; }
+.local-project { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); display: grid; gap: .5rem; font-size: .82rem; }
+.local-project input { max-width: 100%; min-width: 0; }
+.local-project p { margin: 0; overflow-wrap: anywhere; }
 .reflection-check { display: flex; align-items: flex-start; gap: 5px; font-size: .75rem; }
 .reflection-check input { accent-color: var(--gold); flex: none; }
 .chapter-footer { justify-content: flex-end; padding-top: 8px; }

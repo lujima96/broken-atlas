@@ -1,0 +1,434 @@
+{
+  "format": 1,
+  "dataset": "Fashion-MNIST",
+  "dataset_source": "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/",
+  "data_sha256": {
+    "train-images-idx3-ubyte.gz": "3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84",
+    "train-labels-idx1-ubyte.gz": "a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845",
+    "t10k-images-idx3-ubyte.gz": "346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073",
+    "t10k-labels-idx1-ubyte.gz": "67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5"
+  },
+  "variant": "dropout",
+  "torch_version": "2.8.0+cpu",
+  "epochs": 5,
+  "seed": 47,
+  "split_seed": 2026,
+  "batch_size": 128,
+  "hidden_width": 64,
+  "dropout": 0.25,
+  "counts": {
+    "train": 12000,
+    "validation": 2000,
+    "test": 10000
+  },
+  "local_checks": 7,
+  "gradient_max_error": 5.551115123125783e-17,
+  "models": {
+    "linear": {
+      "selected_epoch": 5,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.9377076179186503,
+          "validation_loss": 0.706094482421875,
+          "validation_accuracy": 0.7685
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6081617663701375,
+          "validation_loss": 0.6243191509246826,
+          "validation_accuracy": 0.7965
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.5440143008232117,
+          "validation_loss": 0.5731650848388672,
+          "validation_accuracy": 0.8125
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5039726025263468,
+          "validation_loss": 0.5493158950805664,
+          "validation_accuracy": 0.8225
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4782071491877238,
+          "validation_loss": 0.5300235595703126,
+          "validation_accuracy": 0.8285
+        }
+      ],
+      "checkpoint": "linear.pt",
+      "checkpoint_sha256": "5822152bd3d75c4c20f3d223e230783097bea89442b7e6c93fadb85dbe43f796",
+      "reloaded_logits_match": true,
+      "test": {
+        "count": 10000,
+        "correct": 8220,
+        "accuracy": 0.822,
+        "loss": 0.5215854025363922,
+        "confusion": [
+          [
+            792,
+            7,
+            14,
+            58,
+            6,
+            0,
+            99,
+            0,
+            23,
+            1
+          ],
+          [
+            2,
+            944,
+            11,
+            34,
+            6,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          [
+            13,
+            3,
+            725,
+            9,
+            158,
+            1,
+            76,
+            0,
+            15,
+            0
+          ],
+          [
+            28,
+            15,
+            12,
+            869,
+            37,
+            1,
+            33,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            3,
+            129,
+            44,
+            747,
+            0,
+            70,
+            0,
+            7,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            1,
+            0,
+            850,
+            0,
+            60,
+            10,
+            77
+          ],
+          [
+            152,
+            4,
+            159,
+            46,
+            121,
+            0,
+            486,
+            0,
+            32,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            34,
+            0,
+            888,
+            0,
+            78
+          ],
+          [
+            2,
+            1,
+            8,
+            10,
+            3,
+            7,
+            11,
+            4,
+            954,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            1,
+            26,
+            2,
+            965
+          ]
+        ]
+      }
+    },
+    "mlp": {
+      "selected_epoch": 5,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.9797234787940979,
+          "validation_loss": 0.6639075355529785,
+          "validation_accuracy": 0.766
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6157420097192129,
+          "validation_loss": 0.583814956665039,
+          "validation_accuracy": 0.7955
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.5426322255134582,
+          "validation_loss": 0.5200572719573975,
+          "validation_accuracy": 0.8295
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.49862424802780153,
+          "validation_loss": 0.49801900482177736,
+          "validation_accuracy": 0.833
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4704785088698069,
+          "validation_loss": 0.4666516017913818,
+          "validation_accuracy": 0.845
+        }
+      ],
+      "checkpoint": "mlp.pt",
+      "checkpoint_sha256": "db78a3adcb41a36171c2ffe41ba7706e638384c1fbf9c602ab340edf951a7a0d",
+      "reloaded_logits_match": true,
+      "test": {
+        "count": 10000,
+        "correct": 8377,
+        "accuracy": 0.8377,
+        "loss": 0.46626171865463256,
+        "confusion": [
+          [
+            817,
+            5,
+            14,
+            50,
+            4,
+            0,
+            90,
+            0,
+            19,
+            1
+          ],
+          [
+            4,
+            953,
+            9,
+            26,
+            5,
+            0,
+            1,
+            0,
+            2,
+            0
+          ],
+          [
+            14,
+            1,
+            773,
+            8,
+            133,
+            1,
+            62,
+            0,
+            8,
+            0
+          ],
+          [
+            29,
+            18,
+            10,
+            858,
+            40,
+            1,
+            39,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            1,
+            139,
+            35,
+            746,
+            0,
+            73,
+            0,
+            6,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            1,
+            0,
+            900,
+            0,
+            50,
+            5,
+            43
+          ],
+          [
+            173,
+            3,
+            150,
+            30,
+            102,
+            0,
+            511,
+            0,
+            31,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            34,
+            0,
+            912,
+            0,
+            54
+          ],
+          [
+            2,
+            1,
+            13,
+            5,
+            2,
+            3,
+            12,
+            5,
+            957,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            0,
+            41,
+            1,
+            950
+          ]
+        ],
+        "error_examples": [
+          {
+            "index": 12,
+            "actual": 7,
+            "predicted": 5,
+            "confidence": 0.743613
+          },
+          {
+            "index": 17,
+            "actual": 4,
+            "predicted": 6,
+            "confidence": 0.427715
+          },
+          {
+            "index": 21,
+            "actual": 5,
+            "predicted": 7,
+            "confidence": 0.600486
+          },
+          {
+            "index": 23,
+            "actual": 9,
+            "predicted": 7,
+            "confidence": 0.643941
+          },
+          {
+            "index": 25,
+            "actual": 4,
+            "predicted": 2,
+            "confidence": 0.607819
+          },
+          {
+            "index": 40,
+            "actual": 6,
+            "predicted": 0,
+            "confidence": 0.665896
+          },
+          {
+            "index": 43,
+            "actual": 7,
+            "predicted": 9,
+            "confidence": 0.537952
+          },
+          {
+            "index": 48,
+            "actual": 2,
+            "predicted": 4,
+            "confidence": 0.430548
+          },
+          {
+            "index": 49,
+            "actual": 2,
+            "predicted": 6,
+            "confidence": 0.634307
+          },
+          {
+            "index": 50,
+            "actual": 4,
+            "predicted": 2,
+            "confidence": 0.536985
+          },
+          {
+            "index": 51,
+            "actual": 4,
+            "predicted": 2,
+            "confidence": 0.440722
+          },
+          {
+            "index": 66,
+            "actual": 2,
+            "predicted": 3,
+            "confidence": 0.243027
+          }
+        ]
+      }
+    }
+  }
+}

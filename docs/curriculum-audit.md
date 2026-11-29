@@ -1,6 +1,6 @@
 # Curriculum readiness audit
 
-This review follows the Python-zero route through The Split Signal Lab. For each
+This review follows the Python-zero route through The Loom Foundry. For each
 chapter it compares the readings and practice contracts with the final mission
 and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
@@ -21,6 +21,7 @@ forward.
 | The Gradient Observatory | Trace scores and feature shapes, fit a train-only scaler, compute stable loss, derive one gradient update, and inspect a training curve. The mission compares two fixed alert policies on a fresh test period. | A reusable fit, validation, and test workflow for a public-data project. Carry the regression that detects preprocessing leakage and the ability to explain how error costs affect a decision. |
 | The Trade Archive | Set the pre-call feature contract, preserve source order, fit a reusable scikit-learn pipeline, compare ranked scores, and choose a validation policy with a cost or capacity constraint. The mission produces a public-data evaluation and asks the learner to defend one error. | A reproducible applied ML portfolio project and a fixed evaluation protocol that can carry into bigger model families. The review should cover the feature time, a failure you caught, and scenarios that need fresh data. |
 | The Split Signal Lab | Trace a two-layer forward pass, derive the ReLU mask and gradients, check derivatives numerically, and fix a loop that measures stale loss. The mission verifies both layers and compares a trained network with a linear model on identical held-out rows. | Batch dimensions, a coherent update, a trustworthy gradient check, and a baseline for judging what autograd and training utilities do in PyTorch. |
+| The Loom Foundry | Trace image batches and logits, verify autograd with NumPy, clear gradients, average uneven batches, and choose a checkpoint on validation. Build a confusion matrix before analyzing Fashion-MNIST errors. | A selected CPU checkpoint and an input, preprocessing, and evaluation contract to carry into inference. Demonstrate that a clean reload preserves logits and use a specific held-out mistake in a walkthrough. |
 
 ## What changed after review
 
@@ -38,7 +39,7 @@ forward.
 
 ## Evidence by audit criterion
 
-**Material sufficiency.** Each of the 29 cycles has a short open-response
+**Material sufficiency.** Each of the 32 cycles has a short open-response
 checkpoint with a revealable explanation. It follows the runnable worked
 example and precedes the quiz. Each cycle also has a scaffolded exercise,
 a practice problem, and a required fresh coding problem. Feedback links to the
@@ -66,7 +67,9 @@ new concern at a time before threshold fitting and NumPy gradients. The public
 capstone practices category encoding, pipeline fitting, and policy selection
 separately before the combined project. The neural chapter reuses stable
 binary log loss, then practices shapes, gradient paths, and one update before
-asking for a full loop. A learner who struggles at a transition
+asking for a full loop. The PyTorch chapter rehearses shape and optimizer
+failures in the browser and gives fast, native tensor checks before a full
+Fashion-MNIST run. A learner who struggles at a transition
 can rehearse it with the corresponding mission prep example before taking the
 chapter test.
 
@@ -83,8 +86,11 @@ project can be reproduced on the full UCI file and demonstrates provenance,
 leakage regression tests, model comparison, a validation decision, and error
 analysis. For a walkthrough, reproduce an artifact from its README, trigger
 a documented failure, explain a design choice, and adapt one requirement.
-Interview practice, PyTorch training, and operating a served model remain part
-of the longer path.
+The PyTorch mission adds a trainable public-data classifier, a native optimizer
+regression, a checked checkpoint round trip, and a traceable error analysis.
+The browser checks the imported report for consistency. The native tests
+exercise the actual training and loading behavior. Interview practice and
+operating a served model remain part of the longer path.
 
 ## First-time learner walkthrough
 

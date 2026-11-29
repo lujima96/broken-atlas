@@ -85,6 +85,14 @@ The Split Signal Lab follows The Trade Archive. Trace two affine transformations
 
 The ZIP contains the fixture, tests, report helpers, and setup directions for Python 3.12. It exports the fitted parameters, a loss chart and its underlying values, and a comparison report. The optional independent version changes ReLU to identity so you can demonstrate what the activation contributed while holding the rest of the experiment fixed.
 
+## Loom Signal Classifier
+
+The Loom Foundry follows The Split Signal Lab. Trace image-batch shapes, check a tiny PyTorch model’s autograd result against independently computed NumPy gradients, and fix a loop whose gradient buffers carry into the next batch. Practice selecting a checkpoint and reading a multiclass confusion matrix.
+
+Download the mission ZIP and follow its README with Python 3.12 and the pinned CPU dependencies. The project trains a linear baseline and a two-layer classifier from initialized weights, selects checkpoints using validation accuracy, and evaluates both reloaded models on all 10,000 official Fashion-MNIST test images. It produces two checkpoints, an error CSV, and a report. Import `results/run-report.json` to review the report’s consistency and submit your explanation in the browser. The browser keeps the imported report in the learner’s local progress. The weights stay on your computer for the next project.
+
+The optional independent variant adds dropout while keeping the split and training schedule fixed. Use the provided image-inspection command to trace a specific mistake back to its original test row. [Fashion-MNIST source and license](https://github.com/zalandoresearch/fashion-mnist)
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.
