@@ -1,5 +1,8 @@
 """Launcher checks use disposable files and subprocesses, never an npm install."""
 import importlib.util
+import errno
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -15,6 +18,65 @@ spec.loader.exec_module(launcher)
 
 
 class LauncherTests(unittest.TestCase):
+    def test_restart_stops_only_a_verified_atlas_listener(self):
+        busy = OSError(errno.EADDRINUSE, 'busy')
+        with patch.object(launcher, 'available_port', side_effect=[busy, None]), \
+                patch.object(launcher, 'listening_pids', return_value={123}), \
+                patch.object(launcher, 'is_atlas_server', return_value=True), \
+                patch.object(launcher.os, 'kill') as kill, redirect_stdout(StringIO()):
+            launcher.restart_existing_server('127.0.0.1', 5173)
+            kill.assert_called_once_with(123, launcher.signal.SIGTERM)
+
+    def test_restart_never_stops_unrelated_or_unidentified_listeners(self):
+        for pids, verified in [({123}, False), (set(), True), ({123, 456}, False)]:
+            with self.subTest(pids=pids), \
+                    patch.object(launcher, 'available_port', side_effect=OSError(errno.EADDRINUSE, 'busy')), \
+                    patch.object(launcher, 'listening_pids', return_value=pids), \
+                    patch.object(launcher, 'is_atlas_server', return_value=verified), \
+                    patch.object(launcher.os, 'kill') as kill:
+                with self.assertRaisesRegex(OSError, 'No process was stopped'):
+                    launcher.restart_existing_server('127.0.0.1', 5173)
+                kill.assert_not_called()
+
+    def test_non_conflict_bind_errors_do_not_trigger_restart(self):
+        with patch.object(launcher, 'available_port', side_effect=PermissionError(errno.EACCES, 'denied')), \
+                patch.object(launcher, 'listening_pids') as lookup:
+            with self.assertRaises(PermissionError):
+                launcher.restart_existing_server('127.0.0.1', 5173)
+            lookup.assert_not_called()
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux process identity test')
+    def test_process_identity_and_listener_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / 'project'
+            (project / 'node_modules/.bin').mkdir(parents=True)
+            vite = project / 'node_modules/.bin/vite'
+            vite.touch()
+            node = root / 'node'
+            node.touch()
+            proc = root / 'proc'
+            (proc / 'net').mkdir(parents=True)
+            (proc / 'net/tcp').write_text('header\n 0: 0100007F:1435 00000000:0000 0A 0:0 00:0 0 1000 0 444\n')
+            process = proc / '123'
+            (process / 'fd').mkdir(parents=True)
+            (process / 'fd/3').symlink_to('socket:[444]')
+            (process / 'exe').symlink_to(node)
+            (process / 'cwd').symlink_to(project)
+            (process / 'cmdline').write_bytes(os.fsencode(node) + b'\0' + os.fsencode(vite) + b'\0')
+            with patch.object(launcher, 'PROC', proc), patch.object(launcher, 'ROOT', project):
+                self.assertEqual(launcher.listening_pids(5173), {123})
+                self.assertEqual(launcher.listening_pids(5174), set())
+                self.assertTrue(launcher.is_atlas_server(123))
+                (process / 'cmdline').write_bytes(os.fsencode(node) + b'\0other-server.js\0')
+                self.assertFalse(launcher.is_atlas_server(123))
+                (process / 'cmdline').write_bytes(os.fsencode(node) + b'\0' + os.fsencode(vite) + b'\0')
+                (process / 'cwd').unlink()
+                (process / 'cwd').symlink_to(root)
+                self.assertFalse(launcher.is_atlas_server(123))
+                (proc / 'net/tcp').write_text('header\n 0: 0100007F:1435 00000000:0000 0A 0:0 00:0 0 1000 0 999\n')
+                self.assertEqual(launcher.listening_pids(5173), set())
+
     def test_inventory_detects_missing_and_changed_dependencies(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

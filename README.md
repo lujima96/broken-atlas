@@ -18,8 +18,11 @@ internet access for npm packages and the pinned Python runtime packages.
 
 Use `python3 start.py --no-browser` to keep browser opening manual, `--port 5174`
 to choose another port, or `--install` to reinstall dependencies. The default
-port is fixed so local browser progress keeps the same origin; if that port is
-occupied, the launcher asks you to stop the other server or select a port.
+port is fixed so local browser progress keeps the same origin. On Linux, running
+the launcher again stops the existing Vite server from this checkout and starts
+a fresh one on the same port. It verifies the process owner, working directory,
+and Vite entrypoint before stopping anything. An unrelated service or a process
+it cannot identify is left running; use `--port` in that case.
 The course app needs no separate API or database service. Native lesson projects
 are launched separately using the README in their exported ZIP.
 
