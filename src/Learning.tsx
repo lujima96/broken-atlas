@@ -169,7 +169,7 @@ export function WorldEffect({ quest, record, children, restored = Boolean(record
     </div>
     <div className="world-status"><RadioTower size={16} /><strong>{restored ? 'Restored' : 'Awaiting restoration'}</strong></div>
     <p>{restored ? quest.effect : pending}</p>
-    {record.independentAt && <p className="success"><Check size={15} /> Independent mastery recorded</p>}
+    {record.independentAt && <p className="success"><Check size={15} /> Fresh problem completed</p>}
     {children}
   </div>
 }

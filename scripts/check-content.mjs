@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { chapterSchema, curriculumSchema } from '../src/content/schema.mjs'
+import { chapterSchema, curriculumSchema, learningSchema } from '../src/content/schema.mjs'
 
 const readContent = async file => JSON.parse(await readFile(new URL(`../src/content/${file}`, import.meta.url), 'utf8'))
 const curriculum = curriculumSchema.parse(await readContent('ashen-reach.json'))
 const chapters = chapterSchema.parse(await readContent('chapters.json'))
+const learning = learningSchema.parse(await readContent('learning.json'))
 const quests = new Map()
 
 for (const quest of curriculum) {
@@ -82,8 +83,13 @@ for (const chapter of chapters) {
     checkReferences('reading quiz', cycle.quiz, [cycle.quest], quizPrompts)
     checkChoicePositions('reading quiz', cycle.quiz)
     if (cycle.earlierQuiz) checkReferences('archived quiz', cycle.earlierQuiz, [cycle.quest])
-    if (cycle.quiz.minimum !== 8 || cycle.quiz.variants.some(variant => variant.length !== 10)) {
-      throw new Error(`${cycle.quest} requires ten questions in every quiz variant and an eight-answer passing standard.`)
+    for (const old of cycle.quizHistory ?? []) checkReferences('archived quiz', old, [cycle.quest])
+    const versions = [cycle.earlierQuiz, ...(cycle.quizHistory ?? []), cycle.quiz].filter(Boolean).map(quiz => quiz.version ?? 1)
+    if (new Set(versions).size !== versions.length || versions.some(version => version > cycle.quiz.version)) {
+      throw new Error(`${cycle.quest} must preserve distinct assessment versions.`)
+    }
+    if (cycle.quiz.format !== 'diagnostic' || cycle.quiz.minimum !== 5 || cycle.quiz.variants.some(variant => variant.length !== 6 || variant.filter(q => q.code).length < 2)) {
+      throw new Error(`${cycle.quest} requires six diagnostic questions, including a trace and repair, with five correct to pass.`)
     }
     for (const exercise of cycle.exercises ?? []) needQuest(exercise, 'exercise')
   }
@@ -109,4 +115,15 @@ for (const chapter of chapters) {
 }
 
 if (assigned.size !== quests.size) throw new Error('Every quest must be assigned to a chapter step.')
+const cycles = new Set(chapters.flatMap(chapter => chapter.cycles.map(cycle => cycle.quest)))
+for (const [id, lesson] of Object.entries(learning.lessons)) {
+  if (!cycles.has(id)) throw new Error(`Unknown bridge lesson ${id}`)
+  if (new Set(lesson.labs.map(lab => lab.id)).size !== lesson.labs.length) throw new Error(`Repeated lab ${id}`)
+  for (const section of lesson.sections) if (section.trace?.rows.some(row => row.length !== section.trace.columns.length)) throw new Error(`Invalid trace table ${id}`)
+}
+for (const chapter of chapters) if (!learning.demonstrations[chapter.id]) throw new Error(`Missing requirement change for ${chapter.id}`)
+for (const review of learning.reviews) {
+  if (review.sources.some(id => !chapterIds.has(id)) || new Set(review.sources).size !== review.sources.length) throw new Error(`Invalid review sources ${review.id}`)
+  if (new Set(review.questions.map(q => q.prompt)).size !== review.questions.length) throw new Error(`Repeated review question ${review.id}`)
+}
 console.log(`Validated ${chapters.length} chapters and ${curriculum.length} versioned quests.`)

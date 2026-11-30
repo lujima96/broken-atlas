@@ -2,6 +2,7 @@ import { chapters, founderQuest, quests } from './content'
 import { abandonTest, newerCopy, retainChapterAccess } from './campaign'
 import type { RunMode } from './runner'
 import { loadLocalProgress, saveLocalProgress } from './localProgress'
+import type { LearningRecord } from './learning'
 
 export type Track = 'founder' | 'beginner'
 export type Phase = 'practice' | 'transfer'
@@ -65,6 +66,7 @@ export interface ActiveTest {
 }
 
 export interface Progress {
+  learning?: Record<string, LearningRecord>
   active: string
   track: Track
   settings: Settings

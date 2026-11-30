@@ -1,12 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BookOpen, BriefcaseBusiness, Check, ChevronRight, ClipboardList, Code2, Compass, Download, FileText, Flame, Gem, LockKeyhole, Map, MapPin, Menu, Mountain, Settings2, Shield, Upload } from 'lucide-react'
-import { beginnerQuest, chapters, founderQuest, quests, type Chapter, type ConceptQuest } from './content'
+import { beginnerQuest, chapters, founderQuest, quests, learningContentData, type Chapter, type ConceptQuest } from './content'
 import { abandonTest, assessmentKey, buildCampaign, chapterKey, earlierTestKey, independentBuildKey, progressBackup, quizKey, readProgressBackup, recordAssessment, recordKey, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, testKey, type ChapterPath, type Step, type StepKind } from './campaign'
 import { AssessmentPage, ChapterReferences, ReadingPage } from './ChapterLearning'
 import { Delve, WorldEffect } from './Learning'
 import { loadProgress, restoreProgress, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
 import { Dialog } from './Dialog'
 import { localProgressEnabled } from './localProgress'
+import { Demonstration, ReviewDesk } from './LearningWorkbench'
+import { reviewAvailability, type LearningRecord } from './learning'
 
 const QuestWorkspace = lazy(() => import('./QuestWorkspace').then(module => ({ default: module.QuestWorkspace })))
 const blankRecord: QuestRecord = {}
@@ -15,7 +17,7 @@ const defaultStage = 'Python Foundations'
 const stageOf = (chapter: Chapter) => chapter.stage ?? defaultStage
 const stages = [...new Set(chapters.map(stageOf))]
 
-type View = 'chapter' | 'map' | 'portfolio'
+type View = 'chapter' | 'map' | 'portfolio' | 'review'
 type SaveState = 'saved' | 'saving' | 'browser-only' | 'unavailable'
 
 function CompassMark() {
@@ -84,6 +86,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [pendingImport, setPendingImport] = useState<{ progress: Progress; exportedAt?: number } | null>(null)
   const [backupMessage, setBackupMessage] = useState('')
+  const [openDemonstration, setOpenDemonstration] = useState<string>()
 
   useEffect(() => {
     let mounted = true
@@ -146,6 +149,10 @@ export function App() {
     update(value => ({ ...value, records: { ...value.records, [key]: change(value.records[key] ?? blankRecord) } }), redraw)
   }
 
+  function updateLearning(id: string, change: (record: LearningRecord) => LearningRecord) {
+    update(value => ({ ...value, learning: { ...value.learning, [id]: change(value.learning?.[id] ?? {}) } }))
+  }
+
   if (!progress) return <div className="loading-shell" role="status"><CompassMark /> Opening the Atlas…</div>
 
   const paths = buildCampaign(chapters, quests, progress, founderQuest)
@@ -171,7 +178,9 @@ export function App() {
   const earlierRecord = earlierKey ? progress.assessments[earlierKey] : undefined
   const activeTest = progress.activeTest?.key === resultKey ? progress.activeTest : undefined
   const restored = paths.filter(item => item.restored)
-  const independent = quests.filter(item => progress.records[recordKey(item)]?.independentAt || progress.records[independentBuildKey(item)]?.independentAt)
+  const demonstrations = Object.entries(progress.learning ?? {}).filter(([id, record]) => id.startsWith('demo:') && record.evidence)
+  const dueReviews = learningContentData.reviews.filter(review => reviewAvailability(review, chapters, quests, progress).due).length
+  const quizArchives = active.kind === 'quiz' ? (active.cycle?.quizHistory ?? []).map(old => ({ assessment: old, record: progress.assessments[quizKey(chapter, active, old)] })).filter(item => item.record?.attempts.length || item.record?.passed) : []
   const stageHue = stages.indexOf(stageOf(chapter)) * 37
   const theme = {
     'data-contrast': settings.contrast, 'data-reduced-motion': settings.reducedMotion,
@@ -324,6 +333,7 @@ export function App() {
         <button className={view === 'chapter' ? 'current' : ''} aria-current={view === 'chapter' ? 'page' : undefined} onClick={() => openView('chapter')}><BookOpen size={16} /><span>Chapter path</span></button>
         <button className={view === 'map' ? 'current' : ''} aria-current={view === 'map' ? 'page' : undefined} onClick={() => openView('map')}><Map size={16} /><span>World map</span></button>
         <button className={view === 'portfolio' ? 'current' : ''} aria-current={view === 'portfolio' ? 'page' : undefined} onClick={() => openView('portfolio')}><BriefcaseBusiness size={16} /><span>Portfolio</span></button>
+        <button className={view === 'review' ? 'current' : ''} aria-current={view === 'review' ? 'page' : undefined} onClick={() => openView('review')}><Gem size={16} /><span>Review{dueReviews ? ` · ${dueReviews}` : ''}</span></button>
       </nav>
       <div className="top-actions">
         <div className={'save-status ' + saved} aria-live="polite" title={saved === 'browser-only' ? 'Browser copy saved. The automatic local file backup is temporarily unavailable.' : undefined}><span />{saved === 'saved' ? 'Saved locally' : saved === 'saving' ? 'Saving…' : saved === 'browser-only' ? 'Saved in browser' : 'Save unavailable'}</div>
@@ -370,10 +380,12 @@ export function App() {
             <button className="button subtle" onClick={() => openTrack('beginner')}><BookOpen size={15} /> Start at Python zero</button>
           </div>}
         {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as ConceptQuest}
+          progress={progress} updateLearning={updateLearning}
           initialPosition={reading?.position ?? 0} targetSection={readingTarget} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
           onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false, false)} />}
         {(active.kind === 'quiz' || active.kind === 'test') && assessment && <div className="assessment-layout">
           <AssessmentPage key={active.id} assessment={assessment} record={assessmentRecord} closed={active.kind === 'test'}
+            archives={quizArchives}
             earlier={earlierAssessment && earlierRecord?.attempts.length ? { assessment: earlierAssessment, record: earlierRecord } : undefined}
             onStart={startTest} onDraft={saveDraft} onSubmit={submitAssessment} onRead={openReading}
             onContinue={next && next.state !== 'locked' ? () => select(next.id) : undefined} nextLabel={next?.title} />
@@ -423,15 +435,17 @@ export function App() {
       </>}
       {view === 'portfolio' && <>
         <div className="breadcrumbs"><BriefcaseBusiness size={14} /><span>Portfolio</span></div>
-        <section className="hero hero-compact"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Evidence</div><h1>Portfolio</h1><p>{restored.length} chapter projects built independently · {independent.length} independent {independent.length === 1 ? 'demonstration' : 'demonstrations'}</p></div></section>
-        <p className="portfolio-intro">Each chapter ends in a project you can run, test, and explain. Download your latest files, rehearse the walkthrough out loud, and write short answers to the interview prompts.</p>
+        <section className="hero hero-compact"><div className="hero-content"><div className="hero-kicker micro"><span className="gold-diamond" /> Evidence</div><h1>Portfolio</h1><p>{restored.length} chapter builds completed · {demonstrations.length} change demonstrations recorded</p></div></section>
+        <p className="portfolio-intro">Build completion means the course checks passed and you submitted a self-reviewed explanation. A separate demonstration records checked code for a fresh requirement change, a project walkthrough, elapsed time, and help disclosure. The app cannot certify whether work was unaided or judge the walkthrough’s quality.</p>
         <div className="portfolio-list">{paths.map(item => {
           const missionStep = item.steps.find(step => step.kind === 'mission')!
           const buildStep = item.steps.find(step => step.kind === 'mission-variant')!
           const missionQuest = missionStep.quest as ConceptQuest
           const missionRecord = progress.records[recordKey(missionQuest)] ?? blankRecord
           const buildRecord = progress.records[independentBuildKey(missionQuest)] ?? blankRecord
-          const status = buildStep.state === 'passed' ? 'Independent build passed' : missionStep.state === 'passed' ? 'Mission passed · independent build open'
+          const evidence = progress.learning?.[`demo:${item.chapter.id}`]?.evidence
+          const status = evidence ? evidence.helpUsed ? 'Demonstration recorded · with help' : 'Demonstration recorded · no help, self-reported'
+            : buildStep.state === 'passed' ? 'Build completed · explanation self-reviewed' : missionStep.state === 'passed' ? 'Mission passed · independent build open'
             : item.opened ? 'In training' : 'Locked'
           const prompts = item.chapter.interview ?? []
           const answered = prompts.filter((_, index) => progress.notes[`interview:${item.chapter.id}:${index}`]?.trim()).length
@@ -445,7 +459,11 @@ export function App() {
               <button className="button subtle" disabled={buildStep.state === 'locked'} onClick={() => select(buildStep.id)}><Shield size={15} /> Open independent build</button>
               {missionRecord.completedAt && <button className="button subtle" onClick={() => void downloadProject(missionQuest, missionRecord, false)}><Download size={15} /> Mission files</button>}
               {buildRecord.independentAt && <button className="button subtle" onClick={() => void downloadProject(missionQuest, buildRecord, true)}><Download size={15} /> Independent build files</button>}
+              <button className="button subtle" disabled={buildStep.state !== 'passed'} onClick={() => setOpenDemonstration(openDemonstration === item.chapter.id ? undefined : item.chapter.id)}>
+                {openDemonstration === item.chapter.id ? 'Close demonstration' : 'Demonstrate a change'}
+              </button>
             </div>
+            {openDemonstration === item.chapter.id && buildStep.state === 'passed' && <Demonstration key={item.chapter.id} chapter={item.chapter.id} progress={progress} update={updateLearning} />}
             {prompts.length > 0 && <details className="interview">
               <summary>Interview walkthrough · {answered} of {prompts.length} answered</summary>
               {prompts.map((prompt, index) => {
@@ -461,12 +479,16 @@ export function App() {
             <details className="competencies"><summary>Skills practiced</summary><ul>
               {item.steps.filter(step => step.quest && (step.kind === 'practice' || step.kind === 'exercise')).map(step => {
                 const state = progress.records[recordKey(step.quest!)]
-                return <li key={step.id}><span>{step.quest!.competency}</span><small>{state?.independentAt ? 'Demonstrated independently' : state?.assisted ? 'Completed with help' : state?.completedAt ? 'Practice complete' : 'Not yet'}</small></li>
+                return <li key={step.id}><span>{step.quest!.competency}</span><small>{state?.independentAt ? 'Fresh problem completed' : state?.assisted ? 'Completed with help' : state?.completedAt ? 'Practice complete' : 'Not yet'}</small></li>
               })}
             </ul></details>
           </article>
         })}</div>
       </>}
+      {view === 'review' && <ReviewDesk progress={progress} update={updateLearning} openSource={id => {
+        const source = chapters.find(chapter => chapter.id === id)
+        if (source) select(stepId('reading', source.cycles[0].quest))
+      }} />}
     </main>
 
     {referencesOpen && <Dialog title="Chapter readings and notes" close={() => setReferencesOpen(false)}>

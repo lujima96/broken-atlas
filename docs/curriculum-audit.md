@@ -12,6 +12,38 @@ earlier chapter order and progress keys remain stable. Their authoring sources
 live in `authoring/scripts/extension_lessons.py` and the project modules beside
 it; `course_extension.py` regenerates only those five chapter IDs.
 
+## Learning revision
+
+- Six-question diagnostic quizzes (five correct to pass) replace the required
+  ten-question reading quizzes. Required reading selections decrease from 480
+  to 288. Every variant contains a new executable trace and a defect-repair
+  decision alongside four complementary questions. Chapter tests remain intact.
+  `quizHistory` retains the preceding contract; existing `earlierQuiz` contracts
+  also remain available. All old passes continue to satisfy their gates and
+  earlier attempts are rendered against their original questions.
+- Sixteen advanced cycles gain bridge readings, numerical trace tables, and
+  eighteen editable mini-labs. Convolution, attention, and adapters have separate
+  worked sections and exercises. Gradient and backpropagation bridges introduce
+  local sensitivity, dimensions, cached values, and independent slope checks.
+  Engineering bridges isolate preprocessing, async/ownership boundaries,
+  idempotency races, provider envelopes, tool budgets, citation checks, and recovery.
+- Eleven optional mixed reviews become due after three days or two later
+  completed chapters, then use 3/7/14/30-day spacing. Misses or help return tomorrow.
+  Fresh execution evidence is required for each recorded attempt, and successful
+  early practice cannot inflate the interval. Source builds unlock reviews;
+  reminders do not relock chapters.
+- Every chapter has a separate portfolio requirement-change challenge and
+  three-part project walkthrough. The app saves checked code, timestamps, and
+  explicit help disclosure in an immutable recorded snapshot until deliberately
+  replaced by another completed demonstration. Draft edits preserve that snapshot.
+  Build completion and demonstration evidence have separate labels; neither
+  self-reported help nor the quality of a written walkthrough is certified.
+
+The authored revision lives in `learning_revision.py`, `diagnostic_items.py`, and
+`learning_resources.py`. Extension regeneration retains all prior assessment
+versions and reapplies the revision. Existing mission versions, founder entry,
+beginner entry, chapter order, earned credit, and coding drafts stay stable.
+
 | Chapter | What you practice before the mission | What you should be able to carry into the next chapter |
 | --- | --- | --- |
 | The Ember Road | Run a script, read text input, convert integers, trace Boolean branches, and accumulate a filtered total. The mission combines those three decisions in one function. | Exact cutoffs, a running total, and distinguishing printed output from a return value. |
@@ -74,7 +106,7 @@ it; `course_extension.py` regenerates only those five chapter IDs.
 
 The requested backend, model-selection, LLM, grounded-answer, deployment, and
 capstone gaps now have authored lessons and runnable artifacts. Every new cycle
-has two ten-question quizzes (8/10 pass), a scaffolded exercise, practice, and a
+has two six-question diagnostic quizzes (5/6 pass), a scaffolded exercise, practice, and a
 fresh problem. Every new chapter has two eight-question tests (6/8 pass), a
 mission, a blank independent build, and saved interview prompts. The new tests
 use separate scenarios rather than repeating quiz prompts.

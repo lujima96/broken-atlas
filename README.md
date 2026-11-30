@@ -55,12 +55,36 @@ Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime an
 
 ## Learning flow
 
-- Read a concept, pass its quiz, and solve the ordered exercises, practice problem, and fresh coding problem. The opening cycle starts with two scripts before a provided function. Each foundations reading quiz has two ten-question variants, a passing standard of eight correct, and immediate retries. Missed questions link to the relevant reading. Earlier quiz passes and their feedback carry forward.
+- Read a concept, pass its quiz, and solve the ordered exercises, practice problem, and fresh coding problem. The opening cycle starts with two scripts before a provided function. Each reading quiz has two six-question diagnostic variants, a passing standard of five correct, and immediate retries. Questions include executable traces and defect-repair decisions. Missed questions link to the relevant reading. Earlier quiz passes, drafts, and feedback keep their original version keys; prior attempts remain available for review.
 - Pass a chapter test after all required cycles. An active attempt hides in-app references. Exiting or reloading ends the attempt, and a new attempt uses the next equivalent variant.
 - Pass the integrated coding mission with its documented tests and explanation rubric. Then complete the independent build from blank Python implementation files. Its specification, data, documentation, and verification tools remain available. Passing that build restores the region and opens the next chapter.
 - The hint ladder and worked solutions belong to practice. Optional reviews are available for refreshers. Previously unlocked chapters and earlier drafts remain accessible. A new independent build has its own progress record.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save in IndexedDB with an immediate browser recovery copy. Local development also mirrors progress to `.atlas-local/progress.json` and restores it on startup. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
 - Settings includes progress backup download and restore, reading text size, and editor font size. Restore validates the file before asking to replace local progress. The Portfolio view collects chapter artifacts and saved interview walkthrough answers. The world map groups all 21 chapters by stage.
+
+Advanced readings now include 16 bridge lessons with worked numerical tables,
+runnable traces, and 18 editable mini-labs. Work through these smaller boundaries
+before the integrated build: feature shapes, gradients, backpropagation,
+convolution, stable attention, adapter size, batch accounting, async ownership,
+retry races, model responses, tool budgets, citation integrity, and recovery.
+Mini-labs save drafts and check results automatically. Worked answers are
+available after making an attempt; these labs do not revoke earned chapter credit.
+
+The **Review** tab contains 11 mixed challenges over earlier chapters. A review
+opens after its source independent builds and becomes due after three days or two
+later completed chapters. A successful review without reported help schedules
+3-, 7-, 14-, then 30-day reminders. A miss or worked answer schedules tomorrow.
+Early successful practice preserves the current reminder; recording the same
+check twice cannot advance the schedule. Reviews never block the chapter route.
+
+The **Portfolio** separates build completion from a recorded demonstration.
+After completing a chapter build, choose **Demonstrate a change** to solve a
+fresh checked requirement change, describe a failure case and its connection to
+the full project, and disclose help. The saved snapshot includes tested code,
+three walkthrough responses, elapsed time including breaks, and help disclosure.
+Later draft edits preserve the snapshot. Checks validate the bounded coding
+change; the walkthrough and absence of help are self-reported. The app does not
+certify unaided mastery or automatically judge the walkthrough’s quality.
 
 ## Python fluency
 
@@ -154,7 +178,7 @@ Five chapters complete the authored path after The Index Hall:
 | The Answer Citadel | Cited answers over the existing manual, quotation validation, abstention, supported coverage, false accepts, and citation precision. The independent build requires two distinct supporting sources. |
 | The Launch Spire | One service combines PostgreSQL, a fitted risk model, retrieval, cited answers, and a detected/recovered model regression. Its Dockerfile, remote smoke command, and cloud runbook support an operator-run deployment. |
 
-Each has two reading cycles, two ten-question quiz variants per cycle, scaffolded
+Each has two reading cycles, two six-question diagnostic quiz variants per cycle, scaffolded
 exercises, fresh coding problems, an eight-question chapter test, an integrated
 mission, a blank independent build, and interview prompts. The course has 48
 cycles and 120 versioned quests. Reports reviewed in the browser are consistency
@@ -188,5 +212,8 @@ The browser receives the local questions, answers, and visible cases. Closed-boo
 For the five extension chapters, edit the authoring sources in
 `authoring/scripts/extension_lessons.py` and the project modules, then run
 `python3 authoring/scripts/course_extension.py`. The generator owns only its
-five chapter IDs and preserves earlier content. The reviewed one-time feedback
+five chapter IDs and reapplies the learning revision while preserving earlier
+assessment histories. Edit diagnostic questions and bridge/review/demonstration
+resources in `authoring/scripts/diagnostic_items.py` and `learning_resources.py`,
+then run `python3 authoring/scripts/learning_revision.py`. The reviewed one-time feedback
 repair is recorded separately in `authoring/scripts/feedback-repairs.json`.

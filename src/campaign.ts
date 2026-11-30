@@ -73,8 +73,9 @@ function buildPaths(chapters: Chapter[], quests: Quest[], progress: Progress, fo
       const quiz = kind === 'quiz' ? details.cycle : undefined
       const resultKey = quiz ? quizKey(chapter, { id }, quiz.quiz) : kind === 'test' ? testKey(chapter) : key
       const assessment = progress.assessments[resultKey]
-      const earlierKey = quiz?.earlierQuiz ? quizKey(chapter, { id }, quiz.earlierQuiz) : kind === 'test' ? earlierTestKey(chapter) : undefined
-      const earlierPass = earlierKey && progress.assessments[earlierKey]?.passed
+      const earlierKeys = quiz ? [quiz.earlierQuiz, ...(quiz.quizHistory ?? [])].filter(Boolean).map(old => quizKey(chapter, { id }, old!))
+        : kind === 'test' ? [earlierTestKey(chapter)] : []
+      const earlierPass = earlierKeys.some(key => key && progress.assessments[key]?.passed)
       const reading = progress.readings[key]
       const transfer = kind === 'transfer' || kind === 'mission-variant'
       const phase = transfer ? 'transfer' : 'practice'

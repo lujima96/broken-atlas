@@ -480,6 +480,31 @@ kbd { color: var(--gold); font-size: .71rem; }
 .map-stage-heading span { color: var(--muted); font-size: .82rem; }
 .map-stage .chapter-map { margin-top: 8px; }
 .portfolio-intro { margin: 14px 2px 0; max-width: 80ch; color: var(--body); line-height: 1.55; }
+.learning-challenge { margin-block: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; }
+.learning-challenge h3 { margin-top: 0; }
+.learning-challenge li { margin-block: 8px; line-height: 1.6; }
+.learning-challenge .editor-surface { min-height: 210px; max-height: 480px; overflow: auto; border: 1px solid var(--line); }
+.learning-challenge .cm-editor { width: 100%; min-width: 0; }
+.challenge-cases, .challenge-solution { margin-block: 16px; }
+.challenge-cases summary, .evidence-snapshot summary { cursor: pointer; color: var(--gold); }
+.trace-scroll { overflow-x: auto; margin-block: 20px; }
+.learning-trace { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.learning-trace th, .learning-trace td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; }
+.learning-trace th { color: var(--gold); }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-block: 24px; }
+.review-card { padding: 20px; }
+.review-card h2 { font-size: 1.15rem; line-height: 1.4; }
+.review-session { padding: clamp(16px, 3vw, 32px); }
+.review-question { margin-block: 24px; border: 1px solid var(--line); padding: 16px; min-width: 0; }
+.review-question legend { padding-inline: 6px; line-height: 1.6; }
+.review-question label { display: block; margin-block: 12px; line-height: 1.5; cursor: pointer; }
+.review-question input { accent-color: var(--gold); }
+.demonstration { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px; }
+.demonstration > label { display: block; margin-block: 20px; }
+.demonstration select { display: block; max-width: 100%; margin-top: 8px; }
+.evidence-snapshot { margin-block: 20px; }
+.evidence-snapshot p { white-space: pre-wrap; }
+.learning-challenge p, .review-card p, .review-session > p, .demonstration p { margin-block: 12px; line-height: 1.65; }
 .portfolio-list { display: grid; gap: 10px; margin-top: 14px; }
 .portfolio-card { padding: 14px 16px; color: var(--body); }
 .portfolio-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }

@@ -118,7 +118,7 @@ export async function executePython(task: Task, code: string, mode: RunMode, {
       }
       active.postMessage({
         type: 'execute',
-        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input, project: task.project, files, packages: task.packages, sample },
+        payload: { mode, code, entry: task.entry, filename: task.filename, cases: task.cases, input, project: task.project, files, packages: task.packages, sample, numericTolerance: task.numericTolerance },
       })
     })
   } finally {

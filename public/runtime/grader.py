@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from wsgiref.util import setup_testing_defaults
 import json
+import math
 import os
 import runpy
 import sys
@@ -23,16 +24,18 @@ def _input_lines(lines):
         sys.stdin = previous
 
 
-def _same_value(actual, expected):
+def _same_value(actual, expected, tolerance=None):
+    if tolerance is not None and type(actual) in (int, float) and type(expected) in (int, float):
+        return math.isclose(actual, expected, rel_tol=tolerance, abs_tol=tolerance)
     if type(actual) is not type(expected):
         return False
     if isinstance(expected, list):
         return len(actual) == len(expected) and all(
-            _same_value(item, target) for item, target in zip(actual, expected)
+            _same_value(item, target, tolerance) for item, target in zip(actual, expected)
         )
     if isinstance(expected, dict):
         return actual.keys() == expected.keys() and all(
-            _same_value(actual[key], expected[key]) for key in expected
+            _same_value(actual[key], expected[key], tolerance) for key in expected
         )
     return actual == expected
 
@@ -325,7 +328,7 @@ def grade(payload):
                 results.append({"status": "fail", "actual": _display(actual),
                                 "detail": "Call the required helper while processing this case."})
             else:
-                results.append({"status": "pass" if _same_value(actual, case["expected"]) else "fail",
+                results.append({"status": "pass" if _same_value(actual, case["expected"], submitted.get("numericTolerance")) else "fail",
                                 "actual": _display(actual)})
         except (Exception, SystemExit) as error:
             results.append({"status": "error", "diagnostic": _diagnostic(error, filename)})

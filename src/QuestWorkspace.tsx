@@ -398,7 +398,7 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
           onHint={() => update(item => ({ ...item, hints: Math.min(3, (item.hints ?? 0) + 1) }))}
           onSolution={() => { setSolution(null); setModal('solution') }} />}
         {tab === 'Explanation' && <div className="feedback-body explanation-body">
-          {completed && <div className="completion"><Check size={18} /><strong>{phase === 'transfer' ? 'Independent mastery recorded' : record.assisted ? 'Completed with help' : mission ? 'Mission passed' : 'Practice passed'}</strong></div>}
+          {completed && <div className="completion"><Check size={18} /><strong>{phase === 'transfer' ? independentBuild ? 'Build completed · explanation self-reviewed' : 'Fresh problem completed' : record.assisted ? 'Completed with help' : mission ? 'Mission passed' : 'Practice passed'}</strong></div>}
           {!completed && (eligible ? <>
             <p className="feedback-note success"><Check size={15} /> All {task.cases.length} visible tests passed.</p>
             <Choice key={phase} question={task.explanation} onCorrect={task.reflectionPrompt ? () => setExplanationChecked(true) : explain} />

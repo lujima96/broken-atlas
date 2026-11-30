@@ -1,7 +1,8 @@
 import type { z } from 'zod'
 import content from './ashen-reach.json'
 import chapterContent from './chapters.json'
-import type { chapterSchema, curriculumSchema, taskSchema } from './schema.mjs'
+import learningContent from './learning.json'
+import type { chapterSchema, curriculumSchema, taskSchema, learningSchema } from './schema.mjs'
 
 export type Quest = z.infer<typeof curriculumSchema>[number]
 export type CodingQuest = Exclude<Quest, { kind: 'delve' }>
@@ -13,6 +14,8 @@ export type Cycle = Chapter['cycles'][number]
 export type Assessment = Chapter['test']
 export type StudyQuestion = Assessment['variants'][number][number]
 export const chapters = chapterContent as Chapter[]
+export type LearningContent = z.infer<typeof learningSchema>
+export const learningContentData = learningContent as LearningContent
 export const quests = content as Quest[]
 export const founderQuest = 'skyport-courier'
 export const beginnerQuest = quests[0].id

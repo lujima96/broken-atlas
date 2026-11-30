@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Check, CircleX, ClipboardList, FileText, Play, ScrollText, Shield } from 'lucide-react'
-import type { Assessment, Chapter, ConceptQuest, Cycle, Task } from './content'
+import { learningContentData, type Assessment, type Chapter, type ConceptQuest, type Cycle, type Task } from './content'
 import type { ActiveTest, AssessmentDraft, AssessmentRecord } from './progress'
 import { Choice, Rich } from './Learning'
 import { executePython } from './runner'
+import { ReadingBridges, type LearningUpdate } from './LearningWorkbench'
+import type { Progress } from './progress'
 
 function ReadingExample({ task, code, input, label = 'Run example', children }: {
   task: Task; code: string; input?: string[]; label?: string; children?: React.ReactNode
@@ -33,9 +35,10 @@ function ReadingExample({ task, code, input, label = 'Run example', children }: 
   </div>
 }
 
-export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPosition, finished, onQuiz, onNotes }: {
+export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPosition, finished, onQuiz, onNotes, progress, updateLearning }: {
   cycle: Cycle; quest: ConceptQuest; initialPosition: number; targetSection?: string; finished: boolean
   onPosition: (position: number) => void; onQuiz: () => void; onNotes: () => void
+  progress: Progress; updateLearning: LearningUpdate
 }) {
   const initial = useRef(initialPosition)
   const savePosition = useRef(onPosition)
@@ -63,6 +66,8 @@ export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPo
           {section.text.split('\n\n').map((paragraph, index) => <p key={index}><Rich text={paragraph} /></p>)}
           {section.example && <ReadingExample task={quest.task} code={section.example.code} input={section.example.input} label={`Run example: ${section.title}`} />}
         </section>)}
+        <ReadingBridges quest={quest.id} progress={progress} update={updateLearning}
+          renderExample={code => <ReadingExample task={quest.task} code={code} />} />
         <section id="reading-example" className="reading-section run-example">
           <h3>Worked example</h3>
           <ReadingExample task={quest.task} code={cycle.reading.run}><Choice question={quest.prediction} /></ReadingExample>
@@ -85,6 +90,7 @@ export function ReadingPage({ cycle, quest, initialPosition, targetSection, onPo
       <div className="study-aside">
         <p>{cycle.reading.topic}</p>
         <ul>{cycle.reading.sections.map((section, index) => <li key={section.title}><a href={`#reading-section-${index + 1}`}>{section.title}</a></li>)}
+          {learningContentData.lessons[quest.id] && <li><a href="#reading-bridges">Bridge lessons and mini-labs</a></li>}
           <li><a href="#reading-example">Worked example</a></li>
           <li><a href="#reading-checkpoint">Check your reasoning</a></li></ul>
         <button className="button subtle" onClick={onNotes}><FileText size={15} /> Chapter notes</button>
@@ -106,10 +112,11 @@ interface AssessmentProps {
   onContinue?: () => void
   nextLabel?: string
   earlier?: { assessment: Assessment; record: AssessmentRecord }
+  archives?: Array<{ assessment: Assessment; record: AssessmentRecord }>
   reviewOnly?: boolean
 }
 
-export function AssessmentPage({ assessment, record, active, closed, onStart, onDraft, onSubmit, onExit, onRead, onContinue, nextLabel, earlier, reviewOnly = false }: AssessmentProps) {
+export function AssessmentPage({ assessment, record, active, closed, onStart, onDraft, onSubmit, onExit, onRead, onContinue, nextLabel, earlier, archives = [], reviewOnly = false }: AssessmentProps) {
   const count = assessment.variants[0].length
   const availableVariant = (record?.nextVariant ?? 0) % assessment.variants.length
   const initialVariant = active?.variant ?? record?.draft?.variant ?? availableVariant
@@ -119,7 +126,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
   const heading = useRef<HTMLHeadingElement>(null)
   const attempts = record?.attempts ?? []
   const review = !active && !retrying && (!record?.draft || reviewOnly) ? attempts[reviewIndex ?? attempts.length - 1] : undefined
-  const passedEarlier = Boolean(earlier?.record.passed)
+  const passedEarlier = Boolean(earlier?.record.passed || archives.some(item => item.record.passed))
   const passed = Boolean(record?.passed) || passedEarlier
   const showForm = !reviewOnly && (closed ? Boolean(active) : !review && (!passedEarlier || retrying || Boolean(record?.draft)))
   const variant = assessment.variants[initialVariant]
@@ -148,7 +155,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
       </div>
       {passedEarlier && !review && !showForm && <p className="earlier-pass success" role="status">{closed
         ? 'Your earlier chapter test pass still counts. The expanded test is available for practice.'
-        : 'Your earlier quiz pass still counts. The expanded quiz is available for practice.'}</p>}
+        : 'Your earlier quiz pass still counts. The diagnostic quiz is available for practice.'}</p>}
       {review && <section className="assessment-review" aria-label="Attempt feedback">
         <h3 className={review.result === 'passed' ? 'success' : review.result === 'failed' ? 'error' : ''} role="status">
           {review.result === 'abandoned' ? 'Attempt ended' : `${review.result === 'passed' ? 'Passed' : 'Try again'} · ${review.score} of ${count} correct`}
@@ -175,7 +182,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
       {!showForm && !reviewOnly && <div className="study-actions">
         {passed && onContinue && <button className="button primary" onClick={onContinue}>{closed ? 'Open chapter coding mission' : nextLabel ? `Open ${nextLabel}` : 'Open coding practice'}</button>}
         {(!passed || !closed || (passedEarlier && !record?.passed)) && <button className={`button ${passed ? 'subtle' : 'primary'}`} onClick={closed ? onStart : startQuiz}>
-          {closed ? review ? 'Start fresh attempt' : passedEarlier ? 'Try the expanded test' : 'Start chapter test' : passedEarlier && !review ? 'Try the expanded quiz' : passed ? 'Try a new quiz variant' : 'Retry quiz'}
+          {closed ? review ? 'Start fresh attempt' : passedEarlier ? 'Try the expanded test' : 'Start chapter test' : passedEarlier && !review ? 'Try the diagnostic quiz' : passed ? 'Try a new quiz variant' : 'Retry quiz'}
         </button>}
       </div>}
       {closed && !active && !review && <p>Exit to study at any point. Leaving ends that attempt, and you can start a new variant immediately.</p>}
@@ -210,6 +217,10 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
       {earlier && <details className="earlier-feedback"><summary>{closed ? 'Earlier chapter test feedback' : 'Earlier quiz feedback'}</summary>
         <AssessmentPage assessment={earlier.assessment} record={earlier.record} closed={closed} reviewOnly onRead={onRead} />
       </details>}
+      {archives.map(item => <details className="earlier-feedback" key={item.assessment.version ?? 1}>
+        <summary>Earlier quiz feedback · version {item.assessment.version ?? 1}</summary>
+        <AssessmentPage assessment={item.assessment} record={item.record} closed={false} reviewOnly onRead={onRead} />
+      </details>)}
     </div>
   </section>
 }

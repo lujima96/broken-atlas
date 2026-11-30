@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 const chapters = JSON.parse(await readFile(new URL('../src/content/chapters.json', import.meta.url), 'utf8'))
-const questions = chapters.flatMap(chapter => [chapter.test, ...chapter.cycles.map(cycle => cycle.quiz)]
+const questions = chapters.flatMap(chapter => [chapter.test, ...chapter.cycles.flatMap(cycle => [cycle.quiz, ...(cycle.quizHistory ?? []), ...(cycle.earlierQuiz ? [cycle.earlierQuiz] : [])])]
   .flatMap(assessment => assessment.variants.flat()))
 
 test('repaired explanations teach the correct rule instead of a distractor', () => {

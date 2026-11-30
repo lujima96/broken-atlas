@@ -7,6 +7,7 @@ import { loadPyodide } from 'pyodide'
 const file = url => readFile(new URL(url, import.meta.url), 'utf8')
 const curriculum = JSON.parse(await file('../src/content/ashen-reach.json'))
 const chapters = JSON.parse(await file('../src/content/chapters.json'))
+const learning = JSON.parse(await file('../src/content/learning.json'))
 let pyodide
 let grade
 
@@ -45,6 +46,41 @@ for (const quest of curriculum.filter(quest => quest.kind !== 'delve')) {
 }
 
 const courier = curriculum.find(quest => quest.id === 'skyport-courier').task
+
+test('bridge labs, delayed reviews, and fresh change requests execute their actual contracts', () => {
+  const challenges = [...Object.values(learning.lessons).flatMap(lesson => lesson.labs),
+    ...learning.reviews, ...Object.values(learning.demonstrations)]
+  for (const challenge of challenges) {
+    const { task, solution } = challenge
+    const result = submit(task, solution)
+    assert.equal(result.diagnostic, undefined, challenge.title)
+    assert.ok(result.cases.length === task.cases.length && result.cases.every(item => item.status === 'pass'),
+      `${challenge.title}: ${JSON.stringify(result.cases)}`)
+    for (const broken of [task.starter, `def ${task.entry}(*args):\n    return 0\n`]) {
+      assert.ok(submit(task, broken).cases.some(item => item.status !== 'pass'), `Ineffective challenge: ${challenge.title}`)
+    }
+  }
+  for (const lesson of Object.values(learning.lessons)) for (const section of lesson.sections) {
+    if (section.example) assert.equal(submit({ filename: 'main.py' }, section.example.code, 'run').diagnostic, undefined, section.title)
+  }
+  const lines = []
+  pyodide.setStdout({ batched: line => lines.push(line) })
+  for (const chapter of chapters) for (const cycle of chapter.cycles) for (const variant of cycle.quiz.variants) {
+    lines.length = 0
+    const trace = variant.find(question => question.prompt.includes('Trace case'))
+    const result = submit({ filename: 'main.py' }, trace.code, 'run')
+    assert.equal(result.diagnostic, undefined, trace.prompt)
+    assert.equal(lines.join('\n').trim(), trace.choices[trace.answer], trace.prompt)
+  }
+})
+
+test('numeric tolerance is explicit and never equates booleans with numbers', () => {
+  const task = {filename:'main.py',entry:'answer',starter:'',cases:[{name:'number',args:[],expected:1}]}
+  assert.equal(submit(task,'def answer():\n    return 1.0').cases[0].status,'fail')
+  assert.equal(submit({...task,numericTolerance:1e-9},'def answer():\n    return 1.0').cases[0].status,'pass')
+  assert.equal(submit({...task,numericTolerance:1e-9},'def answer():\n    return True').cases[0].status,'fail')
+  assert.equal(submit({...task,numericTolerance:1e-9},'def answer():\n    return 1.1').cases[0].status,'fail')
+})
 
 test('the CPU mission needs the right local report with internally consistent held-out results', async () => {
   const quest = curriculum.find(quest => quest.id === 'loom-signal-classifier')

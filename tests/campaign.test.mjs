@@ -117,8 +117,8 @@ test('scores require a complete valid submission and passing evidence survives a
   const quiz = chapter.cycles[0].quiz
   assert.equal(scoreAssessment(quiz, 0, [1, 2, null]), null)
   assert.equal(scoreAssessment(quiz, 0, [1, 2, 9]), null)
-  assert.equal(scoreAssessment(quiz, 0, quiz.variants[0].map(item => item.answer)), 10)
-  assert.equal(scoreAssessment(quiz, 1, quiz.variants[1].map(item => item.answer)), 10)
+  assert.equal(scoreAssessment(quiz, 0, quiz.variants[0].map(item => item.answer)), 6)
+  assert.equal(scoreAssessment(quiz, 1, quiz.variants[1].map(item => item.answer)), 6)
   const after = recordAssessment(recordAssessment(empty(), quizKey, pass), quizKey, { ...fail, variant: 1 })
   assert.equal(after.assessments[quizKey].passed, pass)
   assert.equal(after.assessments[quizKey].attempts.length, 2)
@@ -180,6 +180,31 @@ test('all chapters require independent builds for a new learner', () => {
     assert.equal(campaign(value)[index].restored, true)
     if (nextReading) assert.equal(step(value, 'reading:' + nextReading).state, 'available')
   }
+})
+
+test('every previous ten-question pass still opens its original coding work and preserves feedback', () => {
+  let value = {...empty(),track:'beginner',independentBuildsEnabled:true}
+  for (const chapter of chapters) {
+    value = passChapterTest(value, chapter.id)
+    for (const cycle of chapter.cycles) {
+      const currentKey = versionedQuizKey(chapter,{id:`quiz:${cycle.quest}`},cycle.quiz)
+      delete value.assessments[currentKey]
+      const old = cycle.quizHistory.at(-1)
+      assert.equal(old.variants[0].length,10)
+      const oldKey = versionedQuizKey(chapter,{id:`quiz:${cycle.quest}`},old)
+      value.assessments[oldKey] = {attempts:[{...pass,answers:old.variants[0].map(q=>q.answer),score:10}],passed:pass}
+      assert.equal(step(value,`quiz:${cycle.quest}`).state,'passed')
+      assert.equal(step(value,`practice:${cycle.quest}`).state,'passed')
+      assert.equal(value.assessments[currentKey],undefined)
+      assert.equal(value.assessments[oldKey].attempts[0].answers.length,10)
+    }
+    const mission = quests.find(q=>q.id===chapter.mission)
+    value.records[`${mission.id}@${mission.version}`] = {completedAt:3}
+    value.records[independentBuildKey(mission)] = {independentAt:4,code:{transfer:'saved work'}}
+    assert.equal(campaign(value).find(path=>path.chapter.id===chapter.id).restored,true)
+  }
+  assert.equal(campaign(value).filter(path=>path.restored).length,21)
+  assert.equal(readProgressBackup(progressBackup({...value,active:founder})).progress.records[independentBuildKey(quests.find(q=>q.id==='courier-dispatch'))].code.transfer,'saved work')
 })
 
 test('saved progress keeps previously unlocked chapters and never earns the new assessments automatically', () => {

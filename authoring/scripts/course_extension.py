@@ -73,6 +73,7 @@ def main():
     chapters_path = ROOT / 'src/content/chapters.json'
     quests_path = ROOT / 'src/content/ashen-reach.json'
     chapters = json.loads(chapters_path.read_text())
+    previous_chapters = copy.deepcopy(chapters)
     quests = json.loads(quests_path.read_text())
     owned = {chapter['id'] for chapter in CHAPTERS}
     chapters = [chapter for chapter in chapters if chapter['id'] not in owned]
@@ -96,6 +97,10 @@ def main():
         chapter['mission'] = mission['id']
         quests.append(mission)
         chapters.append(chapter)
+    from learning_revision import apply
+    from learning_resources import resources
+    chapters = apply(chapters, previous_chapters)
+    (ROOT / 'src/content/learning.json').write_text(json.dumps(resources(chapters), indent=2, ensure_ascii=False) + '\n')
     for path, data in [(chapters_path, chapters), (quests_path, quests)]:
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
     print(f'Authored {len(CHAPTERS)} extension chapters; {len(chapters)} chapters total.')

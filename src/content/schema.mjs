@@ -47,6 +47,7 @@ export const taskSchema = z.object({
   filename: pythonFile,
   entry: identifier.optional(),
   starter: z.string(),
+  numericTolerance: z.number().positive().max(0.001).optional(),
   independentFiles: z.array(pythonFile).min(1).optional(),
   objective: name,
   rules: z.array(name).min(1),
@@ -125,6 +126,7 @@ const studyQuestion = z.object({
     choiceOrder.every(index => index < choices.length)))
 const assessment = z.object({
   version: z.number().int().positive().optional(),
+  format: z.literal('diagnostic').optional(),
   minimum: z.number().int().positive(),
   variants: z.array(z.array(studyQuestion).min(2)).min(2),
 }).refine(assessment => assessment.variants.every(variant =>
@@ -150,6 +152,7 @@ export const chapterSchema = z.array(z.object({
     }),
     quiz: assessment,
     earlierQuiz: assessment.optional(),
+    quizHistory: z.array(assessment).optional(),
     exercises: z.array(slug).optional(),
   })).min(1),
   test: assessment,
@@ -158,3 +161,19 @@ export const chapterSchema = z.array(z.object({
   review: slug.optional(),
   interview: z.array(name).min(3).optional(),
 }))
+
+const readingSection = z.object({ title: name, text: name,
+  example: z.object({ code: name, input: z.array(z.string()).optional() }).optional(),
+  trace: z.object({ columns: z.array(name).min(2), rows: z.array(z.array(z.string())).min(1) }).optional(),
+})
+export const learningSchema = z.object({
+  lessons: z.record(slug, z.object({ sections: z.array(readingSection).min(1),
+    labs: z.array(z.object({ id: slug, title: name, task: taskSchema, solution: name })).min(1),
+  })),
+  reviews: z.array(z.object({ id: slug, title: name, sources: z.array(slug).min(2),
+    questions: z.array(z.object({ ...questionFields, code: name.optional() }).refine(hasAnswer)).min(3), task: taskSchema, solution: name,
+  })).min(1),
+  demonstrations: z.record(slug, z.object({ title: name, task: taskSchema, solution: name,
+    walkthrough: z.array(name).length(3),
+  })),
+})

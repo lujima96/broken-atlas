@@ -25,6 +25,15 @@ const questRecord = (value) => isMap(value) && optionalFields(value, {
     prediction: flag, completedAt: nonnegative, assisted: flag, independentAt: nonnegative,
     attempts: listOf(codingAttempt), delveRound: integer, reviewedAt: nonnegative,
 });
+const learningRecord = value => isMap(value) && optionalFields(value, {
+    code: isText, answers, startedAt: nonnegative, walkthrough: listOf(isText), helpUsed: flag, solutionSeen: flag,
+    checks: item => isMap(item) && isText(item.code) && integer(item.passed) && integer(item.total) && item.passed <= item.total && nonnegative(item.at),
+    attempts: listOf(item => isMap(item) && nonnegative(item.at) && integer(item.score) && integer(item.total) && item.score <= item.total),
+    nextDueAt: nonnegative, streak: integer,
+    evidence: item => isMap(item) && isText(item.code) && nonnegative(item.at) && nonnegative(item.startedAt) && item.startedAt <= item.at &&
+        listOf(isText)(item.walkthrough) && item.walkthrough.length === 3 && item.walkthrough.every(text => text.trim()) && flag(item.helpUsed) &&
+        integer(item.passed) && integer(item.total) && item.total > 0 && item.passed === item.total,
+});
 export function progressBackup(progress, exportedAt = Date.now()) {
     return JSON.stringify({ format: backupFormat, version: 1, exportedAt, progress: { ...progress, activeTest: undefined } });
 }
@@ -40,6 +49,7 @@ export function readProgressBackup(text) {
             draft: value => isMap(value) && integer(value.variant) && answers(value.answers),
         })) ||
         !optionalFields(progress, {
+            learning: value => mapOf(value, learningRecord),
             settings: value => isMap(value) && optionalFields(value, {
                 contrast: flag, reducedMotion: flag,
                 fontSize: value => nonnegative(value) && value >= 10 && value <= 32,
