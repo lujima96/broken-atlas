@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "project": "harbor",
+  "variant": "transfer",
+  "maximum": 500,
+  "database": "PostgreSQL",
+  "mode": "native",
+  "checks": {
+    "live": true,
+    "ready": true,
+    "missing_token": true,
+    "wrong_token": true,
+    "create_zero": true,
+    "replay": true,
+    "conflict": true,
+    "ownership": true,
+    "strict_boolean": true,
+    "upper_boundary": true,
+    "extra_field": true,
+    "empty_station": true,
+    "restart_persistence": true,
+    "concurrent_unique": true,
+    "trimmed_station": true,
+    "invalid_no_write": true
+  }
+}

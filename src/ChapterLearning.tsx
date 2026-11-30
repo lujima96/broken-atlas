@@ -125,7 +125,7 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
   const variant = assessment.variants[initialVariant]
   const answered = answers.filter(answer => answer !== null).length
   const submittedVariant = review && assessment.variants[review.variant]
-  const title = reviewOnly ? 'Earlier quiz' : active ? 'Questions' : closed ? 'Chapter test' : 'Reading quiz'
+  const title = reviewOnly ? (closed ? 'Earlier chapter test' : 'Earlier quiz') : active ? 'Questions' : closed ? 'Chapter test' : 'Reading quiz'
 
   useEffect(() => { if (active) heading.current?.focus({ preventScroll: true }) }, [active])
 
@@ -146,7 +146,9 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
         {active && <button className="button subtle" onClick={onExit}>Exit test and study</button>}
         {!closed && onRead && <button className="button subtle" onClick={() => onRead(variant[0].reference)}><BookOpen size={15} /> Open reading</button>}
       </div>
-      {passedEarlier && !review && !showForm && <p className="earlier-pass success" role="status">Your earlier quiz pass still counts. The expanded quiz is available for practice.</p>}
+      {passedEarlier && !review && !showForm && <p className="earlier-pass success" role="status">{closed
+        ? 'Your earlier chapter test pass still counts. The expanded test is available for practice.'
+        : 'Your earlier quiz pass still counts. The expanded quiz is available for practice.'}</p>}
       {review && <section className="assessment-review" aria-label="Attempt feedback">
         <h3 className={review.result === 'passed' ? 'success' : review.result === 'failed' ? 'error' : ''} role="status">
           {review.result === 'abandoned' ? 'Attempt ended' : `${review.result === 'passed' ? 'Passed' : 'Try again'} · ${review.score} of ${count} correct`}
@@ -172,8 +174,8 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
       </section>}
       {!showForm && !reviewOnly && <div className="study-actions">
         {passed && onContinue && <button className="button primary" onClick={onContinue}>{closed ? 'Open chapter coding mission' : nextLabel ? `Open ${nextLabel}` : 'Open coding practice'}</button>}
-        {(!passed || !closed) && <button className={`button ${passed ? 'subtle' : 'primary'}`} onClick={closed ? onStart : startQuiz}>
-          {closed ? review ? 'Start fresh attempt' : 'Start chapter test' : passedEarlier && !review ? 'Try the expanded quiz' : passed ? 'Try a new quiz variant' : 'Retry quiz'}
+        {(!passed || !closed || (passedEarlier && !record?.passed)) && <button className={`button ${passed ? 'subtle' : 'primary'}`} onClick={closed ? onStart : startQuiz}>
+          {closed ? review ? 'Start fresh attempt' : passedEarlier ? 'Try the expanded test' : 'Start chapter test' : passedEarlier && !review ? 'Try the expanded quiz' : passed ? 'Try a new quiz variant' : 'Retry quiz'}
         </button>}
       </div>}
       {closed && !active && !review && <p>Exit to study at any point. Leaving ends that attempt, and you can start a new variant immediately.</p>}
@@ -205,8 +207,8 @@ export function AssessmentPage({ assessment, record, active, closed, onStart, on
           <span className="muted">{answered} of {count} answered</span>
         </div>
       </form>}
-      {earlier && <details className="earlier-feedback"><summary>Earlier quiz feedback</summary>
-        <AssessmentPage assessment={earlier.assessment} record={earlier.record} closed={false} reviewOnly onRead={onRead} />
+      {earlier && <details className="earlier-feedback"><summary>{closed ? 'Earlier chapter test feedback' : 'Earlier quiz feedback'}</summary>
+        <AssessmentPage assessment={earlier.assessment} record={earlier.record} closed={closed} reviewOnly onRead={onRead} />
       </details>}
     </div>
   </section>

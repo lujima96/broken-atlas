@@ -7,7 +7,7 @@ const read = async file => readFile(new URL(file, import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(await read('../src/campaign.ts'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 })
-const { abandonTest, assessmentKey, buildCampaign, independentBuildKey, recordAssessment, resolveStep, retainChapterAccess, scoreAssessment, quizKey: versionedQuizKey } =
+const { abandonTest, assessmentKey, buildCampaign, independentBuildKey, newerCopy, progressBackup, readProgressBackup, recordAssessment, resolveStep, retainChapterAccess, scoreAssessment, quizKey: versionedQuizKey } =
   await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'))
 const chapters = JSON.parse(await read('../src/content/chapters.json'))
 const quests = JSON.parse(await read('../src/content/ashen-reach.json'))
@@ -23,6 +23,21 @@ const campaign = value => buildCampaign(chapters, quests, value, founder)
 const step = (value, id) => campaign(value).flatMap(path => path.steps).find(item => item.id === id)
 const pass = { variant: 0, at: 1, answers: [], score: 3, result: 'passed' }
 const fail = { variant: 0, at: 1, answers: [], score: 0, result: 'failed' }
+
+test('backup import rejects malformed nested state before replacing learner work', () => {
+  const valid = { ...empty(), active: founder, records: { 'saved@1': { code: { practice: 'print(1)' }, attempts: [] } } }
+  for (const invalid of [
+    { ...valid, records: { 'saved@1': null } },
+    { ...valid, notes: { interview: {} } },
+    { ...valid, assessments: { test: { attempts: null } } },
+    { ...valid, assessments: { test: { attempts: [{ ...pass, answers: ['bad'] }] } } },
+    { ...valid, records: { x: { files: { practice: { 'main.py': 12 } } } } },
+    { ...valid, records: { x: { files: { practice: { '../outside.py': 'code' } } } } },
+    { ...valid, settings: { fontSize: 'large' } },
+    { ...valid, readings: { x: { position: -1 } } },
+  ]) assert.throws(() => readProgressBackup(progressBackup(invalid)), /not a Broken Atlas/)
+  assert.deepEqual(readProgressBackup(progressBackup(valid)).progress.records, valid.records)
+})
 
 function markReading(value) {
   value.readings[assessmentKey(chapter, { id: `reading:${founder}` })] = { position: 0, finished: true }
@@ -191,7 +206,7 @@ test('saved progress keeps previously unlocked chapters and never earns the new 
 
 test('upgrading a saved campaign preserves open chapters, never opening the new chapter on old evidence', () => {
   let saved = { ...empty(), track: 'beginner', retainedChapterAccess: [] }
-  for (const chapter of chapters.slice(0, -1)) {
+  for (const chapter of chapters.slice(0, chapters.findIndex(chapter => chapter.id === "index-hall"))) {
     saved = passChapterTest(saved, chapter.id)
     saved.records[chapter.mission + '@1'] = { completedAt: 3, independentAt: 4, code: { transfer: 'earlier draft' } }
   }
@@ -201,4 +216,44 @@ test('upgrading a saved campaign preserves open chapters, never opening the new 
   assert.equal(step(migrated, 'reading:rank-rare-terms').state, 'locked')
   assert.equal(migrated.records['release-loom-classifier@1'].code.transfer, 'earlier draft')
   assert.equal(migrated.records[independentBuildKey(quests.find(quest => quest.id === 'release-loom-classifier'))], undefined)
+})
+
+test('loading prefers the newer of the IndexedDB and recovery copies', () => {
+  const old = { active: 'a', savedAt: 1 }
+  const newer = { active: 'b', savedAt: 2 }
+  assert.equal(newerCopy(newer, old), newer)
+  assert.equal(newerCopy(old, newer), newer)
+  assert.equal(newerCopy({ active: 'stored' }, { active: 'recovery' }).active, 'recovery')
+  assert.equal(newerCopy(newer, undefined), newer)
+  assert.equal(newerCopy(undefined, old), old)
+  assert.equal(newerCopy(undefined, undefined), undefined)
+})
+
+test('a progress backup round-trips and rejects files that are not backups', () => {
+  const value = { ...empty(), active: `reading:${founder}`, notes: { a: 'note' }, activeTest: { key: 'k', variant: 0 } }
+  const restored = readProgressBackup(progressBackup(value, 5))
+  assert.equal(restored.exportedAt, 5)
+  assert.equal(restored.progress.notes.a, 'note')
+  assert.equal(restored.progress.activeTest, undefined)
+  for (const bad of ['{}', '[]', 'null', JSON.stringify({ format: 'broken-atlas-progress', version: 1, progress: { ...value, records: [] } }),
+    JSON.stringify({ format: 'other', version: 1, progress: value }), JSON.stringify({ format: 'broken-atlas-progress', version: 2, progress: value })]) {
+    assert.throws(() => readProgressBackup(bad), /not a Broken Atlas progress backup/)
+  }
+  assert.throws(() => readProgressBackup('not json'), SyntaxError)
+})
+
+test('a versioned chapter test keeps the earlier pass and stores new attempts separately', () => {
+  assert.equal(chapter.test.version, 2)
+  assert.ok(chapter.earlierTest)
+  const state = value => campaign(value)[1].steps.find(item => item.id === testId).state
+  const earlier = passChapterTest(empty(), chapter.id)
+  assert.ok(earlier.assessments[testKey].passed)
+  assert.equal(state(earlier), 'passed')
+  const prepared = passChapterTest(empty(), chapter.id)
+  delete prepared.assessments[testKey]
+  assert.equal(state(prepared), 'available')
+  earlier.assessments[`${testKey}/v2`] = { attempts: [fail] }
+  assert.equal(state(earlier), 'passed')
+  prepared.assessments[`${testKey}/v2`] = { attempts: [pass], passed: pass }
+  assert.equal(state(prepared), 'passed')
 })

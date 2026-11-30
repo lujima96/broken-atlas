@@ -1,4 +1,4 @@
-name: Verify prototype
+name: Verify course
 on: [push, pull_request]
 jobs:
   test:
@@ -12,3 +12,34 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  native-projects:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: atlas_test
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: atlas_course
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas_test -d atlas_course"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ATLAS_TEST_DATABASE_URL: postgresql://atlas_test:disposable-ci-only@127.0.0.1:5432/atlas_course
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install numpy==2.0.2 scipy==1.14.1 scikit-learn==1.6.1 fastapi==0.165.0 pydantic==2.14.4 httpx==0.28.1 psycopg[binary]==3.2.1 uvicorn==0.30.6 pytest==8.3.5 ruff==0.11.13 mypy==1.15.0
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python scripts/check-native-projects.py

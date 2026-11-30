@@ -50,7 +50,7 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
     : assets ?? {}
   const providedFiles = Object.keys(provided)
   const [assetFile, setAssetFile] = useState(providedFiles[0] ?? '')
-  const [tab, setTab] = useState<Tab>('Tests')
+  const [tab, setTab] = useState<Tab>(() => (phase === 'practice' ? record.completedAt : record.independentAt) ? 'Explanation' : 'Tests')
   const [mobilePane, setMobilePane] = useState<MobilePane>(() => window.matchMedia('(max-width: 980px)').matches ? 'brief' : 'editor')
   const [briefCollapsed, setBriefCollapsed] = useState(false)
   const [runtime, setRuntime] = useState<RuntimeState>('idle')
@@ -62,7 +62,8 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
   const [consoleError, setConsoleError] = useState('')
   const [consoleOpen, setConsoleOpen] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
-  const [solution, setSolution] = useState<string | null>(null)
+  const [solution, setSolution] = useState<Record<string, string> | null>(null)
+  const [solutionFile, setSolutionFile] = useState('')
   const [editorRevision, setEditorRevision] = useState(0)
   const [copied, setCopied] = useState(false)
   const [explanationChecked, setExplanationChecked] = useState(false)
@@ -194,6 +195,7 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
         tested.current = submitted
         setStale(sources.current !== submitted)
         setTestResult(result)
+        if (result.cases.length === task.cases.length && result.cases.every(item => item.status === 'pass') && sources.current === submitted) setTab('Explanation')
         if (window.matchMedia('(max-width: 980px)').matches) {
           setMobilePane('feedback')
           window.requestAnimationFrame(() => document.getElementById('feedback-heading')?.focus())
@@ -214,6 +216,7 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || document.querySelector('dialog[open]')) return
+      if (event.target instanceof Element && event.target.closest('textarea, input, select')) return
       event.preventDefault()
       void run(event.shiftKey ? 'test' : 'run')
     }
@@ -245,22 +248,22 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
 
   async function revealSolution() {
     try {
-      let content: string
+      let content: Record<string, string>
       if (task.project) {
         const prefix = `../../authoring/solutions/${quest.id}-practice/`
         const modules = Object.entries(projectSolutions).filter(([path]) => path.startsWith(prefix))
-        content = (await Promise.all(modules.map(async ([path, load]) =>
-          `${path.slice(prefix.length)}\n\n${await load()}`,
-        ))).join('\n\n')
+        content = Object.fromEntries(await Promise.all(modules.map(async ([path, load]) => [path.slice(prefix.length), await load()] as const)))
       } else {
         const load = solutions[`../../authoring/solutions/${quest.id}-practice.py`]
         if (!load) return
-        content = await load()
+        content = { [task.filename]: await load() }
       }
       update(item => ({ ...item, solutionSeen: true }))
+      setSolutionFile(Object.keys(content)[0] ?? '')
       setSolution(content)
     } catch {
-      setSolution('The worked solution could not be loaded. Close this dialog and try again.')
+      setSolutionFile('error')
+      setSolution({ error: 'The worked solution could not be loaded. Close this dialog and try again.' })
     }
   }
 
@@ -357,9 +360,9 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
             <button className="icon-button" title="Reset code" aria-label="Reset code" disabled={Boolean(busy)} onClick={() => setModal('reset')}><RotateCcw size={15} /></button>
           </div>
         </div>
-        <span id="editor-help" className="sr-only">Control or Command plus Enter runs the program. Add Shift to run the tests. Tab moves to the next control.</span>
-        <Editor key={`${phase}-${filename}-${editorRevision}`} ref={editor} initialCode={sources.current[filename]} plainText={filename.endsWith('.md')} label={task.project ? `${filename} editor` : undefined} onChange={onEditorChange} />
-        <div className="editor-status"><span><Braces size={13} /> {filename.endsWith('.md') ? 'Markdown' : 'Python'}</span><span>Spaces: 4</span><span>UTF-8</span></div>
+        <span id="editor-help" className="sr-only">Control or Command plus Enter runs the program. Add Shift to run the tests. Tab indents. Press Escape, then Tab, to move to the next control.</span>
+        <Editor key={`${phase}-${filename}-${editorRevision}`} ref={editor} initialCode={sources.current[filename]} plainText={!filename.endsWith('.py')} label={task.project ? `${filename} editor` : undefined} onChange={onEditorChange} />
+        <div className="editor-status"><span><Braces size={13} /> {filename.endsWith('.md') ? 'Markdown' : filename.endsWith('.json') ? 'JSON' : 'Python'}</span><span>Tab indents · Esc then Tab leaves</span></div>
         <div className="run-bar">
           <button className="button subtle" onClick={() => { setMobilePane('editor'); setConsoleOpen(!consoleOpen) }} aria-expanded={consoleOpen}><Terminal size={16} /> <span>Console</span>{consoleOpen ? <ChevronDown size={12} /> : <ChevronUp size={12} />}</button>
           <div className="run-actions"><button className="button subtle" onClick={() => void run('run')} disabled={Boolean(busy)} title="Run (Ctrl / Cmd + Enter)"><Play size={14} />{busy === 'run' ? 'Running…' : report ? 'Review report' : task.entry ? 'Run example' : 'Run'}</button>
@@ -397,6 +400,7 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
         {tab === 'Explanation' && <div className="feedback-body explanation-body">
           {completed && <div className="completion"><Check size={18} /><strong>{phase === 'transfer' ? 'Independent mastery recorded' : record.assisted ? 'Completed with help' : mission ? 'Mission passed' : 'Practice passed'}</strong></div>}
           {!completed && (eligible ? <>
+            <p className="feedback-note success"><Check size={15} /> All {task.cases.length} visible tests passed.</p>
             <Choice key={phase} question={task.explanation} onCorrect={task.reflectionPrompt ? () => setExplanationChecked(true) : explain} />
             {task.reflectionPrompt && <div className="reflection">
               <label htmlFor="reflection">{task.reflectionPrompt}</label>
@@ -423,11 +427,16 @@ export function QuestWorkspace({ quest, record, phase, mission, independentBuild
       {backup !== undefined && <button className="button subtle" onClick={() => reset(true)}>Restore backup</button>}
       <button className="button primary" onClick={() => reset()}>{task.independentFiles?.includes(filename) ? 'Clear file' : 'Restore starter'}</button></div></div>
     </Dialog>}
-    {modal === 'solution' && <Dialog title="Worked solution" close={() => setModal(null)}>
+    {modal === 'solution' && <Dialog title="Worked solution" wide={solution !== null} close={() => setModal(null)}>
       <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted.{quest.kind !== 'exercise' && ' A separate independent problem follows practice.'}</p>
-      <button className="button primary" onClick={() => void revealSolution()}>Reveal solution</button></> : <pre className="example">{solution}</pre>}</div>
+      <button className="button primary" onClick={() => void revealSolution()}>Reveal solution</button></> : <>
+        {Object.keys(solution).length > 1 && <div className="project-tabs dialog-tabs" role="group" aria-label="Solution files">
+          {Object.keys(solution).map(file => <button key={file} className="file-tab" aria-pressed={solutionFile === file} onClick={() => setSolutionFile(file)}>{file}</button>)}
+        </div>}
+        <pre className="example asset-preview" tabIndex={0} aria-label={solutionFile}>{solution[solutionFile]}</pre>
+      </>}</div>
     </Dialog>}
-    {modal === 'assets' && providedFiles.length > 0 && <Dialog title="Provided files" close={() => setModal(null)}>
+    {modal === 'assets' && providedFiles.length > 0 && <Dialog title="Provided files" wide close={() => setModal(null)}>
       <div className="dialog-body">
         <label className="asset-picker">Read-only project file
           <select value={assetFile} onChange={event => setAssetFile(event.target.value)}>

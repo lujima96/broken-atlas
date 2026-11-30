@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 
 const dist = new URL('../dist/', import.meta.url)
 const assets = await readdir(new URL('assets/', dist))
-const files = ['/index.html', '/ashen-reach.webp', ...assets.filter(name => /\.(css|js|woff2)$/.test(name)).map(name => '/assets/' + name)]
+const files = ['/index.html', '/ashen-reach.webp', '/favicon.svg', ...assets.filter(name => /\.(css|js|woff2)$/.test(name)).map(name => '/assets/' + name)]
 const source = await readFile(new URL('./service-worker.js', import.meta.url), 'utf8')
 const html = await readFile(new URL('index.html', dist), 'utf8')
 const hash = createHash('sha256').update(source).update(html).update(JSON.stringify(files))

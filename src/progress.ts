@@ -1,5 +1,5 @@
 import { chapters, founderQuest, quests } from './content'
-import { abandonTest, retainChapterAccess } from './campaign'
+import { abandonTest, newerCopy, retainChapterAccess } from './campaign'
 import type { RunMode } from './runner'
 
 export type Track = 'founder' | 'beginner'
@@ -35,6 +35,7 @@ export interface Settings {
   contrast: boolean
   reducedMotion: boolean
   fontSize: number
+  readingSize?: number
 }
 export interface AssessmentAttempt {
   variant: number
@@ -73,6 +74,7 @@ export interface Progress {
   activeTest?: ActiveTest
   retainedChapterAccess?: string[]
   independentBuildsEnabled?: true
+  savedAt?: number
 }
 
 const storageKey = 'broken-atlas-recovery-v1'
@@ -98,27 +100,30 @@ function database() {
   return connection
 }
 
-function restoreProgress(value: Partial<Progress> | undefined): Progress {
-  return retainChapterAccess(chapters, quests, abandonTest({ ...defaults, ...value }), founderQuest)
+export function restoreProgress(value: Partial<Progress> | undefined): Progress {
+  return retainChapterAccess(chapters, quests, abandonTest({ ...defaults, ...value, settings: { ...defaults.settings, ...value?.settings } }), founderQuest)
 }
 
 export async function loadProgress(): Promise<Progress> {
+  let recovery: Partial<Progress> | undefined
+  let stored: Partial<Progress> | undefined
   try {
-    const recovery = localStorage.getItem(storageKey)
-    if (recovery) return restoreProgress(JSON.parse(recovery))
+    const text = localStorage.getItem(storageKey)
+    if (text) recovery = JSON.parse(text)
   } catch {
     // IndexedDB can still be available when synchronous recovery is restricted.
   }
   try {
     const db = await database()
-    return await new Promise((resolve, reject) => {
+    stored = await new Promise((resolve, reject) => {
       const request = db.transaction('progress').objectStore('progress').get('local')
-      request.onsuccess = () => resolve(restoreProgress(request.result))
+      request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
   } catch {
-    return restoreProgress(undefined)
+    // The recovery copy alone is still usable.
   }
+  return restoreProgress(newerCopy(stored, recovery))
 }
 
 export function saveRecovery(progress: Progress) {

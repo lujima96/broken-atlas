@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { python } from '@codemirror/lang-python'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
@@ -66,12 +67,13 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initialC
           EditorState.tabSize.of(4),
           ...(plainText ? [] : [python()]),
           bracketMatching(),
+          closeBrackets(),
           drawSelection(),
           EditorView.lineWrapping,
           highlightActiveLine(),
           highlightActiveLineGutter(),
           errorLines,
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           syntaxHighlighting(colors),
           EditorView.darkTheme.of(true),
           EditorView.contentAttributes.of({

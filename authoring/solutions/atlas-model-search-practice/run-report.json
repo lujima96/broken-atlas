@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "project": "architecture-lab",
+  "mode": "native-synthetic",
+  "torch": "reference-fixture",
+  "checks": {
+    "cnn_shape": true,
+    "cnn_changed": true,
+    "cnn_reload_parity": true,
+    "transformer_shape": true,
+    "frozen_base_unchanged": true,
+    "adapter_changed": true,
+    "adapter_parameter_count": true,
+    "finite_scores": true
+  }
+}

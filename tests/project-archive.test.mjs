@@ -3,6 +3,13 @@ import { test } from 'node:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { archiveProject } from '../src/projectArchive.mjs'
 
+test('imported drafts cannot create paths outside the extracted project', () => {
+  for (const path of ['../outside.py', '/absolute.py', 'data/../../escape.py', 'C:/outside.py', 'data\\escape.py']) {
+    assert.throws(() => archiveProject('atlas', { [path]: 'code' }), /Invalid project file path/)
+  }
+  assert.throws(() => archiveProject('../atlas', { 'main.py': 'code' }), /Invalid project archive name/)
+})
+
 test('a project download keeps the current drafts, documentation, and sample paths', () => {
   const files = {
     'relay_report.py': 'from readings import parse_line\n',

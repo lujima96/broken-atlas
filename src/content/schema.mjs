@@ -153,6 +153,8 @@ export const chapterSchema = z.array(z.object({
     exercises: z.array(slug).optional(),
   })).min(1),
   test: assessment,
+  earlierTest: assessment.optional(),
   mission: slug,
   review: slug.optional(),
+  interview: z.array(name).min(3).optional(),
 }))

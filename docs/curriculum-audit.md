@@ -1,10 +1,16 @@
 # Curriculum readiness audit
 
-This review follows the Python-zero route through The Index Hall. For each
+Updated 2026-11-30. This review follows the Python-zero route through The Launch Spire. For each
 chapter it compares the readings and practice contracts with the final mission
 and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
 forward.
+
+The authored route now contains **21 chapters, 48 concept cycles, and 120
+versioned quests**. The five extension chapters follow the existing route so
+earlier chapter order and progress keys remain stable. Their authoring sources
+live in `authoring/scripts/extension_lessons.py` and the project modules beside
+it; `course_extension.py` regenerates only those five chapter IDs.
 
 | Chapter | What you practice before the mission | What you should be able to carry into the next chapter |
 | --- | --- | --- |
@@ -24,6 +30,96 @@ forward.
 | The Loom Foundry | Trace image batches and logits, verify autograd with NumPy, clear gradients, average uneven batches, and choose a checkpoint on validation. Build a confusion matrix before analyzing Fashion-MNIST errors. | A selected CPU checkpoint and an input, preprocessing, and evaluation contract to carry into inference. Demonstrate that a clean reload preserves logits and use a specific held-out mistake in a walkthrough. |
 | The Signal Exchange | Validate JSON before inference, compare serving with offline scores, measure p95 and error rates, detect input drift, and practice atomic version changes. The mission restarts a real HTTP service and checks recovery from a preprocessing regression. | A versioned serving project and a short incident walkthrough. Explain which evidence distinguishes raw input drift, an inference failure, and a faulty release. |
 | The Index Hall | Build postings, weight rare terms, trace cosine and rank fusion, score partial recall, and choose an abstention cutoff on validation. The mission compares both rankers on labeled holdout passages and checks no-answer failures. | A measured retrieval baseline, stable source IDs for future citations, and concrete examples of similarity without support. |
+| The Service Harbor | Separate authentication from ownership, validate strict types, await database I/O, and reason about duplicate retries before building FastAPI and PostgreSQL integration. | A typed service with database-enforced uniqueness, preserved rows across app restarts, meaningful negative tests, and a documented setup checked with pytest, Ruff, and mypy. |
+| The Model Workshop | Build temporal folds, keep preprocessing inside the search, compare boosted trees with simple baselines, and trace convolution, attention, and low-rank parameter counts. | Auditable model selection, a native CPU architecture smoke lab, and a pinned optional pretrained BERT adaptation workflow. Distinguish synthetic mechanics from claims about real-world quality. |
+| The Prompt Forge | Parse response envelopes, reject semantic input errors, handle refusal and truncation, and bound a read-only tool loop. | An injectable provider boundary with replay tests, fixed tool permissions, bounded retries, and a separate explicit live command using server credentials. |
+| The Answer Citadel | Check context-bound citation IDs and verbatim quotes, distinguish integrity from entailment, and calculate supported coverage and false accepts. | A grounded-answer pipeline over the existing manual, explicit abstention, a complete error denominator, and an independent two-source evidence requirement. |
+| The Launch Spire | Parse runtime configuration, separate public versions from secrets, define deployment probes, and verify an integrated artifact manifest. | A service combining persistence, a fitted model, retrieval, and cited answers; a detected/recovered regression; a Docker artifact; a remote smoke command; and an operator-run cloud deployment exercise. |
+
+## UI and content audit completed
+
+- Coding and assessment screens use compact headers. Browser testing caught and
+  fixed a later font shorthand overriding their smaller title. Readings retain
+  the larger illustrated header and readable line lengths.
+- The editor supports Tab indentation, bracket closing, and Escape then Tab to
+  leave. Ctrl/Cmd+Enter ignores reflection and input controls. Markdown and JSON
+  files use appropriate plain-text editing rather than Python highlighting.
+- Failed checks open their first failure on every submission, including after
+  a learner manually closed the previous failure. Passing checks open the
+  explanation panel. Completion has one continuation action.
+- Provided files and worked solutions open in wide dialogs. Project solutions
+  have a file selector. Supporting text and failure details are larger.
+- Settings controls reading text separately from editor text and includes
+  progress export and restore. Imports validate nested records before replacement,
+  clear stale import confirmations, and reject unsafe export paths. Timestamped
+  storage chooses the newer IndexedDB or recovery copy.
+- The world map groups chapters by stage. Portfolio replaces the outdated ledger,
+  connects projects to downloads and independent builds, and saves interview
+  responses with an immediately updated answer count.
+- Locked steps remain keyboard-focusable with accessible descriptions. The next
+  blocking reason is also visible in the sidebar. Breadcrumbs and the sidebar
+  show step position and progress. The app includes a favicon.
+- **728 swapped explanation/distractor fields were repaired.** Every original
+  correct-answer index was retained. The reviewed repair table and fingerprints
+  make the one-time operation auditable and safe to rerun. Regression tests cover
+  the failure, and content checks reject duplicate choices or feedback repeated
+  inside choices.
+- The first three chapter tests were expanded to six questions per variant with
+  versioned keys and preserved earlier passes. The most compressed later readings
+  gained worked detail. The Ashen Reach remains a focused checkpoint chapter:
+  its reading, cargo exercise, practice, fresh problem, test, integrated mission,
+  and independent build rehearse validation and running state without moving 04.b.
+
+## Completion and evidence boundaries
+
+The requested backend, model-selection, LLM, grounded-answer, deployment, and
+capstone gaps now have authored lessons and runnable artifacts. Every new cycle
+has two ten-question quizzes (8/10 pass), a scaffolded exercise, practice, and a
+fresh problem. Every new chapter has two eight-question tests (6/8 pass), a
+mission, a blank independent build, and saved interview prompts. The new tests
+use separate scenarios rather than repeating quiz prompts.
+
+The normal suite checks content, progression, reading examples, reference
+solutions, starter failures, and ineffective learner regressions in the real
+Pyodide grader. `scripts/check-native-projects.py` additionally extracts all ten
+new project ZIPs and runs their documented native commands under Python 3.12.
+The native checks use disposable PostgreSQL; they verify uniqueness under
+concurrent writes, rejected requests, preserved state, model parity, citation
+handling, and rollback. The CI workflow now includes this native job.
+
+Browser QA uses a fresh isolated Chrome profile: founder entry, accessible lock
+reasons, text settings, backup download and rejection, all 21 map/portfolio
+entries, editor Tab escape, actual Python success opening its explanation,
+and a 390px layout without page-level horizontal overflow. It preserves the
+owner's existing browser state. The optional pinned pretrained BERT/LoRA smoke
+run was also exercised on CPU; its tiny original fixture is not a language
+quality benchmark.
+
+The learner still performs these exercises with their own choices and credentials:
+
+- Run a labeled live-provider experiment after reviewing account spending, then
+  inspect factual support and failures. Offline replay tests measure application
+  behavior and do not establish provider accuracy, latency, or token cost.
+- Deploy the capstone container and persistent database to an account they
+  control, run remote health and authenticated end-to-end checks, and record
+  recovery. The supplied local report explicitly records no cloud run.
+- Rehearse the portfolio walkthroughs and time an independent requirement change.
+  The app stores reflections; it cannot independently certify an explanation or
+  whether outside help was used.
+
+No paid API requests or billable cloud resources are created by course tests.
+Browser report review is a consistency check rather than private attestation.
+Quote integrity does not prove semantic entailment. Broader datasets and repeated
+experiments are needed for broader model-quality claims. Accounts, progress sync,
+and private server-side grading remain deferred for this personal course.
+First-time-learner observation is outside the requested scope.
+
+For this update, the production build, browser checks, native ZIP checks, and
+optional pretrained adapter smoke run passed. A further Docker image build was
+not executed because the automatic approval service reached its usage limit.
+Remote cloud deployment and paid provider evaluation remain operator-run checks.
+Publication uses the existing owner-only Site and requires the approved source
+repository workflow; the learner’s cloud exercise remains separate.
 
 ## What changed after review
 
@@ -41,7 +137,7 @@ forward.
 
 ## Evidence by audit criterion
 
-**Material sufficiency.** Each of the 38 cycles has a short open-response
+**Material sufficiency.** Each of the 48 cycles has a short open-response
 checkpoint with a revealable explanation. It follows the runnable worked
 example and precedes the quiz. Each cycle also has a scaffolded exercise,
 a practice problem, and a required fresh coding problem. Feedback links to the
@@ -87,8 +183,8 @@ example before taking the chapter test.
 An oversized parcel can block a hatch, missing storage changes readiness,
 and a call-capacity limit trades fewer calls for more misses. The checkpoints
 ask for a prediction or diagnosis while feedback is still cheap. They can be
-revealed on demand and skipped during confident review. Actual enjoyment and
-pacing need observation with a first-time learner.
+revealed on demand and skipped during confident review. Pacing can be adjusted
+from the founder's own notes and retries; broader learner observation is deferred.
 
 **Career evidence.** The backend project can be reproduced in Docker and
 demonstrates migration safety, operational checks, and recovery. The public ML
@@ -103,8 +199,10 @@ exercise the actual training and loading behavior. The Signal Exchange then
 provides results from real local HTTP, including measured p95, drift on
 synthetic traffic, and a verified rollback. The Index Hall adds a reproducible
 search comparison, an optional CPU encoder, and an evidence review of one
-unsupported query. Grounded answer generation and interview practice remain
-part of the longer path.
+unsupported query. The extension now adds modern backend practice, model search,
+LLM boundaries, grounded answer evaluation, and the integrated deployment artifact.
+Portfolio provides interview walkthrough prompts for every chapter. Hiring
+outcomes still depend on the role, market, and interview performance.
 
 ## First-time learner walkthrough
 
@@ -133,6 +231,5 @@ the review also found references to files that could only be inspected after
 export. The workspace now provides a read-only file viewer.
 Closing the viewer returns keyboard focus to the control that opened it.
 
-The walkthrough is a solo simulation. Independent observation is still
-needed to learn where a beginner needs outside explanations or where the
-pacing and story lose them.
+The walkthrough is a solo simulation. Independent observation is not a completion
+requirement for the founder's personal course.

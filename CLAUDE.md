@@ -14,6 +14,6 @@ Start with the competency and an artifact the learner can run. Teach its prerequ
 
 Keep Pyodide off the UI thread and load optional packages only for lessons that need them. Use real Python behavior in checks and standard terminal commands for exported projects. Make learner projects runnable from the README and verify them from a fresh ZIP extraction. Run `npm test` and `npm run build` before updating the private preview, and keep that preview owner-only.
 
-## What matters next
+## Continuing the course
 
-Continue the solo path from Python tooling to a reproducible backend service, then data workflows, model training and evaluation, and deployment. Typical evidence includes a tested repository, documented setup, a clear contract, meaningful failure cases, and an explanation of a design tradeoff.
+The route now ends at The Launch Spire. For extension lessons and projects, edit the sources in `authoring/scripts/extension_lessons.py` and the `*_project.py` modules, then regenerate with `python3 authoring/scripts/course_extension.py`. Consult `docs/curriculum-audit.md` for chapter handoffs, completion evidence, and operator-run exercises. Keep replay, native synthetic, live provider, and remote deployment evidence labeled separately. Verify native exports with `scripts/check-native-projects.py` against disposable PostgreSQL before changing their passing contracts.

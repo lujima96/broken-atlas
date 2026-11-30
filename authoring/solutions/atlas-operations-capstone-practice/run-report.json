@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "project": "atlas-capstone",
+  "variant": "practice",
+  "mode": "native-local-replay",
+  "checks": {
+    "model_parity": true,
+    "ready": true,
+    "unauthorized": true,
+    "stored": true,
+    "idempotency": true,
+    "served_prediction": true,
+    "cited_answer": true,
+    "unsupported_abstention": true,
+    "bad_artifact_rejected": true,
+    "regression_detected": true,
+    "rollback_scores": true,
+    "persistence": true,
+    "manifest": true
+  },
+  "events": [
+    "deploy",
+    "detect",
+    "rollback",
+    "verify"
+  ],
+  "cloud": null,
+  "provider_live": false
+}

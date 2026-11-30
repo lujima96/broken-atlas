@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, CircleX, FlaskConical, Lightbulb, MapPin, Minus, RadioTower, Route, Target } from 'lucide-react'
 import type { CodingQuest, Question, Quest, Task } from './content'
 import type { Phase, QuestRecord } from './progress'
@@ -111,8 +111,13 @@ export function DiagnosticView({ diagnostic, jump }: { diagnostic: Diagnostic; j
 }
 
 export function Tests({ task, result, busy, jump }: { task: Task; result: ExecutionResult | null; busy: boolean; jump: (line: number, file?: string) => void }) {
+  const container = useRef<HTMLDivElement>(null)
   const passed = result?.cases.filter(item => item.status === 'pass').length ?? 0
-  return <div className="feedback-body tests" aria-busy={busy}>
+  const firstFailure = result?.cases.findIndex(item => item.status !== 'pass') ?? -1
+  useEffect(() => {
+    container.current?.querySelector<HTMLDetailsElement>('details[data-first-failure=true]')?.setAttribute('open', '')
+  }, [result])
+  return <div className="feedback-body tests" aria-busy={busy} ref={container}>
     <div className="test-summary"><span>Visible tests</span><strong>{passed} / {task.cases.length} passed</strong></div>
     <div className="test-progress" aria-hidden="true"><span style={{ width: `${passed / task.cases.length * 100}%` }} /></div>
     <div className="test-list">
@@ -120,7 +125,7 @@ export function Tests({ task, result, busy, jump }: { task: Task; result: Execut
         const item = result?.cases[index]
         const status = item?.status === 'pass' ? 'Passed' : item?.status === 'error' ? 'Error' : item?.status === 'fail' ? 'Failed' : 'Not run'
         const Icon = item?.status === 'pass' ? Check : item ? CircleX : Minus
-        return <details className={'test-case ' + (item?.status ?? '')} key={test.name}>
+        return <details className={'test-case ' + (item?.status ?? '')} key={test.name} data-first-failure={index === firstFailure} open={index === firstFailure ? true : undefined}>
           <summary><span className="test-icon"><Icon size={13} /></span><span className="test-name">{test.name}<small>{status}</small></span><ChevronDown size={13} className="test-chevron" /></summary>
           <div className="test-detail">
             <dl><dt>Input</dt><dd>{caseInput(task, test)}</dd>

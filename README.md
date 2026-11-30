@@ -24,6 +24,7 @@ Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime an
 - Pass the integrated coding mission with its documented tests and explanation rubric. Then complete the independent build from blank Python implementation files. Its specification, data, documentation, and verification tools remain available. Passing that build restores the region and opens the next chapter.
 - The hint ladder and worked solutions belong to practice. Optional reviews are available for refreshers. Previously unlocked chapters and earlier drafts remain accessible. A new independent build has its own progress record.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
+- Settings includes progress backup download and restore, reading text size, and editor font size. Restore validates the file before asking to replace local progress. The Portfolio view collects chapter artifacts and saved interview walkthrough answers. The world map groups all 21 chapters by stage.
 
 ## Python fluency
 
@@ -105,8 +106,51 @@ The Index Hall follows The Signal Exchange. Build an inverted index and a weight
 
 The project ZIP runs in the browser and with standard Python 3.12. It includes 19 original passages, 24 labeled questions, and compact frozen embeddings. The project writes ranked results, metrics, and a CSV of misses. A separate optional CPU encoder can regenerate the vectors and search for a question you write, using the pinned model and no account or API key. [Encoder source and license](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
+## Beyond retrieval
+
+Five chapters complete the authored path after The Index Hall:
+
+| Chapter | Artifact and evidence |
+| --- | --- |
+| The Service Harbor | FastAPI, strict input validation, ownership, async PostgreSQL transactions, concurrent idempotent writes, pytest, Ruff, and mypy. Native checks prove persistence across application restarts. |
+| The Model Workshop | A prior/linear/boosted-tree comparison with temporal cross-validation and train-only preprocessing. A CPU lab checks CNN training, transformer shape, and frozen-base adapter updates. An optional pinned pretrained BERT exercise demonstrates real LoRA adaptation. |
+| The Prompt Forge | A bounded Responses API transport and tool dispatcher with deterministic refusal, truncation, malformed-output, unknown-tool, and budget tests. A separate explicit live command uses server environment credentials. |
+| The Answer Citadel | Cited answers over the existing manual, quotation validation, abstention, supported coverage, false accepts, and citation precision. The independent build requires two distinct supporting sources. |
+| The Launch Spire | One service combines PostgreSQL, a fitted risk model, retrieval, cited answers, and a detected/recovered model regression. Its Dockerfile, remote smoke command, and cloud runbook support an operator-run deployment. |
+
+Each has two reading cycles, two ten-question quiz variants per cycle, scaffolded
+exercises, fresh coding problems, an eight-question chapter test, an integrated
+mission, a blank independent build, and interview prompts. The course has 48
+cycles and 120 versioned quests. Reports reviewed in the browser are consistency
+checks and learning aids, rather than private attestations of native execution.
+
+Normal tests make no paid model calls and provision no cloud resources. Native
+synthetic experiments, deterministic provider replays, live provider evaluations,
+and remote deployment results have different evidence labels. Citation quote
+integrity alone does not establish semantic support. Small synthetic fixtures
+demonstrate mechanics rather than broad real-world model quality.
+
+To check all ten new practice/independent project ZIPs, use Python 3.12 with the
+exported native requirements and CPU PyTorch. Set `ATLAS_TEST_DATABASE_URL` to a
+**disposable** PostgreSQL database, then run:
+
+```sh
+python scripts/check-native-projects.py
+```
+
+The CI native-projects job runs that same check. It extracts actual ZIPs, runs
+their documented commands, and generates required reports from native checks.
+The separate optional pretrained-model download, paid live calls, and cloud
+provisioning are excluded from routine CI.
+
 ## Author a chapter
 
 Edit [the chapter map and assessments](src/content/chapters.json) and [the coding contracts](src/content/ashen-reach.json). Each chapter defines a prerequisite, ordered cycles, equivalent quiz and test variants, an integrated mission, and the region restoration effect. Reference solutions in `authoring/solutions/` are checked against the actual Pyodide grader. The test suite also checks the progression rules. Increment content versions when changing a passing contract.
 
-The browser receives the local questions, answers, and visible cases. Closed-book attempts hide references within the app. Server-held assessment, accounts, progress sync, and later course stages are future milestones.
+The browser receives the local questions, answers, and visible cases. Closed-book attempts hide references within the app. Server-held assessment, accounts, and progress sync remain deferred for this solo course.
+
+For the five extension chapters, edit the authoring sources in
+`authoring/scripts/extension_lessons.py` and the project modules, then run
+`python3 authoring/scripts/course_extension.py`. The generator owns only its
+five chapter IDs and preserves earlier content. The reviewed one-time feedback
+repair is recorded separately in `authoring/scripts/feedback-repairs.json`.

@@ -43,6 +43,9 @@ for (const chapter of chapters) {
   function checkReferences(label, assessment, allowedReferences, prompts = new Set()) {
     for (const variant of assessment.variants) {
       for (const question of variant) {
+        if (new Set(question.choices).size !== question.choices.length || question.choices.includes(question.feedback)) {
+          throw new Error(`${chapter.id} ${label} has duplicate choices or an explanation inside the choices: ${question.prompt}`)
+        }
         if (!allowedReferences.includes(question.reference) || prompts.has(question.prompt)) {
           throw new Error(`${chapter.id} ${label} has a repeated question or an invalid reading reference: ${question.prompt}`)
         }
@@ -85,6 +88,11 @@ for (const chapter of chapters) {
     for (const exercise of cycle.exercises ?? []) needQuest(exercise, 'exercise')
   }
   checkReferences('chapter test', chapter.test, chapter.cycles.map(cycle => cycle.quest), quizPrompts)
+  if (chapter.earlierTest) {
+    checkReferences('archived chapter test', chapter.earlierTest, chapter.cycles.map(cycle => cycle.quest))
+    if ((chapter.test.version ?? 1) <= (chapter.earlierTest.version ?? 1))
+      throw new Error(`${chapter.id} must version its chapter test above the archived test.`)
+  }
   checkChoicePositions('chapter test', chapter.test)
   for (const variant of chapter.test.variants) {
     if (chapter.cycles.some(cycle => !variant.some(question => question.reference === cycle.quest))) {
