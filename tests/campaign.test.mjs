@@ -8,7 +8,7 @@ const { outputText } = ts.transpileModule(await read('../src/campaign.ts'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 })
 const { abandonTest, assessmentKey, buildCampaign, independentBuildKey, newerCopy, progressBackup, readProgressBackup, recordAssessment, resolveStep, retainChapterAccess, scoreAssessment, quizKey: versionedQuizKey } =
-  await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'))
+  await import('data:text/javascript;base64,' + Buffer.from(outputText.replace("from './progressBackup.mjs'", `from ${JSON.stringify(new URL('../src/progressBackup.mjs', import.meta.url).href)}`)).toString('base64'))
 const chapters = JSON.parse(await read('../src/content/chapters.json'))
 const quests = JSON.parse(await read('../src/content/ashen-reach.json'))
 const founder = 'skyport-courier'

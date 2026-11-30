@@ -1,3 +1,4 @@
+import { progressBackup as encodeProgressBackup, readProgressBackup as decodeProgressBackup } from './progressBackup.mjs'
 import type { Assessment, Chapter, Cycle, Quest } from './content'
 import type { AssessmentAttempt, Progress } from './progress'
 
@@ -191,62 +192,11 @@ export function newerCopy<T extends { savedAt?: number }>(stored: T | undefined,
   return (stored?.savedAt ?? 0) > (recovery?.savedAt ?? 0) ? stored : recovery ?? stored
 }
 
-const backupFormat = 'broken-atlas-progress'
-const isMap = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-const nonnegative = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
-const isText = (value: unknown) => typeof value === 'string'
-const flag = (value: unknown) => typeof value === 'boolean'
-const mapOf = (value: unknown, check: (item: unknown) => boolean): boolean => isMap(value) && Object.entries(value).every(
-  ([key, item]) => !['__proto__', 'constructor', 'prototype'].includes(key) && check(item),
-)
-const optionalFields = (value: Record<string, unknown>, checks: Record<string, (item: unknown) => boolean>) =>
-  Object.entries(checks).every(([key, check]) => value[key] === undefined || check(value[key]))
-const listOf = (check: (item: unknown) => boolean) => (value: unknown) => Array.isArray(value) && value.every(check)
-const integer = (value: unknown) => nonnegative(value) && Number.isInteger(value)
-const answers = listOf(value => value === null || integer(value))
-const phaseMap = (check: (item: unknown) => boolean) => (value: unknown) => isMap(value) &&
-  Object.entries(value).every(([key, item]) => ['practice', 'transfer'].includes(key) && check(item))
-const filesMap = (value: unknown) => mapOf(value, isText) && Object.keys(value as object).every(path =>
-  !path.startsWith('/') && !/^[a-z]:/i.test(path) && !path.includes('\\') && !path.includes('\0') &&
-  path.split('/').every(part => part !== '' && part !== '.' && part !== '..'))
-const assessmentAttempt = (value: unknown): boolean => isMap(value) && integer(value.variant) && nonnegative(value.at) &&
-  answers(value.answers) && integer(value.score) && ['passed', 'failed', 'abandoned'].includes(value.result as string)
-const codingAttempt = (value: unknown): boolean => isMap(value) && nonnegative(value.at) &&
-  ['practice', 'transfer'].includes(value.phase as string) && ['run', 'test'].includes(value.mode as string) &&
-  integer(value.passed) && integer(value.total) && nonnegative(value.duration) && ['finished', 'error'].includes(value.result as string)
-const questRecord = (value: unknown): boolean => isMap(value) && optionalFields(value, {
-  code: phaseMap(isText), backup: phaseMap(isText), files: phaseMap(filesMap),
-  fileBackups: phaseMap(filesMap), activeFile: phaseMap(isText), reflection: phaseMap(isText),
-  phase: value => ['practice', 'transfer'].includes(value as string), hints: integer, solutionSeen: flag,
-  prediction: flag, completedAt: nonnegative, assisted: flag, independentAt: nonnegative,
-  attempts: listOf(codingAttempt), delveRound: integer, reviewedAt: nonnegative,
-})
-
 export function progressBackup(progress: Progress, exportedAt = Date.now()) {
-  return JSON.stringify({ format: backupFormat, version: 1, exportedAt, progress: { ...progress, activeTest: undefined } })
+  return encodeProgressBackup(progress, exportedAt)
 }
 
-/** Reads an exported backup. Throws on anything that is not one, so a bad file never replaces progress. */
 export function readProgressBackup(text: string): { progress: Progress; exportedAt?: number } {
-  const data: unknown = JSON.parse(text)
-  const progress = isMap(data) && data.format === backupFormat && data.version === 1 ? data.progress : undefined
-  if (!isMap(progress) || typeof progress.active !== 'string' || !['founder', 'beginner'].includes(progress.track as string) ||
-      !mapOf(progress.records, questRecord) || !mapOf(progress.notes, isText) ||
-      !mapOf(progress.readings, value => isMap(value) && nonnegative(value.position) && optionalFields(value, { finished: flag })) ||
-      !mapOf(progress.assessments, value => isMap(value) && listOf(assessmentAttempt)(value.attempts) && optionalFields(value, {
-        passed: assessmentAttempt, nextVariant: integer,
-        draft: value => isMap(value) && integer(value.variant) && answers(value.answers),
-      })) ||
-      !optionalFields(progress, {
-        settings: value => isMap(value) && optionalFields(value, {
-          contrast: flag, reducedMotion: flag,
-          fontSize: value => nonnegative(value) && (value as number) >= 10 && (value as number) <= 32,
-          readingSize: value => nonnegative(value) && (value as number) >= 12 && (value as number) <= 32,
-        }),
-        savedAt: nonnegative, retainedChapterAccess: listOf(isText), independentBuildsEnabled: value => value === true,
-      })) {
-    throw new Error('This file is not a Broken Atlas progress backup.')
-  }
-  const exportedAt = isMap(data) && typeof data.exportedAt === 'number' ? data.exportedAt : undefined
-  return { progress: { ...progress, activeTest: undefined } as unknown as Progress, exportedAt }
+  const result = decodeProgressBackup(text)
+  return { progress: result.progress as unknown as Progress, exportedAt: result.exportedAt }
 }

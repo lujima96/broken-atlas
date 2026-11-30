@@ -4,3 +4,4 @@ public/runtime/python/
 *.local
 *.log
 __pycache__/
+.atlas-local/

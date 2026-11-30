@@ -6,6 +6,7 @@ import { AssessmentPage, ChapterReferences, ReadingPage } from './ChapterLearnin
 import { Delve, WorldEffect } from './Learning'
 import { loadProgress, restoreProgress, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
 import { Dialog } from './Dialog'
+import { localProgressEnabled } from './localProgress'
 
 const QuestWorkspace = lazy(() => import('./QuestWorkspace').then(module => ({ default: module.QuestWorkspace })))
 const blankRecord: QuestRecord = {}
@@ -15,7 +16,7 @@ const stageOf = (chapter: Chapter) => chapter.stage ?? defaultStage
 const stages = [...new Set(chapters.map(stageOf))]
 
 type View = 'chapter' | 'map' | 'portfolio'
-type SaveState = 'saved' | 'saving' | 'unavailable'
+type SaveState = 'saved' | 'saving' | 'browser-only' | 'unavailable'
 
 function CompassMark() {
   return <span className="compass-mark" aria-hidden="true"><Compass size={23} strokeWidth={1.35} /></span>
@@ -90,7 +91,9 @@ export function App() {
       if (!mounted) return
       const start = new URLSearchParams(window.location.search).get('start')
       if (start === 'beginner' && !Object.keys(value.records).length && !Object.keys(value.readings).length && !Object.keys(value.assessments).length) {
-        value = { ...value, active: stepId('reading', beginnerQuest), track: 'beginner' }
+        value = { ...value, active: stepId('reading', beginnerQuest), track: 'beginner', savedAt: Math.max(Date.now(), (value.savedAt ?? 0) + 1) }
+        saveRecovery(value)
+        void saveProgress(value).catch(() => {})
       }
       current.current = value
       setProgress(value)
@@ -98,11 +101,11 @@ export function App() {
     const flush = () => {
       if (!current.current) return
       saveRecovery(current.current)
-      void saveProgress(current.current).catch(() => {})
+      void saveProgress(current.current, true).catch(() => {})
     }
     const onPageHide = (event: PageTransitionEvent) => {
       if (current.current?.activeTest) {
-        const ended = { ...abandonTest(current.current), savedAt: Date.now() }
+        const ended = { ...abandonTest(current.current), savedAt: Math.max(Date.now(), (current.current.savedAt ?? 0) + 1) }
         current.current = ended
         window.clearTimeout(timer.current)
         if (event.persisted) setProgress(ended)
@@ -120,19 +123,20 @@ export function App() {
     }
   }, [])
 
-  const update = useCallback((change: (value: Progress) => Progress, redraw = true) => {
+  const update = useCallback((change: (value: Progress) => Progress, redraw = true, recoverImmediately = true) => {
     if (!current.current) return
     const changed = change(current.current)
     if (changed === current.current) return
-    const next = { ...changed, savedAt: Date.now() }
+    const next = { ...changed, savedAt: Math.max(Date.now(), (current.current.savedAt ?? 0) + 1) }
     current.current = next
+    // Scroll position can be frequent; editor changes and earned credit save immediately.
+    const recovery = recoverImmediately && saveRecovery(next)
     if (redraw) setProgress(next)
     setSaved('saving')
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
-      const recovery = saveRecovery(next)
       void saveProgress(next).then(
-        () => { if (current.current === next) setSaved('saved') },
+        location => { if (current.current === next) setSaved(localProgressEnabled && location === 'browser' ? 'browser-only' : 'saved') },
         () => { if (current.current === next) setSaved(recovery ? 'saved' : 'unavailable') },
       )
     }, 150)
@@ -232,9 +236,7 @@ export function App() {
     update(value => {
       if (value.activeTest) return value
       const variant = (value.assessments[resultKey]?.nextVariant ?? 0) % chapter.test.variants.length
-      const next = { ...value, active: active.id, activeTest: { key: resultKey, variant }, savedAt: Date.now() }
-      saveRecovery(next)
-      return next
+      return { ...value, active: active.id, activeTest: { key: resultKey, variant } }
     })
     setSettingsOpen(false)
     setReferencesOpen(false)
@@ -324,7 +326,7 @@ export function App() {
         <button className={view === 'portfolio' ? 'current' : ''} aria-current={view === 'portfolio' ? 'page' : undefined} onClick={() => openView('portfolio')}><BriefcaseBusiness size={16} /><span>Portfolio</span></button>
       </nav>
       <div className="top-actions">
-        <div className={'save-status ' + saved} aria-live="polite"><span />{saved === 'saved' ? 'Saved locally' : saved === 'saving' ? 'Saving…' : 'Save unavailable'}</div>
+        <div className={'save-status ' + saved} aria-live="polite" title={saved === 'browser-only' ? 'Browser copy saved. The automatic local file backup is temporarily unavailable.' : undefined}><span />{saved === 'saved' ? 'Saved locally' : saved === 'saving' ? 'Saving…' : saved === 'browser-only' ? 'Saved in browser' : 'Save unavailable'}</div>
         <button className="icon-button settings-button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}><Settings2 size={19} /></button>
       </div>
     </header>
@@ -369,7 +371,7 @@ export function App() {
           </div>}
         {active.kind === 'reading' && quest && active.cycle && <ReadingPage key={active.id} cycle={active.cycle} quest={quest as ConceptQuest}
           initialPosition={reading?.position ?? 0} targetSection={readingTarget} finished={Boolean(reading?.finished)} onQuiz={finishReading} onNotes={() => setReferencesOpen(true)}
-          onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false)} />}
+          onPosition={position => update(value => ({ ...value, readings: { ...value.readings, [key]: { ...value.readings[key], position } } }), false, false)} />}
         {(active.kind === 'quiz' || active.kind === 'test') && assessment && <div className="assessment-layout">
           <AssessmentPage key={active.id} assessment={assessment} record={assessmentRecord} closed={active.kind === 'test'}
             earlier={earlierAssessment && earlierRecord?.attempts.length ? { assessment: earlierAssessment, record: earlierRecord } : undefined}
@@ -484,7 +486,9 @@ export function App() {
         </select></label>
         <section className="backup-section">
           <h3>Progress backup</h3>
-          <p>Progress is stored only in this browser. Download a backup regularly, especially before clearing site data.</p>
+          <p>{localProgressEnabled
+            ? 'Progress saves automatically in your browser and to .atlas-local/progress.json on this computer. Restart start.py to resume your latest work. Keep downloaded backups before moving or deleting the project.'
+            : 'Progress is stored in this browser. Download a backup regularly, especially before clearing site data.'}</p>
           <div className="dialog-buttons">
             <button className="button subtle" onClick={exportProgress}><Download size={15} /> Download backup</button>
             <label className="button subtle file-button"><Upload size={15} /> Restore from file

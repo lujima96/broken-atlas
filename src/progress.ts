@@ -1,6 +1,7 @@
 import { chapters, founderQuest, quests } from './content'
 import { abandonTest, newerCopy, retainChapterAccess } from './campaign'
 import type { RunMode } from './runner'
+import { loadLocalProgress, saveLocalProgress } from './localProgress'
 
 export type Track = 'founder' | 'beginner'
 export type Phase = 'practice' | 'transfer'
@@ -105,6 +106,7 @@ export function restoreProgress(value: Partial<Progress> | undefined): Progress 
 }
 
 export async function loadProgress(): Promise<Progress> {
+  const localFile = loadLocalProgress()
   let recovery: Partial<Progress> | undefined
   let stored: Partial<Progress> | undefined
   try {
@@ -123,10 +125,29 @@ export async function loadProgress(): Promise<Progress> {
   } catch {
     // The recovery copy alone is still usable.
   }
-  return restoreProgress(newerCopy(stored, recovery))
+  const local = await localFile
+  const browser = newerCopy(stored, recovery)
+  const selected = newerCopy(local.progress, browser)
+  const restored = restoreProgress(selected)
+  const changedOnLoad = restored.savedAt === undefined || Boolean(selected?.activeTest) || !selected?.independentBuildsEnabled
+  const value = changedOnLoad
+    ? { ...restored, savedAt: Math.max(Date.now(), (restored.savedAt ?? 0) + 1) }
+    : restored
+  // Migrate existing browser work to the file, or refill browser storage from it.
+  saveRecovery(value)
+  void saveBrowserProgress(value).catch(() => {})
+  if (local.available) void saveLocalProgress(value).catch(() => {})
+  return value
 }
 
 export function saveRecovery(progress: Progress) {
+  try {
+    const text = localStorage.getItem(storageKey)
+    const previous = text && JSON.parse(text)
+    if (previous && newerCopy(previous, progress) === previous) return true
+  } catch {
+    // A damaged or unavailable recovery copy must not prevent a new save.
+  }
   try {
     localStorage.setItem(storageKey, JSON.stringify(progress))
     return true
@@ -135,13 +156,27 @@ export function saveRecovery(progress: Progress) {
   }
 }
 
-export async function saveProgress(progress: Progress) {
+async function saveBrowserProgress(progress: Progress) {
   const db = await database()
   return new Promise<void>((resolve, reject) => {
     const transaction = db.transaction('progress', 'readwrite')
-    transaction.objectStore('progress').put(progress, 'local')
+    const store = transaction.objectStore('progress')
+    const previous = store.get('local')
+    previous.onsuccess = () => {
+      if (newerCopy(previous.result, progress) === progress) store.put(progress, 'local')
+    }
     transaction.oncomplete = () => resolve()
     transaction.onerror = () => reject(transaction.error)
     transaction.onabort = () => reject(transaction.error)
   })
+}
+
+export async function saveProgress(progress: Progress, closing = false): Promise<'file' | 'browser'> {
+  const recovery = saveRecovery(progress)
+  const [browser, file] = await Promise.allSettled([
+    saveBrowserProgress(progress), saveLocalProgress(progress, closing),
+  ])
+  if (file.status === 'fulfilled' && file.value) return 'file'
+  if (browser.status === 'fulfilled' || recovery) return 'browser'
+  throw new Error('Progress could not be saved.')
 }

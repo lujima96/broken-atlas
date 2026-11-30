@@ -71,7 +71,7 @@ summary::-webkit-details-marker { display: none; }
 .top-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 19px; padding: 0 24px 0 8px; }
 .save-status { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: .76rem; color: var(--muted); }
 .save-status span, .runtime-status span, .language span { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
-.save-status.saving span, .runtime-status .loading { background: var(--gold); }
+.save-status.saving span, .save-status.browser-only span, .runtime-status .loading { background: var(--gold); }
 .save-status.unavailable span, .runtime-status .error { background: var(--error); }
 .icon-button { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); }
 .icon-button:hover { background: var(--raised); border-color: var(--line); color: var(--text); }

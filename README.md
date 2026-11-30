@@ -26,6 +26,20 @@ it cannot identify is left running; use `--port` in that case.
 The course app needs no separate API or database service. Native lesson projects
 are launched separately using the README in their exported ZIP.
 
+Your local course progress saves automatically to **`.atlas-local/progress.json`**
+in this checkout, alongside a previous valid copy. The launcher resumes your
+latest chapter/step, completed work, quiz results, code drafts, and notes after
+shutdown. Existing browser progress at the same origin is migrated automatically;
+the newest valid save wins when the browser and file differ. Last edits are also
+saved immediately in the browser, including while the local server is offline.
+Active closed-book tests end rather than resuming mid-attempt.
+
+The progress folder stays on your computer, is excluded from Git, and is blocked
+from normal file serving. Only the app on localhost can use its save endpoint.
+Keep `.atlas-local` when moving the checkout, or download a backup in Settings.
+To move progress from the hosted Site or another computer, use Settings → Download
+backup and Restore from file. The hosted Site continues to use browser storage.
+
 For manual setup and development (Python is not needed for these npm commands):
 
 ```sh
@@ -45,7 +59,7 @@ Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime an
 - Pass a chapter test after all required cycles. An active attempt hides in-app references. Exiting or reloading ends the attempt, and a new attempt uses the next equivalent variant.
 - Pass the integrated coding mission with its documented tests and explanation rubric. Then complete the independent build from blank Python implementation files. Its specification, data, documentation, and verification tools remain available. Passing that build restores the region and opens the next chapter.
 - The hint ladder and worked solutions belong to practice. Optional reviews are available for refreshers. Previously unlocked chapters and earlier drafts remain accessible. A new independent build has its own progress record.
-- Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
+- Reading position, notes, selected quiz answers, attempt results, code, and settings save in IndexedDB with an immediate browser recovery copy. Local development also mirrors progress to `.atlas-local/progress.json` and restores it on startup. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
 - Settings includes progress backup download and restore, reading text size, and editor font size. Restore validates the file before asking to replace local progress. The Portfolio view collects chapter artifacts and saved interview walkthrough answers. The world map groups all 21 chapters by stage.
 
 ## Python fluency
