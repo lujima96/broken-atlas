@@ -4,7 +4,26 @@ The first chapters of a desktop-first Python-to-applied-ML course begin with run
 
 ## Run locally
 
-Requires Node.js 20.19+ or 22.12+ and npm.
+Requires Python 3.10+, Node.js 20.19+ or 22.12+, and npm for the one-command launcher.
+
+```sh
+python3 start.py
+```
+
+The launcher installs locked npm dependencies when missing or out of date,
+prepares the browser Python runtime, starts the app at `http://127.0.0.1:5173/`,
+and opens your browser when ready. Press Ctrl+C to stop it. It works from any
+working directory when invoked with the path to `start.py`. First setup needs
+internet access for npm packages and the pinned Python runtime packages.
+
+Use `python3 start.py --no-browser` to keep browser opening manual, `--port 5174`
+to choose another port, or `--install` to reinstall dependencies. The default
+port is fixed so local browser progress keeps the same origin; if that port is
+occupied, the launcher asks you to stop the other server or select a port.
+The course app needs no separate API or database service. Native lesson projects
+are launched separately using the README in their exported ZIP.
+
+For manual setup and development (Python is not needed for these npm commands):
 
 ```sh
 npm ci
