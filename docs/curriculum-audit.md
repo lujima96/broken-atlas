@@ -1,6 +1,6 @@
 # Curriculum readiness audit
 
-This review follows the Python-zero route through The Signal Exchange. For each
+This review follows the Python-zero route through The Index Hall. For each
 chapter it compares the readings and practice contracts with the final mission
 and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
@@ -23,6 +23,7 @@ forward.
 | The Split Signal Lab | Trace a two-layer forward pass, derive the ReLU mask and gradients, check derivatives numerically, and fix a loop that measures stale loss. The mission verifies both layers and compares a trained network with a linear model on identical held-out rows. | Batch dimensions, a coherent update, a trustworthy gradient check, and a baseline for judging what autograd and training utilities do in PyTorch. |
 | The Loom Foundry | Trace image batches and logits, verify autograd with NumPy, clear gradients, average uneven batches, and choose a checkpoint on validation. Build a confusion matrix before analyzing Fashion-MNIST errors. | A selected CPU checkpoint and an input, preprocessing, and evaluation contract to carry into inference. Demonstrate that a clean reload preserves logits and use a specific held-out mistake in a walkthrough. |
 | The Signal Exchange | Validate JSON before inference, compare serving with offline scores, measure p95 and error rates, detect input drift, and practice atomic version changes. The mission restarts a real HTTP service and checks recovery from a preprocessing regression. | A versioned serving project and a short incident walkthrough. Explain which evidence distinguishes raw input drift, an inference failure, and a faulty release. |
+| The Index Hall | Build postings, weight rare terms, trace cosine and rank fusion, score partial recall, and choose an abstention cutoff on validation. The mission compares both rankers on labeled holdout passages and checks no-answer failures. | A measured retrieval baseline, stable source IDs for future citations, and concrete examples of similarity without support. |
 
 ## What changed after review
 
@@ -40,7 +41,7 @@ forward.
 
 ## Evidence by audit criterion
 
-**Material sufficiency.** Each of the 35 cycles has a short open-response
+**Material sufficiency.** Each of the 38 cycles has a short open-response
 checkpoint with a revealable explanation. It follows the runnable worked
 example and precedes the quiz. Each cycle also has a scaffolded exercise,
 a practice problem, and a required fresh coding problem. Feedback links to the
@@ -54,9 +55,13 @@ to sample every concept in the chapter. The content check now rejects test
 variants that omit a cycle and assessments with heavily concentrated answer
 positions. Two quiz retakes had seven correct answers in the first slot. Their
 display order is now balanced, and stored answers keep their original meaning.
-The integrated mission asks the learner to explain
-results and adds a changed requirement in its independent variant. Project
-checks run deliberate defects where a test suite itself is a deliverable.
+Each integrated mission is followed by a required independent build. The
+implementation files start blank and the new specification includes any
+interfaces once supplied in starter code. Data, verification tools, and
+documentation remain available. A passing independent build, including its
+explanation, opens the next region. Existing drafts and previously open
+chapters carry forward while the new build evidence is recorded separately.
+Project checks run deliberate defects where a test suite itself is a deliverable.
 The browser records passing behavior and a learner-confirmed explanation.
 Judging a written explanation and independence outside the app takes review.
 
@@ -72,9 +77,11 @@ asking for a full loop. The PyTorch chapter rehearses shape and optimizer
 failures in the browser and gives fast, native tensor checks before a full
 Fashion-MNIST run. The serving chapter keeps that checkpoint and the backend
 HTTP vocabulary, so preprocessing parity, telemetry, and release recovery
-arrive as separate problems before the combined incident. A learner who struggles at a transition
-can rehearse it with the corresponding mission prep example before taking the
-chapter test.
+arrive as separate problems before the combined incident. The search chapter
+reuses collections, dot products, train-validation discipline, and error
+analysis. It teaches passage ranking before response generation. A learner
+who struggles at a transition can rehearse it with the corresponding worked
+example before taking the chapter test.
 
 **Engagement.** The scenario changes the decision the learner is making.
 An oversized parcel can block a hatch, missing storage changes readiness,
@@ -94,8 +101,10 @@ regression, a checked checkpoint round trip, and a traceable error analysis.
 The browser checks the imported report for consistency. The native tests
 exercise the actual training and loading behavior. The Signal Exchange then
 provides results from real local HTTP, including measured p95, drift on
-synthetic traffic, and a verified rollback. Interview practice and the
-modern AI path remain part of the longer course.
+synthetic traffic, and a verified rollback. The Index Hall adds a reproducible
+search comparison, an optional CPU encoder, and an evidence review of one
+unsupported query. Grounded answer generation and interview practice remain
+part of the longer path.
 
 ## First-time learner walkthrough
 

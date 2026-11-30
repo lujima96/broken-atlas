@@ -72,5 +72,6 @@
     "version": "stable",
     "canary_delta": 0.0
   },
-  "local_checks": 7
+  "local_checks": 7,
+  "independent_build": 1
 }

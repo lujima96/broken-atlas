@@ -93,6 +93,10 @@ for (const chapter of chapters) {
   }
   const mission = needQuest(chapter.mission, 'boss')
   if (!mission.task.reflectionPrompt) throw new Error(`${mission.id} must have a mission explanation rubric.`)
+  if (mission.kind !== 'boss' || !mission.transfer.independentFiles?.length || !mission.transfer.reflectionPrompt ||
+      (mission.transfer.project && !mission.transfer.project.assets?.['build-contract.md'])) {
+    throw new Error(`${mission.id} needs an independent build with blank implementation files, a specification and reflection.`)
+  }
   if (chapter.review) needQuest(chapter.review, 'delve')
 }
 

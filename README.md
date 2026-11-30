@@ -21,8 +21,8 @@ Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime an
 
 - Read a concept, pass its quiz, and solve the ordered exercises, practice problem, and fresh coding problem. The opening cycle starts with two scripts before a provided function. Each foundations reading quiz has two ten-question variants, a passing standard of eight correct, and immediate retries. Missed questions link to the relevant reading. Earlier quiz passes and their feedback carry forward.
 - Pass a chapter test after all required cycles. An active attempt hides in-app references. Exiting or reloading ends the attempt, and a new attempt uses the next equivalent variant.
-- Pass the integrated coding mission with its documented tests and explanation rubric. Readings, notes, and Python documentation are available during the mission. Passing the test and mission restores the region and opens the next chapter.
-- The hint ladder is authored. Learners can explicitly reveal a worked solution after the third hint and demonstrate independence on a fresh problem. Optional review and mission variants never block progression.
+- Pass the integrated coding mission with its documented tests and explanation rubric. Then complete the independent build from blank Python implementation files. Its specification, data, documentation, and verification tools remain available. Passing that build restores the region and opens the next chapter.
+- The hint ladder and worked solutions belong to practice. Optional reviews are available for refreshers. Previously unlocked chapters and earlier drafts remain accessible. A new independent build has its own progress record.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save on the current browser in IndexedDB with a recovery copy. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
 
 ## Python fluency
@@ -83,7 +83,7 @@ The browser runs the models on 412 published sample rows. The exported project d
 
 The Split Signal Lab follows The Trade Archive. Trace two affine transformations and a ReLU across a batch, derive the backward pass from cached values, compare it with numerical slopes, and repair a stale loss trace. The mission trains a seeded NumPy network on a synthetic signal-disagreement problem, checks every parameter gradient, and compares the network and a linear baseline on the same held-out rows.
 
-The ZIP contains the fixture, tests, report helpers, and setup directions for Python 3.12. It exports the fitted parameters, a loss chart and its underlying values, and a comparison report. The optional independent version changes ReLU to identity so you can demonstrate what the activation contributed while holding the rest of the experiment fixed.
+The ZIP contains the fixture, tests, report helpers, and setup directions for Python 3.12. It exports the fitted parameters, a loss chart and its underlying values, and a comparison report. The independent build changes ReLU to identity so you can demonstrate what the activation contributed while holding the rest of the experiment fixed.
 
 ## Loom Signal Classifier
 
@@ -91,13 +91,19 @@ The Loom Foundry follows The Split Signal Lab. Trace image-batch shapes, check a
 
 Download the mission ZIP and follow its README with Python 3.12 and the pinned CPU dependencies. The project trains a linear baseline and a two-layer classifier from initialized weights, selects checkpoints using validation accuracy, and evaluates both reloaded models on all 10,000 official Fashion-MNIST test images. It produces two checkpoints, an error CSV, and a report. Import `results/run-report.json` to review the report’s consistency and submit your explanation in the browser. The browser keeps the imported report in the learner’s local progress. The weights stay on your computer for the next project.
 
-The optional independent variant adds dropout while keeping the split and training schedule fixed. Use the provided image-inspection command to trace a specific mistake back to its original test row. [Fashion-MNIST source and license](https://github.com/zalandoresearch/fashion-mnist)
+The independent build adds dropout while keeping the split and training schedule fixed. Use the provided image-inspection command to trace a specific mistake back to its original test row. [Fashion-MNIST source and license](https://github.com/zalandoresearch/fashion-mnist)
 
 ## Release the Loom Classifier
 
 The Signal Exchange follows The Loom Foundry. Reuse the selected `mlp.pt` in a native Python service. Verify training-to-serving parity, validate JSON, and report liveness separately from model readiness. Track recent p95 handler latency, client and server failures, and raw input brightness.
 
-The exported project includes a Dockerfile and an operator CLI. The local incident drill measures real loopback HTTP requests, triggers synthetic brightness drift, and rolls back a release that changes scores on a fixed probe. It restarts on the known-good model and confirms those scores return. The browser reviews the generated incident report. The optional variant changes the measurement window, alert threshold, and preprocessing regression.
+The exported project includes a Dockerfile and an operator CLI. The local incident drill measures real loopback HTTP requests, triggers synthetic brightness drift, and rolls back a release that changes scores on a fixed probe. It restarts on the known-good model and confirms those scores return. The browser reviews the generated incident report. The independent build changes the measurement window, alert threshold, and preprocessing regression.
+
+## Atlas Field Manual Search
+
+The Index Hall follows The Signal Exchange. Build an inverted index and a weighted keyword baseline. Compare it with cosine search over pretrained all-MiniLM-L6-v2 embeddings on the same held-out questions. Report Recall@3, mean reciprocal rank, and false accepts using a cutoff chosen on validation. The independent variant combines both rank lists with reciprocal rank fusion.
+
+The project ZIP runs in the browser and with standard Python 3.12. It includes 19 original passages, 24 labeled questions, and compact frozen embeddings. The project writes ranked results, metrics, and a CSV of misses. A separate optional CPU encoder can regenerate the vectors and search for a question you write, using the pinned model and no account or API key. [Encoder source and license](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
 ## Author a chapter
 

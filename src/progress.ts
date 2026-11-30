@@ -1,4 +1,4 @@
-import { chapters, founderQuest, quests, type Quest } from './content'
+import { chapters, founderQuest, quests } from './content'
 import { abandonTest, retainChapterAccess } from './campaign'
 import type { RunMode } from './runner'
 
@@ -72,6 +72,7 @@ export interface Progress {
   notes: Record<string, string>
   activeTest?: ActiveTest
   retainedChapterAccess?: string[]
+  independentBuildsEnabled?: true
 }
 
 const storageKey = 'broken-atlas-recovery-v1'
@@ -85,8 +86,6 @@ const defaults: Progress = {
   notes: {},
 }
 let connection: Promise<IDBDatabase> | undefined
-
-export const recordKey = (quest: Quest) => `${quest.id}@${quest.version}`
 
 function database() {
   connection ??= new Promise<IDBDatabase>((resolve, reject) => {

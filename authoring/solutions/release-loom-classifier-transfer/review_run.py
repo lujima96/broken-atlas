@@ -31,6 +31,7 @@ def read_report():
 
 
 def review_inputs(report):
+    require(report.get("independent_build") == 1, "Run the current independent build ZIP and import its new report.")
     expected = {"window": settings.WINDOW, "min_samples": settings.MIN_SAMPLES,
                 "threshold": settings.THRESHOLD, "normalizer": settings.CANDIDATE_NORMALIZER}
     require(report.get("format") == 1 and report.get("scenario") == settings.SCENARIO

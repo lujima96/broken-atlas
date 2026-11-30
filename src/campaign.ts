@@ -30,12 +30,14 @@ export const stateLabels: Record<GateState, string> = {
 
 export const stepLabels: Record<StepKind, string> = {
   reading: 'Reading', quiz: 'Reading quiz', exercise: 'Coding exercise', practice: 'Coding practice', transfer: 'Fresh coding problem',
-  test: 'Chapter test', mission: 'Chapter coding mission', 'mission-variant': 'Independent mission variant', review: 'Optional review',
+  test: 'Chapter test', mission: 'Chapter coding mission', 'mission-variant': 'Independent build', review: 'Optional review',
 }
 
 export const stepId = (kind: StepKind, id: string) => `${kind}:${id}`
 export const chapterKey = (chapter: Chapter) => `${chapter.id}@${chapter.version}`
 export const assessmentKey = (chapter: Chapter, step: Pick<Step, 'id'>) => `${chapterKey(chapter)}/${step.id}`
+export const recordKey = (quest: Quest) => `${quest.id}@${quest.version}`
+export const independentBuildKey = (quest: Quest) => `${recordKey(quest)}/independent-build@1`
 
 export function quizKey(chapter: Chapter, step: Pick<Step, 'id'>, quiz: Assessment) {
   const base = assessmentKey(chapter, step)
@@ -43,6 +45,10 @@ export function quizKey(chapter: Chapter, step: Pick<Step, 'id'>, quiz: Assessme
 }
 
 export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Progress, founderQuest: string): ChapterPath[] {
+  return buildPaths(chapters, quests, progress, founderQuest)
+}
+
+function buildPaths(chapters: Chapter[], quests: Quest[], progress: Progress, founderQuest: string, earlierGates = false): ChapterPath[] {
   const byId = new Map(quests.map(quest => [quest.id, quest]))
   const paths: ChapterPath[] = []
   for (const chapter of chapters) {
@@ -50,13 +56,15 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
     const checkpoint = progress.track === 'founder' && chapter.cycles[0].quest === founderQuest
     const opened = !chapter.prerequisite || Boolean(preceding?.restored) || checkpoint ||
       Boolean(progress.retainedChapterAccess?.includes(chapter.id))
-    const reason = opened ? undefined : `Pass the chapter test and coding mission in ${preceding?.chapter.title ?? 'the previous chapter'}.`
+    const reason = opened ? undefined : `Complete the independent build in ${preceding?.chapter.title ?? 'the previous chapter'}.`
     const steps: Step[] = []
 
     function add(kind: StepKind, title: string, details: { quest?: Quest; cycle?: Cycle; optional?: boolean }, prerequisite?: Step) {
       const id = stepId(kind, kind === 'test' ? chapter.id : details.quest!.id)
       const key = assessmentKey(chapter, { id })
-      const record = details.quest && progress.records[`${details.quest.id}@${details.quest.version}`]
+      const record = details.quest && progress.records[
+        kind === 'mission-variant' ? independentBuildKey(details.quest) : recordKey(details.quest)
+      ]
       const quiz = kind === 'quiz' ? details.cycle : undefined
       const assessment = progress.assessments[quiz ? quizKey(chapter, { id }, quiz.quiz) : key]
       const earlierPass = quiz?.earlierQuiz && progress.assessments[quizKey(chapter, { id }, quiz.earlierQuiz)]?.passed
@@ -94,29 +102,37 @@ export function buildCampaign(chapters: Chapter[], quests: Quest[], progress: Pr
     const test = add('test', 'Chapter test', {}, required)
     const missionQuest = byId.get(chapter.mission)!
     const mission = add('mission', missionQuest.title, { quest: missionQuest }, test)
-    add('mission-variant', `${missionQuest.title} · Independent variant`, { quest: missionQuest }, mission)
+    const build = add('mission-variant', `${missionQuest.title} · Independent build`, { quest: missionQuest }, mission)
     if (chapter.review) {
       const review = byId.get(chapter.review)!
       add('review', review.title, { quest: review }, required)
     }
-    paths.push({ chapter, steps, opened, restored: mission.state === 'passed', checkpoint, reason })
+    paths.push({ chapter, steps, opened, restored: (earlierGates ? mission : build).state === 'passed', checkpoint, reason })
   }
   return paths
 }
 
 export function retainChapterAccess(chapters: Chapter[], quests: Quest[], progress: Progress, founderQuest: string): Progress {
-  if (progress.retainedChapterAccess !== undefined) return progress
+  if (progress.independentBuildsEnabled) return progress
 
-  // Recreate the previous route once to preserve already-unlocked chapters after inserting new prerequisites.
-  const previousChapters = chapters
-    .filter(chapter => !['surveyors-trail', 'instrument-workshop'].includes(chapter.id))
-    .map(chapter => chapter.id === 'relayworks' ? { ...chapter, prerequisite: 'signal-ridge' }
-      : chapter.id === 'ledger-vault' ? { ...chapter, prerequisite: 'relayworks' } : chapter)
-  const previousPaths = buildCampaign(previousChapters, quests, progress, founderQuest)
-  const retainedChapterAccess = previousPaths
-    .filter(({ chapter, opened }) => opened && ['relayworks', 'ledger-vault'].includes(chapter.id))
-    .map(({ chapter }) => chapter.id)
-  return { ...progress, retainedChapterAccess }
+  const firstNewChapter = chapters.findIndex(chapter => chapter.id === 'index-hall')
+  const earlierRelease = firstNewChapter < 0 ? chapters : chapters.slice(0, firstNewChapter)
+  const retained = new Set(progress.retainedChapterAccess)
+  if (progress.retainedChapterAccess === undefined) {
+    const originalRoute = earlierRelease
+      .filter(chapter => !['surveyors-trail', 'instrument-workshop'].includes(chapter.id))
+      .map(chapter => chapter.id === 'relayworks' ? { ...chapter, prerequisite: 'signal-ridge' }
+        : chapter.id === 'ledger-vault' ? { ...chapter, prerequisite: 'relayworks' } : chapter)
+    for (const path of buildPaths(originalRoute, quests, progress, founderQuest, true)) {
+      if (path.opened && ['relayworks', 'ledger-vault'].includes(path.chapter.id)) retained.add(path.chapter.id)
+    }
+  }
+  // Keep access earned in earlier releases. New independent evidence has its own record.
+  const earlierProgress = { ...progress, retainedChapterAccess: [...retained] }
+  for (const path of buildPaths(earlierRelease, quests, earlierProgress, founderQuest, true)) {
+    if (path.opened && path.chapter.prerequisite && !path.checkpoint) retained.add(path.chapter.id)
+  }
+  return { ...progress, retainedChapterAccess: [...retained], independentBuildsEnabled: true }
 }
 
 export function resolveStep(paths: ChapterPath[], active: string, founder: boolean) {

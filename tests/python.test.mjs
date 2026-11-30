@@ -76,6 +76,19 @@ test('the release report needs an observed input shift and verified rollback sco
   assert.match(check(falseRecovery).detail, /prove its original scores returned/)
 })
 
+test('the independent local builds require a report from the current build contract', async () => {
+  for (const id of ['loom-signal-classifier', 'release-loom-classifier']) {
+    const quest = curriculum.find(item => item.id === id)
+    const task = quest.transfer
+    const files = await projectSolution(quest, 'transfer', task)
+    const file = task.project.runReport.filename
+    const previousReport = JSON.parse(files[file])
+    delete previousReport.independent_build
+    const result = submit(task, task.starter, 'test', { ...files, [file]: JSON.stringify(previousReport) })
+    assert.match(result.cases[0].detail, /current independent build ZIP/)
+  }
+})
+
 test('chapter reading examples run with the same Python packages and inputs as the browser', async () => {
   pyodide.setStdout({ batched() {} })
   for (const chapter of chapters) {

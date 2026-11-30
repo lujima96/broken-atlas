@@ -46,7 +46,8 @@ const commandResult = z.object({ stdout: z.string(), stderr: z.string(), status:
 export const taskSchema = z.object({
   filename: pythonFile,
   entry: identifier.optional(),
-  starter: name,
+  starter: z.string(),
+  independentFiles: z.array(pythonFile).min(1).optional(),
   objective: name,
   rules: z.array(name).min(1),
   cases: z.array(caseSchema).min(1),
@@ -62,6 +63,9 @@ export const taskSchema = z.object({
   explanation: question,
   reflectionPrompt: name.optional(),
 }).refine(task => {
+  const initialFiles = { [task.filename]: task.starter, ...task.project?.files }
+  if (task.independentFiles && (new Set(task.independentFiles).size !== task.independentFiles.length ||
+      task.independentFiles.some(file => !Object.hasOwn(initialFiles, file) || initialFiles[file].trim()))) return false
   if (task.project) {
     const files = new Set([task.filename, ...Object.keys(task.project.files)])
     if (task.entry || Object.hasOwn(task.project.files, task.filename) ||

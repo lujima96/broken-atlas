@@ -26,19 +26,29 @@ interface Props {
   record: QuestRecord
   phase: Phase
   mission: boolean
+  independentBuild: boolean
+  regionRestored: boolean
+  earlierDraft?: QuestRecord
   update: (change: (record: QuestRecord) => QuestRecord, redraw?: boolean) => void
   onMap: () => void
   onReferences: () => void
   onNext?: () => void
   nextLabel?: string
-  onVariant?: () => void
 }
 
-export function QuestWorkspace({ quest, record, phase, mission, update, onMap, onReferences, onNext, nextLabel, onVariant }: Props) {
+export function QuestWorkspace({ quest, record, phase, mission, independentBuild, regionRestored, earlierDraft, update, onMap, onReferences, onNext, nextLabel }: Props) {
   const task = phase === 'transfer' && quest.kind !== 'exercise' ? quest.transfer : quest.task
   const assets = task.project?.assets
   const report = task.project?.runReport
-  const providedFiles = Object.keys(assets ?? {})
+  const starters = { [task.filename]: task.starter, ...task.project?.files }
+  const files = Object.keys(starters)
+  const editable = independentBuild
+    ? files.filter(file => file === 'README.md' || task.independentFiles?.includes(file))
+    : files
+  const provided = independentBuild
+    ? { ...assets, ...Object.fromEntries(files.filter(file => !editable.includes(file)).map(file => [file, starters[file]])) }
+    : assets ?? {}
+  const providedFiles = Object.keys(provided)
   const [assetFile, setAssetFile] = useState(providedFiles[0] ?? '')
   const [tab, setTab] = useState<Tab>('Tests')
   const [mobilePane, setMobilePane] = useState<MobilePane>(() => window.matchMedia('(max-width: 980px)').matches ? 'brief' : 'editor')
@@ -59,10 +69,11 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
   const [reflectionConfirmed, setReflectionConfirmed] = useState(false)
   const [reflection, setReflection] = useState(record.reflection?.[phase] ?? '')
   const [reportError, setReportError] = useState('')
-  const starters = { [task.filename]: task.starter, ...task.project?.files }
   const rememberedFile = record.activeFile?.[phase]
-  const [filename, setFilename] = useState(rememberedFile && Object.hasOwn(starters, rememberedFile) ? rememberedFile : task.filename)
+  const [filename, setFilename] = useState(rememberedFile && editable.includes(rememberedFile) ? rememberedFile : editable[0])
   const sources = useRef({ ...starters, ...(task.project ? record.files?.[phase] : { [task.filename]: record.code?.[phase] ?? task.starter }) })
+  const earlierFiles = task.project ? earlierDraft?.files?.transfer : earlierDraft?.code?.transfer !== undefined
+    ? { [task.filename]: earlierDraft.code.transfer } : undefined
   const tested = useRef<Record<string, string> | null>(null)
   const diagnosed = useRef<Record<string, string> | null>(null)
   const [jumpTarget, setJumpTarget] = useState<{ file: string; line: number } | null>(null)
@@ -211,8 +222,13 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
   })
 
   const jump = (line: number, file = filename) => {
+    if (!editable.includes(file) && Object.hasOwn(provided, file)) {
+      setAssetFile(file)
+      setModal('assets')
+      return
+    }
     setMobilePane('editor')
-    if (file !== filename && Object.hasOwn(starters, file)) openFile(file)
+    if (file !== filename && editable.includes(file)) openFile(file)
     setJumpTarget({ file, line })
   }
 
@@ -248,17 +264,18 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     }
   }
 
-  async function download() {
+  async function download(source = sources.current, earlier = false) {
     const link = document.createElement('a')
     let blob: Blob
     if (task.project) {
       const { archiveProject } = await import('./projectArchive.mjs')
-      const files = Object.fromEntries(Object.entries(sources.current).filter(([file]) => file !== report?.filename))
-      blob = new Blob([Uint8Array.from(archiveProject(task.project.archive, { ...task.project.assets, ...files }))], { type: 'application/zip' })
-      link.download = `${task.project.archive}.zip`
+      const files = Object.fromEntries(Object.entries(source).filter(([file]) => file !== report?.filename))
+      const archive = task.project.archive + (earlier ? '-earlier' : '')
+      blob = new Blob([Uint8Array.from(archiveProject(archive, { ...assets, ...files }))], { type: 'application/zip' })
+      link.download = `${archive}.zip`
     } else {
-      blob = new Blob([sources.current[filename]], { type: 'text/x-python' })
-      link.download = filename
+      blob = new Blob([source[filename]], { type: 'text/x-python' })
+      link.download = earlier ? filename.replace(/\.py$/, '-earlier.py') : filename
     }
     const url = URL.createObjectURL(blob)
     link.href = url
@@ -287,7 +304,9 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
     <div className="mobile-tabs" role="group" aria-label="Quest panels">
       {(['brief', 'editor', 'feedback'] as const).map(pane => <button key={pane} aria-pressed={mobilePane === pane} onClick={() => setMobilePane(pane)}>{pane}</button>)}
     </div>
-    {phase === 'transfer' && <div className="transfer-banner"><Shield size={17} /><span>Independent problem · Readings and notes available</span></div>}
+    {phase === 'transfer' && <div className="transfer-banner"><Shield size={17} /><span>{independentBuild
+      ? 'Required independent build · Start from blank implementation files. Use the specification, documentation, and tests.'
+      : 'Independent problem · Readings and notes available'}</span></div>}
     <div className={'workspace ' + (briefCollapsed ? 'brief-collapsed' : '')} data-mobile-pane={mobilePane}>
       <section className="panel brief-panel" aria-label="Quest brief">
         <div className="panel-heading">
@@ -296,8 +315,13 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         </div>
         {phase === 'practice' && <p className="story">{quest.story}</p>}
         <div className="workspace-references"><button className="text-button" onClick={onReferences}><FileText size={15} /> Chapter readings and notes</button>
+          {independentBuild && Object.hasOwn(provided, 'build-contract.md') && <button className="text-button" onClick={() => {
+            setAssetFile('build-contract.md')
+            setModal('assets')
+          }}><FileText size={15} /> Build specification</button>}
           {providedFiles.length > 0 && <button className="text-button" onClick={() => setModal('assets')}><FileCode2 size={15} /> View provided files</button>}
           {task.project && <button className="text-button" onClick={() => void download()}><Download size={15} /> Download project ZIP</button>}
+          {earlierFiles && <button className="text-button" onClick={() => void download(earlierFiles, true)}><Download size={15} /> Download earlier draft</button>}
           {mission && <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noreferrer">Python documentation</a>}
         </div>
         {report && <div className="local-project">
@@ -321,7 +345,7 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
         </div>
         <div className="file-bar">
           {task.project ? <div className="project-tabs" role="group" aria-label="Project files">
-            {Object.keys(starters).map(file => <button key={file} className="file-tab" aria-pressed={filename === file} onClick={() => openFile(file)}>{file}</button>)}
+            {editable.map(file => <button key={file} className="file-tab" aria-pressed={filename === file} onClick={() => openFile(file)}>{file}</button>)}
           </div> : <div className="file-tab"><FileCode2 size={15} /><span>{filename}</span></div>}
           <div className="file-actions">
             {copied && <span className="copy-status" role="status">Copied</span>}
@@ -386,34 +410,31 @@ export function QuestWorkspace({ quest, record, phase, mission, update, onMap, o
               <button className="button primary" onClick={explain} disabled={!explanationChecked || !reflection.trim() || !reflectionConfirmed}>Record completion</button>
             </div>}
           </> : <p className="feedback-note">Pass the visible cases with your current code to open the explanation check.</p>)}
-          {completed && <div className="completion-actions">
-            {onNext && <button className="button primary" onClick={onNext}>Continue to {nextLabel}</button>}
-            {onVariant && !record.independentAt && <button className="button subtle" onClick={onVariant}>Start independent variant</button>}
-          </div>}
+          {completed && onNext && <div className="completion-actions"><button className="button primary" onClick={onNext}>Continue to {nextLabel}</button></div>}
         </div>}
-        {tab === 'World' && (mission ? <WorldEffect quest={quest} record={record}>
+        {tab === 'World' && (mission ? <WorldEffect quest={quest} record={record} restored={regionRestored} pending="Pass the chapter’s independent build to restore this region.">
           <button className="button subtle" onClick={onMap}><Map size={15} /> Open world map</button>
-        </WorldEffect> : <div className="feedback-body"><p>Pass the chapter’s final mission to restore this region.</p><button className="button subtle" onClick={onMap}><Map size={15} /> Open world map</button></div>)}
+        </WorldEffect> : <div className="feedback-body"><p>Pass the chapter’s independent build to restore this region.</p><button className="button subtle" onClick={onMap}><Map size={15} /> Open world map</button></div>)}
       </section>
     </div>
 
     {modal === 'reset' && <Dialog title="Reset code" close={() => setModal(null)}>
-      <div className="dialog-body"><p>Replace this file with the starter. Your current code will be kept as a backup.</p><div className="dialog-buttons">
+      <div className="dialog-body"><p>{task.independentFiles?.includes(filename) ? 'Clear this file.' : 'Replace this file with the starter.'} Your current code will be kept as a backup.</p><div className="dialog-buttons">
       {backup !== undefined && <button className="button subtle" onClick={() => reset(true)}>Restore backup</button>}
-      <button className="button primary" onClick={() => reset()}>Restore starter</button></div></div>
+      <button className="button primary" onClick={() => reset()}>{task.independentFiles?.includes(filename) ? 'Clear file' : 'Restore starter'}</button></div></div>
     </Dialog>}
     {modal === 'solution' && <Dialog title="Worked solution" close={() => setModal(null)}>
-      <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted.{quest.kind !== 'exercise' && ' The independent variant is still available after practice.'}</p>
+      <div className="dialog-body">{solution === null ? <><p>Reviewing this solution records the practice as assisted.{quest.kind !== 'exercise' && ' A separate independent problem follows practice.'}</p>
       <button className="button primary" onClick={() => void revealSolution()}>Reveal solution</button></> : <pre className="example">{solution}</pre>}</div>
     </Dialog>}
-    {modal === 'assets' && assets && <Dialog title="Provided files" close={() => setModal(null)}>
+    {modal === 'assets' && providedFiles.length > 0 && <Dialog title="Provided files" close={() => setModal(null)}>
       <div className="dialog-body">
         <label className="asset-picker">Read-only project file
           <select value={assetFile} onChange={event => setAssetFile(event.target.value)}>
             {providedFiles.map(file => <option key={file}>{file}</option>)}
           </select>
         </label>
-        <pre className="example asset-preview" tabIndex={0} aria-label={assetFile}>{assets[assetFile]}</pre>
+        <pre className="example asset-preview" tabIndex={0} aria-label={assetFile}>{provided[assetFile]}</pre>
       </div>
     </Dialog>}
   </>

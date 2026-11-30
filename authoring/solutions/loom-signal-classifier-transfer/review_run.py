@@ -32,6 +32,7 @@ def read_report():
 
 
 def review_setup(report):
+    require(report.get("independent_build") == 1, "Run the current independent build ZIP and import its new report.")
     expected = {
         "format": 1, "dataset": "Fashion-MNIST", "dataset_source": SOURCE, "data_sha256": FILES,
         "variant": settings.VARIANT, "epochs": settings.EPOCHS, "seed": settings.SEED,

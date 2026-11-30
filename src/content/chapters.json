@@ -15767,5 +15767,1673 @@
       ]
     },
     "mission": "release-loom-classifier"
+  },
+  {
+    "id": "index-hall",
+    "version": 1,
+    "title": "The Index Hall",
+    "stage": "Modern AI",
+    "prerequisite": "signal-exchange",
+    "summary": "Build keyword and embedding retrieval, evaluate the same questions, and trace unsupported matches.",
+    "effect": "The Index Hall can return supporting records and identify questions the manual cannot answer.",
+    "cycles": [
+      {
+        "quest": "rank-rare-terms",
+        "exercises": [
+          "index-manual-terms"
+        ],
+        "reading": {
+          "title": "Build a lexical search baseline",
+          "topic": "Find passages by exact terms and track why one match outranks another",
+          "sections": [
+            {
+              "title": "Define a passage and its identity",
+              "text": "A passage is the unit search returns. The Atlas manual uses one short maintenance entry per passage. Each entry has a stable ID, title, and text. The ID lets you attach relevance labels and trace a failed result back to the actual source. Treat a query as a request to rank those IDs. The right number of results depends on the task. One question might need both the deployment and incoming-data runbooks, while another asks for something the manual never states. Use one fixed corpus for both search methods in this chapter."
+            },
+            {
+              "title": "Normalize without losing the original text",
+              "text": "Use text.casefold() followed by re.findall(r\"[a-z0-9]+\", text) to select runs of ASCII letters and digits in this English collection. MC-41 becomes the terms mc and 41. The same rule must handle titles, passage text, and queries. Keep the original passage available for reading and judging relevance. The rule is easy to audit. It also loses punctuation and some distinctions between exact identifiers. A corpus in another language may need another tokenization rule.",
+              "example": {
+                "code": "import re\nprint(re.findall(r\"[a-z0-9]+\", \"Try RB-17/Mc-41\".casefold()))\n"
+              }
+            },
+            {
+              "title": "Build an inverted index",
+              "text": "Map a token to the set of document IDs that contain it. This is a posting list or inverted index. Normalized text flows from documents to postings during indexing. At query time the postings go from a token directly to its matching IDs. Repeating lamp three times inside one passage adds its ID once. Keeping each ID unique makes the posting length the document frequency df. Requiring every query term uses an intersection of posting sets. The main ranker uses weighted matching across any of the terms to avoid dropping useful partial matches.",
+              "example": {
+                "code": "postings = {\"lamp\": {\"a\", \"b\"}, \"blue\": {\"b\", \"c\"}}\nprint(sorted(postings[\"lamp\"] & postings[\"blue\"]))\n"
+              }
+            },
+            {
+              "title": "Weight terms by how many documents use them",
+              "text": "Use ln((N+1)/(df+1)) + 1, where N counts the passages and df counts passages containing the term. The +1 terms keep the ratio defined and weight positive when a term appears in every document. Sum that weight once per distinct matched query term for each passage. Skip terms absent from the index. In three passages, a term appearing in all three weighs 1. A term appearing only once weighs about 1.693. If only document c contains both, its score is about 2.693. Sort by descending numeric score and ascending document ID for ties so test runs give stable results. Keyword scores are ranking units, so they can exceed 1.",
+              "example": {
+                "code": "from math import log\n\nfor df in [3, 1]:\n    print(f\"{log((3 + 1) / (df + 1)) + 1:.3f}\")\n"
+              }
+            },
+            {
+              "title": "Use the simplest baseline you can explain",
+              "text": "A rare equipment code may make exact match a strong system. An entry named delayed telemetry can still be relevant to a question about messages arriving late, even when the query uses different words. Record that as a vocabulary mismatch and keep the same test questions when trying a dense encoder. This ranker uses an IDF-weighted overlap rather than modeling word order or term frequency. A title and text can add many uninformative words. Notice those failure modes before proposing a change such as BM25 or another tokenization rule."
+            }
+          ],
+          "run": "from math import log\n\nfor df in [3, 1]:\n    print(f\"{log((3 + 1) / (df + 1)) + 1:.3f}\")\n",
+          "checkpoint": {
+            "prompt": "Term lamp appears in all three documents, while mc occurs only in document c. For the query lamp mc mc, which document scores highest? How many times should mc contribute?",
+            "reasoning": "Document c matches both terms. The term mc contributes once, and its lower document frequency makes it outweigh a shared term."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What should a relevance label identify?",
+                "choices": [
+                  "The longest paragraph regardless of the question.",
+                  "A stable document ID connects evidence with measured results.",
+                  "The stable ID of a passage that supports a query.",
+                  "Its position in the latest sorted ranking."
+                ],
+                "answer": 2,
+                "feedback": "The number of words written by the learner.",
+                "reference": "rank-rare-terms",
+                "topic": "Define a passage and its identity",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "A question needs two different entries. How should the relevance list represent it?",
+                "choices": [
+                  "Include both supporting IDs.",
+                  "Choose the first ID the baseline retrieved.",
+                  "Multiple labels let recall detect incomplete retrieval.",
+                  "Assign support only to the longer entry."
+                ],
+                "answer": 0,
+                "feedback": "Use a single ID for the whole collection.",
+                "reference": "rank-rare-terms",
+                "topic": "Define a passage and its identity",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "How does this tokenizer represent MC-41?",
+                "choices": [
+                  "Case folding and runs of letters or digits split at the hyphen.",
+                  "mc and 41",
+                  "MC-41 unchanged",
+                  "Only mc"
+                ],
+                "answer": 1,
+                "feedback": "m, c, 4 and 1",
+                "reference": "rank-rare-terms",
+                "topic": "Normalize without losing the original text",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why keep original text after indexing?",
+                "choices": [
+                  "Case folding stores all the original punctuation automatically.",
+                  "The source text becomes an IDF score.",
+                  "A reader needs to verify the passage’s actual wording and support.",
+                  "The index serves ranking, while the original serves inspection."
+                ],
+                "answer": 2,
+                "feedback": "Original casing determines the score tie breaker.",
+                "reference": "rank-rare-terms",
+                "topic": "Normalize without losing the original text",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which posting represents lamp in documents a and b when a repeats the term three times?",
+                "choices": [
+                  "{a, b}",
+                  "{a}",
+                  "Use each document ID once.",
+                  "{b}"
+                ],
+                "answer": 0,
+                "feedback": "{a, b, a, a}",
+                "reference": "rank-rare-terms",
+                "topic": "Build an inverted index",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which operation finds documents containing both lamp and blue?",
+                "choices": [
+                  "Posting intersection.",
+                  "An intersection contains the shared IDs only.",
+                  "Sorting the query text.",
+                  "Posting union."
+                ],
+                "answer": 0,
+                "feedback": "Replacing the shorter posting with the longer.",
+                "reference": "rank-rare-terms",
+                "topic": "Build an inverted index",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "A term occurs in all N documents. What is its stated IDF weight?",
+                "choices": [
+                  "1",
+                  "0",
+                  "The ratio equals 1, and ln(1) plus 1 equals 1.",
+                  "N"
+                ],
+                "answer": 0,
+                "feedback": "ln(N+1)",
+                "reference": "rank-rare-terms",
+                "topic": "Weight terms by how many documents use them",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "How should two identical scores be ordered?",
+                "choices": [
+                  "By whichever document was indexed last.",
+                  "By raw URL length.",
+                  "A deterministic tie rule makes comparisons reproducible.",
+                  "By document ID ascending."
+                ],
+                "answer": 3,
+                "feedback": "By adding random noise to scores.",
+                "reference": "rank-rare-terms",
+                "topic": "Weight terms by how many documents use them",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which request might favor exact-match search?",
+                "choices": [
+                  "A paraphrase sharing no terms with the passage.",
+                  "A request mentioning only punctuation.",
+                  "A request containing a rare part code.",
+                  "Rare literal terms can strongly narrow posting lists."
+                ],
+                "answer": 2,
+                "feedback": "Every question the corpus cannot answer.",
+                "reference": "rank-rare-terms",
+                "topic": "Use the simplest baseline you can explain",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "When you compare a new ranker to keyword search, what should stay fixed?",
+                "choices": [
+                  "Only the model name.",
+                  "The exact score values from both systems.",
+                  "The corpus and the held-out queries.",
+                  "A fair comparison scores the same retrieval problem."
+                ],
+                "answer": 2,
+                "feedback": "The ranking produced by the original system.",
+                "reference": "rank-rare-terms",
+                "topic": "Use the simplest baseline you can explain",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What is the retrieval unit in this chapter?",
+                "choices": [
+                  "One named manual entry.",
+                  "One character from the corpus.",
+                  "An entire week of chat messages.",
+                  "The returned passage is what a learner can inspect for support."
+                ],
+                "answer": 0,
+                "feedback": "Each coordinate of the embedding.",
+                "reference": "rank-rare-terms",
+                "topic": "Define a passage and its identity",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "A query has no supporting text. What should its label list contain?",
+                "choices": [
+                  "An empty list identifies a no-answer example.",
+                  "No passage IDs.",
+                  "All passages with a matching word.",
+                  "The top prediction from the dense ranker."
+                ],
+                "answer": 1,
+                "feedback": "A placeholder relevant ID.",
+                "reference": "rank-rare-terms",
+                "topic": "Define a passage and its identity",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "What must share the case and punctuation rule?",
+                "choices": [
+                  "Only the holdout answers.",
+                  "Queries can only join postings if their normalized terms align.",
+                  "Only text that contains capital letters.",
+                  "Indexed document text and query text."
+                ],
+                "answer": 3,
+                "feedback": "Only quoted titles.",
+                "reference": "rank-rare-terms",
+                "topic": "Normalize without losing the original text",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does a passage ID preserve through text normalization?",
+                "choices": [
+                  "The ID links a result back to the record.",
+                  "A stable reference to the original entry.",
+                  "The rank position from a previous query.",
+                  "An exact count of all repeated tokens."
+                ],
+                "answer": 1,
+                "feedback": "The bytes of the transformed query.",
+                "reference": "rank-rare-terms",
+                "topic": "Normalize without losing the original text",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "If postings for t are {a, c}, what is df for t?",
+                "choices": [
+                  "Document frequency counts the distinct matching passages.",
+                  "2",
+                  "1",
+                  "3"
+                ],
+                "answer": 1,
+                "feedback": "0",
+                "reference": "rank-rare-terms",
+                "topic": "Build an inverted index",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "Why use a postings dictionary at query time?",
+                "choices": [
+                  "It retrains the embedding encoder for each query.",
+                  "Each query term can find matching IDs directly.",
+                  "A token key gives direct access to its matches.",
+                  "It avoids saving any passage IDs."
+                ],
+                "answer": 1,
+                "feedback": "It turns exact words into synonymous terms.",
+                "reference": "rank-rare-terms",
+                "topic": "Build an inverted index",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which term gets a larger weight if a corpus is fixed?",
+                "choices": [
+                  "The alphabetically first term.",
+                  "A smaller document frequency raises the ratio inside the log.",
+                  "A term present in every passage.",
+                  "A term found in fewer documents."
+                ],
+                "answer": 3,
+                "feedback": "The term with the longest spelling.",
+                "reference": "rank-rare-terms",
+                "topic": "Weight terms by how many documents use them",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "What happens when the same exact query term is repeated?",
+                "choices": [
+                  "Double the scores from that term every time.",
+                  "The baseline scores distinct matched terms.",
+                  "Delete its posting list.",
+                  "Count its contribution once."
+                ],
+                "answer": 3,
+                "feedback": "Skip the entire query.",
+                "reference": "rank-rare-terms",
+                "topic": "Weight terms by how many documents use them",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "What failure do you expect when a relevant entry shares no normalized terms with a question?",
+                "choices": [
+                  "The keyword baseline can miss that entry.",
+                  "A posting lookup cannot find terms outside its literal overlap.",
+                  "The query changes the stored passage text.",
+                  "Its IDF score is guaranteed highest."
+                ],
+                "answer": 0,
+                "feedback": "The relevant label disappears from the test.",
+                "reference": "rank-rare-terms",
+                "topic": "Use the simplest baseline you can explain",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why preserve the lexical result when testing embeddings?",
+                "choices": [
+                  "It is the official label for every question.",
+                  "The baseline provides an observable comparison.",
+                  "It shows which change in retrieval behavior improved or worsened the comparison.",
+                  "It is always an upper bound on dense recall."
+                ],
+                "answer": 2,
+                "feedback": "It makes the held-out results unnecessary.",
+                "reference": "rank-rare-terms",
+                "topic": "Use the simplest baseline you can explain",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "rank-embedding-probes",
+        "exercises": [
+          "pair-embedding-coordinates"
+        ],
+        "reading": {
+          "title": "Find paraphrases with embeddings",
+          "topic": "Trace vector similarity and learn what dense matches can and cannot tell you",
+          "sections": [
+            {
+              "title": "Use a learned vector for each text",
+              "text": "An embedding encodes text as a fixed-length numeric vector. A pretrained text encoder learned its coordinates during training elsewhere. Here the model is all-MiniLM-L6-v2 and the vector has 384 values. Encode passage titles plus text and questions with the same model, revision, and representation. A document vector can be computed once at indexing time. A new question then needs its own vector before it can be compared with the index. The fixed vectors in the ZIP let you test the ranker without installing the encoder."
+            },
+            {
+              "title": "Trace direction through cosine similarity",
+              "text": "For vectors of the same width, multiply matching coordinates and sum them to get the dot product. Divide by sqrt(sum(a²) × sum(b²)) to account for both vector lengths. Two nonzero vectors with the same direction have cosine 1. Perpendicular directions have cosine 0, and opposite directions have cosine −1. Return 0 for the project’s zero-norm case. A width mismatch is an error. Python zip silently stops at the shorter input, so validate dimensions before pairing them.",
+              "example": {
+                "code": "from math import sqrt\n\nquery = [2, 0]\ndocument = [3, 0]\ndot = sum(a*b for a, b in zip(query, document))\nprint(dot / sqrt(sum(a*a for a in query) * sum(b*b for b in document)))\n"
+              }
+            },
+            {
+              "title": "Decode the frozen fixture",
+              "text": "The encoder pools the output token vectors over real tokens, using the attention mask to exclude padding. It then scales each pooled vector by a positive row-specific factor and rounds coordinates to signed bytes. Multiplying either vector by a positive scalar cancels under exact cosine. Rounding changes direction a little, so the stored scores are approximate. Base64 turns those bytes into text for the ZIP. The supplied decoder reconstructs the 384 coordinates. Keep the same encoder, revision, and representation for a fresh query and indexed documents. The optional CPU helper reproduces the fixture and can encode a new question.",
+              "example": {
+                "code": "from base64 import b64decode\nfrom struct import unpack\n\nprint(unpack(\"3b\", b64decode(\"AX/+\")))\n"
+              }
+            },
+            {
+              "title": "Rank results and think about search cost",
+              "text": "In a small index compute cosine to all passages and sort by descending similarity, then tie-break by ID. The scoring work grows with passage count times vector width. This full scan is a reliable reference for a small corpus. Approximate indexes can reduce candidate work at larger scale and may miss a true neighbor. Evaluate that tradeoff before replacing the exact scan. High cosine indicates similarity under the encoder. A cartridge passage can score well on a duties question even if it only says where the cartridge is stored. Inspect the text for actual support."
+            },
+            {
+              "title": "Fuse ranks without mixing raw score units",
+              "text": "A keyword overlap score can exceed 1, while a cosine is bounded near −1 to 1. Adding raw scores would give their scales unintended influence. Reciprocal rank fusion contributes 1/(C + rank) for each appearance in each list, with rank starting at 1. An absent document gets no contribution from that list. With C=60, two appearances at rank 2 can outrank a single first place. Sort fused scores and check the result against the same labels. A fusion total is a different signal from cosine, so the dense cutoff does not apply to it.",
+              "example": {
+                "code": "print(1 / 61 > 2 / 62)\n"
+              }
+            }
+          ],
+          "run": "from math import sqrt\n\nquery = [2, 0]\ndocument = [3, 0]\ndot = sum(a*b for a, b in zip(query, document))\nprint(dot / sqrt(sum(a*a for a in query) * sum(b*b for b in document)))\n",
+          "checkpoint": {
+            "prompt": "The query is [1,0]. Compare [3,0], [0,2], and [-2,0] in order by cosine. What happens if the query is doubled?",
+            "reasoning": "Their scores are 1, 0, and −1. Doubling the query leaves cosine unchanged because its length and the dot product both double."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "What does the text encoder provide for a passage?",
+                "choices": [
+                  "A complete human relevance label.",
+                  "The encoder transforms one text into a common numeric space.",
+                  "A generated answer with citations.",
+                  "A vector with a fixed number of learned coordinates."
+                ],
+                "answer": 3,
+                "feedback": "A word count in each coordinate by definition.",
+                "reference": "rank-embedding-probes",
+                "topic": "Use a learned vector for each text",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "What must agree when encoding documents and queries?",
+                "choices": [
+                  "Comparable vectors require the same encoding pipeline.",
+                  "Encoder revision and representation.",
+                  "The number of words in every text.",
+                  "Each document’s final query rank."
+                ],
+                "answer": 1,
+                "feedback": "The exact raw terms used by both.",
+                "reference": "rank-embedding-probes",
+                "topic": "Use a learned vector for each text",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "What is the cosine of [2,0] and [3,0]?",
+                "choices": [
+                  "0",
+                  "6",
+                  "1",
+                  "The vectors are parallel in the same direction."
+                ],
+                "answer": 2,
+                "feedback": "−1",
+                "reference": "rank-embedding-probes",
+                "topic": "Trace direction through cosine similarity",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why validate widths before calling zip?",
+                "choices": [
+                  "zip pads all missing coordinates with zero.",
+                  "zip ignores unmatched trailing coordinates.",
+                  "zip normalizes vector norms automatically.",
+                  "Dimensions must align for the dot product to be meaningful."
+                ],
+                "answer": 1,
+                "feedback": "zip creates a trained embedding.",
+                "reference": "rank-embedding-probes",
+                "topic": "Trace direction through cosine similarity",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why does pooling use the attention mask?",
+                "choices": [
+                  "It sorts the final documents.",
+                  "It excludes padded positions from the mean.",
+                  "It makes each token the same word.",
+                  "Padding fills batch shape and should not add content."
+                ],
+                "answer": 1,
+                "feedback": "It injects the correct search label.",
+                "reference": "rank-embedding-probes",
+                "topic": "Decode the frozen fixture",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why can signed-byte row values approximate cosine directly?",
+                "choices": [
+                  "A scalar changes length, while rounding can still change direction.",
+                  "Every integer vector is normalized to unit length.",
+                  "Positive row scaling cancels, with some error from rounding.",
+                  "Base64 training removes all rounding error."
+                ],
+                "answer": 2,
+                "feedback": "All values represent calibrated probabilities.",
+                "reference": "rank-embedding-probes",
+                "topic": "Decode the frozen fixture",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "How many passages does this exact dense ranker score?",
+                "choices": [
+                  "All passages in the small corpus.",
+                  "Only the ones with the query’s exact words.",
+                  "A full scan compares every vector before sorting.",
+                  "Only the labeled correct documents."
+                ],
+                "answer": 0,
+                "feedback": "Only one passage per query.",
+                "reference": "rank-embedding-probes",
+                "topic": "Rank results and think about search cost",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "A nearest passage shares the topic but omits the requested fact. What should you conclude?",
+                "choices": [
+                  "Its high rank proves the fact appears there.",
+                  "Read the excerpt for the specific evidence.",
+                  "The label should be replaced with the predicted ID.",
+                  "Similarity and evidence support are different."
+                ],
+                "answer": 3,
+                "feedback": "The model must have trained on the question.",
+                "reference": "rank-embedding-probes",
+                "topic": "Rank results and think about search cost",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Why avoid adding raw keyword and cosine scores?",
+                "choices": [
+                  "Their units and ranges differ.",
+                  "Fusion can combine rank positions on the same basis.",
+                  "Their ranks cannot be displayed.",
+                  "Cosine scores always exceed keyword scores."
+                ],
+                "answer": 0,
+                "feedback": "Keyword scores are never numerical.",
+                "reference": "rank-embedding-probes",
+                "topic": "Fuse ranks without mixing raw score units",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the total for a passage ranked second by both methods with C=60?",
+                "choices": [
+                  "1/62",
+                  "2/60",
+                  "2/62",
+                  "Each list contributes one over 60 plus its rank."
+                ],
+                "answer": 2,
+                "feedback": "1/2",
+                "reference": "rank-embedding-probes",
+                "topic": "Fuse ranks without mixing raw score units",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "Which vectors can be computed before questions arrive?",
+                "choices": [
+                  "The stored passage vectors.",
+                  "Indexing encodes entries ahead of query time.",
+                  "The embeddings of unknown future questions.",
+                  "The ranking for every possible text."
+                ],
+                "answer": 0,
+                "feedback": "The answer labels generated by the user.",
+                "reference": "rank-embedding-probes",
+                "topic": "Use a learned vector for each text",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "How can a learner run the benchmark offline?",
+                "choices": [
+                  "Use the bundled vectors for the known passages and questions.",
+                  "Use an online encoder for every ranking.",
+                  "Approximate the encoder using random rows.",
+                  "The frozen fixture carries the numeric representation."
+                ],
+                "answer": 0,
+                "feedback": "Download a language model at each CLI call.",
+                "reference": "rank-embedding-probes",
+                "topic": "Use a learned vector for each text",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What is the cosine of [0,1] and [1,0]?",
+                "choices": [
+                  "−1",
+                  "1",
+                  "0",
+                  "Their dot product is zero."
+                ],
+                "answer": 2,
+                "feedback": "2",
+                "reference": "rank-embedding-probes",
+                "topic": "Trace direction through cosine similarity",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does the mission do when either vector has zero norm?",
+                "choices": [
+                  "Return 0.0.",
+                  "The project specifies a deterministic default.",
+                  "Assign the top possible similarity.",
+                  "Divide by zero and continue."
+                ],
+                "answer": 0,
+                "feedback": "Discard every other passage.",
+                "reference": "rank-embedding-probes",
+                "topic": "Trace direction through cosine similarity",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "What role does base64 serve in the fixture?",
+                "choices": [
+                  "Store the packed coordinates in a text format.",
+                  "Train the encoder from the corpus.",
+                  "The decoder recovers the signed bytes from a string.",
+                  "Create new semantic coordinates by itself."
+                ],
+                "answer": 0,
+                "feedback": "Add missing passage labels.",
+                "reference": "rank-embedding-probes",
+                "topic": "Decode the frozen fixture",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "What changes when the encoder revision changes?",
+                "choices": [
+                  "Regenerate both document and query vectors for a compatible comparison.",
+                  "The coordinate system and text processing must stay aligned.",
+                  "Keep old documents and new queries regardless of representation.",
+                  "Only update the title displayed in the README."
+                ],
+                "answer": 0,
+                "feedback": "Replace every relevance label with the highest score.",
+                "reference": "rank-embedding-probes",
+                "topic": "Decode the frozen fixture",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why might a large service try an approximate vector index?",
+                "choices": [
+                  "Reduce how many candidates are compared for each query.",
+                  "Less search work may trade off with exact-neighbor recovery.",
+                  "Remove the need for a baseline.",
+                  "Guarantee a more correct relevance label."
+                ],
+                "answer": 0,
+                "feedback": "Prevent vectors from storing signed values.",
+                "reference": "rank-embedding-probes",
+                "topic": "Rank results and think about search cost",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "How does the ranker break equal similarity scores?",
+                "choices": [
+                  "Largest document length.",
+                  "Use the same deterministic tie rule as the lexical ranker.",
+                  "Ascending document ID.",
+                  "Random order."
+                ],
+                "answer": 2,
+                "feedback": "Latest search time.",
+                "reference": "rank-embedding-probes",
+                "topic": "Rank results and think about search cost",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "What does a passage absent from one ranking contribute from that ranking?",
+                "choices": [
+                  "A cosine value of −1.",
+                  "A reciprocal score at rank one.",
+                  "The absent ID appears in no ranked position there.",
+                  "Zero."
+                ],
+                "answer": 3,
+                "feedback": "The average of all other passages.",
+                "reference": "rank-embedding-probes",
+                "topic": "Fuse ranks without mixing raw score units",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which evidence would establish whether fusion helped?",
+                "choices": [
+                  "Use comparable labels and metrics to judge the new method.",
+                  "A higher unnormalized sum by itself.",
+                  "Its measured results on the same labeled holdout.",
+                  "An arbitrary cutoff borrowed from cosine."
+                ],
+                "answer": 2,
+                "feedback": "A different corpus and a different metric.",
+                "reference": "rank-embedding-probes",
+                "topic": "Fuse ranks without mixing raw score units",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "quest": "compare-retrieval-metrics",
+        "exercises": [
+          "measure-partial-recall"
+        ],
+        "reading": {
+          "title": "Evaluate ranking and abstention",
+          "topic": "Distinguish incomplete retrieval, late retrieval, and unsupported queries",
+          "sections": [
+            {
+              "title": "Label the question before measuring the ranker",
+              "text": "Assign each question all passage IDs that contain evidence for its requested facts. A maintenance question can need two sources. An empty relevance list marks an unsupported question. The shipped validation and holdout contain different questions against the same 19 manual entries. Each has eight answerable and four unsupported examples. Use validation to choose the cutoff, then measure the frozen policy on holdout. The evaluation labels are visible for learning, so use fresh labels to evaluate any changes proposed after reading these results."
+            },
+            {
+              "title": "Measure how much of the needed evidence appears",
+              "text": "For one answerable query, take the first k retrieved IDs and intersect them with the expected set. Divide the number of distinct hits by the number of relevant IDs. With expected {a, b} and top [noise, a, other], Recall@3 is 0.5. Hit rate would record the presence of any relevant result. That can hide the second missing passage. When an answerable question retrieves nothing relevant, its recall is zero. An unsupported query has zero in the denominator and does not contribute to the ranking mean.",
+              "example": {
+                "code": "relevant = {\"a\", \"b\"}\ntop = [\"noise\", \"a\", \"other\"]\nprint(len(relevant & set(top)) / len(relevant))\n"
+              }
+            },
+            {
+              "title": "Reward a useful result appearing sooner",
+              "text": "Find the first relevant hit within the first k items. Reciprocal rank equals 1 divided by its one-based position. If the top list misses every relevant item, contribute zero. In [noise, a, other], the first relevant passage is second, so reciprocal rank is 0.5. Mean reciprocal rank, MRR@k, averages that value over answerable queries. Compute mean recall over those same queries. Give each query one vote even if it has several labels. Both means are undefined when there are no answerable queries. A result that moves a useful passage earlier can improve MRR while recall stays fixed.",
+              "example": {
+                "code": "relevant = {\"a\", \"b\"}\ntop = [\"noise\", \"a\", \"other\"]\nfirst = next(rank for rank, doc in enumerate(top, 1) if doc in relevant)\nprint(len(relevant & set(top)) / len(relevant), 1 / first)\n"
+              }
+            },
+            {
+              "title": "Freeze a no-answer policy on validation",
+              "text": "For the embedding ranker, accept a scored result when its top cosine is at least the cutoff. A query without a ranked result abstains. Among 0.00, 0.05, …, 1.00, and 1.01, choose the smallest cutoff strictly above every top score from unsupported validation queries. If those rows exist but have no ranked scores, choose 0.00. Without any unsupported validation labels, the mission refuses to choose a cutoff. The 1.01 endpoint rejects even a top score of 1.00. A score is a ranking signal, so the cutoff does not represent a probability. Keep this value unchanged when you evaluate holdout.",
+              "example": {
+                "code": "scores = [.10, .50]\ngrid = [step / 100 for step in range(0, 101, 5)] + [1.01]\nprint(next(cutoff for cutoff in grid if all(score < cutoff for score in scores)))\n"
+              }
+            },
+            {
+              "title": "Explain the error instead of tuning it away",
+              "text": "Compare all methods on the same held-out labels. For the dense gate, record false accepts among all unsupported questions and count how many answerable questions retained a relevant hit within k after the gate. An unsupported question can share an exact equipment code and still lack its requested fact. Use rankings.json and misses.csv to inspect the actual passage IDs. Explain which question, which required evidence, and what the returned text says. Propose a change you would test on development questions. A small fixed benchmark cannot tell you how often a general corpus will fail. The optional lookup command shows raw ranked passages for experimentation."
+            }
+          ],
+          "run": "relevant = {\"a\", \"b\"}\ntop = [\"noise\", \"a\", \"other\"]\nfirst = next(rank for rank, doc in enumerate(top, 1) if doc in relevant)\nprint(len(relevant & set(top)) / len(relevant), 1 / first)\n",
+          "checkpoint": {
+            "prompt": "A question needs a and b. Its first three results are [wrong, a, other]. Compute recall and reciprocal rank. How should you assess a separate question the corpus cannot answer?",
+            "reasoning": "Recall and reciprocal rank are both 0.5. The no-answer question has no relevance denominator. Check whether the validation-selected gate correctly abstains on it."
+          }
+        },
+        "quiz": {
+          "minimum": 8,
+          "variants": [
+            [
+              {
+                "prompt": "Where should the search cutoff be fitted?",
+                "choices": [
+                  "All questions combined after reporting results.",
+                  "Holdout questions after counting misses.",
+                  "The holdout measures the chosen rule on separate questions.",
+                  "Validation questions."
+                ],
+                "answer": 3,
+                "feedback": "Only whichever method wins.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Label the question before measuring the ranker",
+                "choiceOrder": [
+                  0,
+                  3,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "How do you label a question the manual cannot answer?",
+                "choices": [
+                  "Relevance represents actual source support.",
+                  "An empty relevant-ID list.",
+                  "The first passage returned by any model.",
+                  "A random ID of similar length."
+                ],
+                "answer": 1,
+                "feedback": "A duplicate of the closest title.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Label the question before measuring the ranker",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "Expected IDs are [a,b] and the top three are [x,a,a]. What is recall?",
+                "choices": [
+                  "0.333",
+                  "Only one distinct supporting passage was retrieved.",
+                  "0.5",
+                  "1.0"
+                ],
+                "answer": 2,
+                "feedback": "0.0",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Measure how much of the needed evidence appears",
+                "choiceOrder": [
+                  0,
+                  2,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "An answerable query has no relevant result in top three. What recall does it contribute?",
+                "choices": [
+                  "1",
+                  "None",
+                  "A miss still belongs in the answerable denominator.",
+                  "0"
+                ],
+                "answer": 3,
+                "feedback": "The number of unanswerable questions.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Measure how much of the needed evidence appears",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "The first relevant document is at rank 4. What is reciprocal rank at k=3?",
+                "choices": [
+                  "0",
+                  "1",
+                  "Results outside k do not contribute to this metric.",
+                  "0.25"
+                ],
+                "answer": 0,
+                "feedback": "0.333",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Reward a useful result appearing sooner",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Which change can improve MRR without improving Recall@3?",
+                "choices": [
+                  "Move the only retrieved supporting result from third to first.",
+                  "MRR rewards earlier first hits while recall counts recovered passages.",
+                  "Add a new unsupported question.",
+                  "Add a second supporting result within top three."
+                ],
+                "answer": 0,
+                "feedback": "Remove all relevant results.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Reward a useful result appearing sooner",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "The strongest unsupported validation match scores exactly .50. What is the smallest acceptable grid cutoff?",
+                "choices": [
+                  ".55",
+                  ".45",
+                  ".50",
+                  "A score equal to a cutoff is accepted, so choose the next larger grid point."
+                ],
+                "answer": 0,
+                "feedback": "1.01",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Freeze a no-answer policy on validation",
+                "choiceOrder": [
+                  1,
+                  2,
+                  3,
+                  0
+                ]
+              },
+              {
+                "prompt": "Every unsupported validation question has an empty ranking. What cutoff does the grid choose?",
+                "choices": [
+                  "1.01",
+                  "These queries already abstain, so the lowest point satisfies the rule.",
+                  "0.00",
+                  "0.05"
+                ],
+                "answer": 2,
+                "feedback": "No threshold can work.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Freeze a no-answer policy on validation",
+                "choiceOrder": [
+                  2,
+                  0,
+                  1,
+                  3
+                ]
+              },
+              {
+                "prompt": "One of four unsupported holdout questions was accepted. What false-accept rate should you log?",
+                "choices": [
+                  "25%",
+                  "The denominator is the four unsupported questions.",
+                  "0%",
+                  "8.3%"
+                ],
+                "answer": 0,
+                "feedback": "75%",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Explain the error instead of tuning it away",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "You find an unsupported cartridge question accepted on holdout. What next step preserves the evidence?",
+                "choices": [
+                  "Keep the original measured result and evaluate changes separately.",
+                  "Raise the cutoff and replace the original holdout report.",
+                  "Document the error and try a change on development data.",
+                  "Add the top passage to the question’s labels."
+                ],
+                "answer": 2,
+                "feedback": "Discard the question from holdout.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Explain the error instead of tuning it away",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ],
+            [
+              {
+                "prompt": "What information belongs in a relevance annotation?",
+                "choices": [
+                  "The annotation is the evidence target for testing.",
+                  "The passage IDs that support the requested facts.",
+                  "The elapsed time when the query was written.",
+                  "Only the model’s most confident prediction."
+                ],
+                "answer": 1,
+                "feedback": "The validation cutoff by itself.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Label the question before measuring the ranker",
+                "choiceOrder": [
+                  0,
+                  2,
+                  3,
+                  1
+                ]
+              },
+              {
+                "prompt": "Why keep one fixed manual and one shared holdout across rankers?",
+                "choices": [
+                  "The comparisons need the same retrieval problem.",
+                  "Only one method needs the test questions.",
+                  "Dense rankings can be used as labels for keyword search.",
+                  "Matched documents and labels make the scores comparable."
+                ],
+                "answer": 0,
+                "feedback": "Each ranker must see a different corpus.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Label the question before measuring the ranker",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "A question needs a, b, and c. Top two are a and x. What is Recall@2?",
+                "choices": [
+                  "1/2",
+                  "The denominator is all three supporting entries.",
+                  "2/3",
+                  "1/3"
+                ],
+                "answer": 3,
+                "feedback": "1",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Measure how much of the needed evidence appears",
+                "choiceOrder": [
+                  3,
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "prompt": "Why is a single hit insufficient evidence of full recall?",
+                "choices": [
+                  "The same query may require multiple passages.",
+                  "The first hit changes the cutoff.",
+                  "Partial recovery can return one correct passage and still miss another.",
+                  "Every query always has zero labels."
+                ],
+                "answer": 0,
+                "feedback": "Recall only measures document length.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Measure how much of the needed evidence appears",
+                "choiceOrder": [
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              },
+              {
+                "prompt": "The first supporting passage is third within top five. What is reciprocal rank?",
+                "choices": [
+                  "1/5",
+                  "Take the reciprocal of the first relevant position.",
+                  "1/3",
+                  "3"
+                ],
+                "answer": 2,
+                "feedback": "0",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Reward a useful result appearing sooner",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "No questions have any supporting document. What should the means be?",
+                "choices": [
+                  "Both zero because no predictions exist.",
+                  "Undefined for recall and MRR.",
+                  "Both perfect because no errors occurred.",
+                  "There are no answerable cases in the denominator."
+                ],
+                "answer": 1,
+                "feedback": "Use the mean rank of any corpus ID.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Reward a useful result appearing sooner",
+                "choiceOrder": [
+                  1,
+                  0,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Why include the upper grid point 1.01?",
+                "choices": [
+                  "It accepts all normalized scores.",
+                  "The acceptance condition includes equality.",
+                  "It permits rejecting a top cosine score of exactly 1.00.",
+                  "It calibrates cosine to a probability."
+                ],
+                "answer": 2,
+                "feedback": "It lets keyword overlap scores tune the dense ranker.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Freeze a no-answer policy on validation",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "A real result has score equal to the frozen cutoff. What happens?",
+                "choices": [
+                  "It always abstains.",
+                  "The acceptance condition is greater than or equal to the cutoff.",
+                  "The system refits the cutoff.",
+                  "It is accepted."
+                ],
+                "answer": 3,
+                "feedback": "The result becomes an unsupported label.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Freeze a no-answer policy on validation",
+                "choiceOrder": [
+                  0,
+                  1,
+                  3,
+                  2
+                ]
+              },
+              {
+                "prompt": "Which number measures how many answerable queries still have relevant results after the gate?",
+                "choices": [
+                  "The mean raw cosine of unsupported rows.",
+                  "Supported answerable hits.",
+                  "Check whether accepted ranks include a judged supporting passage.",
+                  "The number of documents in the index."
+                ],
+                "answer": 1,
+                "feedback": "False accepts among unsupported questions.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Explain the error instead of tuning it away",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "prompt": "Which source is best when explaining a specific retrieval miss?",
+                "choices": [
+                  "Only a headline average metric.",
+                  "The model download size.",
+                  "The actual ranked evidence helps diagnose what the system missed.",
+                  "The question, its expected passage IDs, and the retrieved passages."
+                ],
+                "answer": 3,
+                "feedback": "The fixed cutoff with no question text.",
+                "reference": "compare-retrieval-metrics",
+                "topic": "Explain the error instead of tuning it away",
+                "choiceOrder": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    ],
+    "test": {
+      "minimum": 7,
+      "variants": [
+        [
+          {
+            "prompt": "How many tokens does AB-07 yield under the mission rules?",
+            "choices": [
+              "Four: a, b, 0, 7.",
+              "Two: ab and 07.",
+              "The hyphen separates adjacent runs.",
+              "One: AB-07."
+            ],
+            "answer": 1,
+            "feedback": "Zero because it has punctuation.",
+            "reference": "rank-rare-terms",
+            "topic": "Normalize without losing the original text",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Only document p contains wind, while lamp appears in p and q. Which documents match both?",
+            "choices": [
+              "Intersect the two posting sets.",
+              "p only.",
+              "q only.",
+              "Both p and q."
+            ],
+            "answer": 1,
+            "feedback": "Neither.",
+            "reference": "rank-rare-terms",
+            "topic": "Build an inverted index",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "Why can a phrase with the right meaning have zero lexical score for a relevant document?",
+            "choices": [
+              "A relevance label removes its posting.",
+              "Weighted overlap needs common tokens.",
+              "It may share no normalized term with that document.",
+              "IDF always returns zero for rare terms."
+            ],
+            "answer": 2,
+            "feedback": "The document must be missing from the corpus.",
+            "reference": "rank-rare-terms",
+            "topic": "Use the simplest baseline you can explain",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Why encode a newly added passage with the same fixed encoder as existing passages?",
+            "choices": [
+              "The new passage must keep the last document’s ID.",
+              "All passage and query vectors need a comparable representation.",
+              "A different encoder can change the coordinate space.",
+              "The score will become an exact probability."
+            ],
+            "answer": 1,
+            "feedback": "The new text has to be the same length.",
+            "reference": "rank-embedding-probes",
+            "topic": "Use a learned vector for each text",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "How does cosine rank [3,0] and [-3,0] for query [1,0]?",
+            "choices": [
+              "The dot product preserves the sign and the norms are positive.",
+              "They tie because both norms are 3.",
+              "The positive direction comes first.",
+              "The negative direction comes first."
+            ],
+            "answer": 2,
+            "feedback": "Both scores are zero.",
+            "reference": "rank-embedding-probes",
+            "topic": "Trace direction through cosine similarity",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "What can make a passage rise under reciprocal rank fusion?",
+            "choices": [
+              "Being ranked by both methods contributes twice.",
+              "It appears in neither result list.",
+              "Every appearance earns a rank contribution.",
+              "Its lexical score accidentally uses larger units."
+            ],
+            "answer": 0,
+            "feedback": "A title is longer than every other one.",
+            "reference": "rank-embedding-probes",
+            "topic": "Fuse ranks without mixing raw score units",
+            "choiceOrder": [
+              1,
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "prompt": "Five relevant IDs are labeled. The first three results contain two distinct relevant IDs. What is Recall@3?",
+            "choices": [
+              "0.6",
+              "2/3",
+              "The denominator is all five supporting passages.",
+              "0.4"
+            ],
+            "answer": 3,
+            "feedback": "1.0",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Measure how much of the needed evidence appears",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "Moving the first relevant hit from rank three to rank two changes reciprocal rank to what?",
+            "choices": [
+              "From 1/2 to 1/3.",
+              "From 3 to 2.",
+              "Reciprocal rank is the inverse of one-based position.",
+              "From 1/3 to 1/2."
+            ],
+            "answer": 3,
+            "feedback": "It stays at 1/3.",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Reward a useful result appearing sooner",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "Why does a successful validation cutoff still need a holdout check?",
+            "choices": [
+              "A fixed rule can behave differently on unseen inputs.",
+              "Validation uses no ranker outputs.",
+              "A cutoff determines the actual relevance labels.",
+              "Unseen unsupported questions may have larger scores."
+            ],
+            "answer": 3,
+            "feedback": "The method ranks only validation questions after training.",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Freeze a no-answer policy on validation",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          }
+        ],
+        [
+          {
+            "prompt": "Two separate entries support different parts of one question. What ordering task should you test?",
+            "choices": [
+              "Whether all passages have the same title.",
+              "Whether the ranked results recover both stable IDs.",
+              "Whether the shorter entry rises regardless of relevance.",
+              "Multiple labels let recall measure completeness of retrieval."
+            ],
+            "answer": 1,
+            "feedback": "Whether the question contains each title unchanged.",
+            "reference": "rank-rare-terms",
+            "topic": "Define a passage and its identity",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "One matched token occurs in all four passages and another occurs in one. Which contributes more to a match?",
+            "choices": [
+              "Less frequent terms get higher inverse-document weight.",
+              "Both contribute exactly one.",
+              "The term appearing in one passage.",
+              "The term in all passages."
+            ],
+            "answer": 2,
+            "feedback": "Neither is scored.",
+            "reference": "rank-rare-terms",
+            "topic": "Weight terms by how many documents use them",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Two keyword documents get the same score and IDs are burner and alarm. Which ranks earlier?",
+            "choices": [
+              "Canonical ordering uses ascending ID.",
+              "The longest one regardless of ID.",
+              "burner",
+              "alarm"
+            ],
+            "answer": 3,
+            "feedback": "Neither can be ranked.",
+            "reference": "rank-rare-terms",
+            "topic": "Weight terms by how many documents use them",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "What does a zero-norm document score for a nonzero query in the course ranker?",
+            "choices": [
+              "Use the stated zero-norm fallback.",
+              "1.0",
+              "0.0",
+              "−1.0"
+            ],
+            "answer": 2,
+            "feedback": "Infinity",
+            "reference": "rank-embedding-probes",
+            "topic": "Trace direction through cosine similarity",
+            "choiceOrder": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prompt": "Which change would alter cosine even without rounding?",
+            "choices": [
+              "Negation reverses one vector’s direction.",
+              "Multiplying only the query by a positive number.",
+              "Multiplying both vectors by the same positive number.",
+              "Negating only one vector."
+            ],
+            "answer": 3,
+            "feedback": "Decoding base64 back into the same coordinates.",
+            "reference": "rank-embedding-probes",
+            "topic": "Decode the frozen fixture",
+            "choiceOrder": [
+              0,
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "A service with many more documents needs lower query cost. What could it measure before changing the index?",
+            "choices": [
+              "Measure the latency and accuracy tradeoff against exact search.",
+              "Whether a new index removes the need for relevance labels.",
+              "The speed and neighbor recall of an approximate candidate search.",
+              "Whether smaller word fonts make the vectors narrower."
+            ],
+            "answer": 2,
+            "feedback": "Whether every approximate result is automatically more relevant.",
+            "reference": "rank-embedding-probes",
+            "topic": "Rank results and think about search cost",
+            "choiceOrder": [
+              0,
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "prompt": "One answerable query has recall .5 and another has recall 0. Two are unsupported. What is mean recall?",
+            "choices": [
+              "Average across both answerable queries, including the miss.",
+              "0.25",
+              "0.5",
+              "0.125"
+            ],
+            "answer": 1,
+            "feedback": "0.0",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Measure how much of the needed evidence appears",
+            "choiceOrder": [
+              0,
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "prompt": "The no-answer validation scores are .35 and .64. What is the lowest acceptable grid cutoff?",
+            "choices": [
+              ".60",
+              "The next 0.05 step above the largest unsupported score is .65.",
+              ".64",
+              ".65"
+            ],
+            "answer": 3,
+            "feedback": ".70",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Freeze a no-answer policy on validation",
+            "choiceOrder": [
+              3,
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "prompt": "A passage about storage location ranks first for a question about import duties. What failure should you record?",
+            "choices": [
+              "The holdout should be relabeled to mark storage as a correct answer.",
+              "An unsupported result may pass the gate because names overlap strongly.",
+              "The exact object name establishes the duty rate.",
+              "A related passage can lack the specific evidence needed to answer."
+            ],
+            "answer": 1,
+            "feedback": "The service lost every document from its index.",
+            "reference": "compare-retrieval-metrics",
+            "topic": "Explain the error instead of tuning it away",
+            "choiceOrder": [
+              1,
+              0,
+              2,
+              3
+            ]
+          }
+        ]
+      ]
+    },
+    "mission": "atlas-manual-search"
   }
 ]

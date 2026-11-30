@@ -1,15 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BookOpen, Check, ChevronRight, ClipboardList, Code2, Compass, FileText, Flame, Gem, LockKeyhole, Map, MapPin, Menu, Mountain, Settings2, Shield, Sparkles } from 'lucide-react'
-import { beginnerQuest, chapters, founderQuest, quests, type ConceptQuest, type Quest } from './content'
-import { abandonTest, assessmentKey, buildCampaign, chapterKey, quizKey, recordAssessment, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, type ChapterPath, type Step, type StepKind } from './campaign'
+import { beginnerQuest, chapters, founderQuest, quests, type ConceptQuest } from './content'
+import { abandonTest, assessmentKey, buildCampaign, chapterKey, independentBuildKey, quizKey, recordAssessment, recordKey, resolveStep, scoreAssessment, stateLabels, stepId, stepLabels, type ChapterPath, type Step, type StepKind } from './campaign'
 import { AssessmentPage, ChapterReferences, ReadingPage } from './ChapterLearning'
 import { Delve, WorldEffect } from './Learning'
-import { loadProgress, recordKey, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
+import { loadProgress, saveProgress, saveRecovery, type AssessmentDraft, type Progress, type QuestRecord, type Track } from './progress'
 import { Dialog } from './Dialog'
 
 const QuestWorkspace = lazy(() => import('./QuestWorkspace').then(module => ({ default: module.QuestWorkspace })))
 const blankRecord: QuestRecord = {}
-const optional = (step: Step) => step.optional || step.kind === 'mission-variant' || step.kind === 'review'
+const optional = (step: Step) => step.optional || step.kind === 'review'
 
 type View = 'chapter' | 'map' | 'ledger'
 type SaveState = 'saved' | 'saving' | 'unavailable'
@@ -105,8 +105,7 @@ export function App() {
     }, 150)
   }, [])
 
-  function updateRecord(quest: Quest, change: (record: QuestRecord) => QuestRecord, redraw = true) {
-    const key = recordKey(quest)
+  function updateRecord(key: string, change: (record: QuestRecord) => QuestRecord, redraw = true) {
     update(value => ({ ...value, records: { ...value.records, [key]: change(value.records[key] ?? blankRecord) } }), redraw)
   }
 
@@ -120,7 +119,10 @@ export function App() {
   const next = remainingSteps.find(item => !optional(item)) ?? paths[paths.indexOf(path) + 1]?.steps[0]
   const { settings } = progress
   const quest = active.quest
-  const record = quest ? progress.records[recordKey(quest)] ?? blankRecord : blankRecord
+  const independentBuild = active.kind === 'mission-variant'
+  const recordId = quest ? (independentBuild ? independentBuildKey(quest) : recordKey(quest)) : ''
+  const record = progress.records[recordId] ?? blankRecord
+  const earlierDraft = independentBuild && quest ? progress.records[recordKey(quest)] : undefined
   const key = assessmentKey(chapter, active)
   const noteKey = chapterKey(chapter)
   const reading = progress.readings[key]
@@ -131,7 +133,7 @@ export function App() {
   const earlierRecord = earlierQuiz && progress.assessments[quizKey(chapter, active, earlierQuiz)]
   const activeTest = progress.activeTest?.key === key ? progress.activeTest : undefined
   const restored = paths.filter(item => item.restored)
-  const independent = quests.filter(item => progress.records[recordKey(item)]?.independentAt)
+  const independent = quests.filter(item => progress.records[recordKey(item)]?.independentAt || progress.records[independentBuildKey(item)]?.independentAt)
   const theme = { 'data-contrast': settings.contrast, 'data-reduced-motion': settings.reducedMotion, style: { '--editor-size': `${settings.fontSize}px` } as CSSProperties }
 
   function showChapter(kind?: StepKind, focusReadingSection = false) {
@@ -307,16 +309,16 @@ export function App() {
           </aside>
         </div>}
         {quest?.kind === 'delve' && <div className="delve-layout">
-          <Delve key={recordKey(quest)} quest={quest} record={record} onFinish={round => updateRecord(quest, item => ({
+          <Delve key={recordId} quest={quest} record={record} onFinish={round => updateRecord(recordId, item => ({
             ...item, completedAt: item.completedAt ?? Date.now(), delveRound: round, reviewedAt: item.reviewedAt ?? (round > 1 ? Date.now() : undefined),
           }))} />
           <div className="panel"><div className="panel-heading"><BookOpen size={16} /><h2>Review brief</h2></div><div className="feedback-body"><p>{quest.story}</p></div><WorldEffect quest={quest} record={record} /></div>
         </div>}
         {quest && quest.kind !== 'delve' && active.kind !== 'reading' && active.kind !== 'quiz' && <Suspense fallback={<div className="workspace-loading" role="status">Opening code workspace…</div>}>
           <QuestWorkspace key={active.id} quest={quest} record={record} phase={phase} mission={mission}
-            update={(change, redraw) => updateRecord(quest, change, redraw)} onMap={() => openView('map')} onReferences={() => setReferencesOpen(true)}
-            onNext={next && next.state !== 'locked' ? () => select(next.id) : undefined} nextLabel={next?.title}
-            onVariant={active.kind === 'mission' ? () => select(stepId('mission-variant', quest.id)) : undefined} />
+            independentBuild={independentBuild} regionRestored={path.restored} earlierDraft={earlierDraft}
+            update={(change, redraw) => updateRecord(recordId, change, redraw)} onMap={() => openView('map')} onReferences={() => setReferencesOpen(true)}
+            onNext={next && next.state !== 'locked' ? () => select(next.id) : undefined} nextLabel={next?.title} />
         </Suspense>}
         {active.kind !== 'reading' && active.kind !== 'quiz' && active.kind !== 'test' && next && <footer className="quest-footer chapter-footer">
           {next.state === 'locked' ? <span><LockKeyhole size={14} /> {next.title} · {next.reason}</span>

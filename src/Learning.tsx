@@ -153,14 +153,17 @@ export function Hints({ quest, phase, record, onHint, onSolution }: { quest: Cod
   </div>
 }
 
-export function WorldEffect({ quest, record, children }: { quest: Quest; record: QuestRecord; children?: ReactNode }) {
+export function WorldEffect({ quest, record, children, restored = Boolean(record.completedAt),
+  pending = 'Finish the quest and its explanation to restore this location.' }: {
+  quest: Quest; record: QuestRecord; children?: ReactNode; restored?: boolean; pending?: string
+}) {
   return <div className="feedback-body world-body">
-    <div className={'world-card ' + (record.completedAt ? 'restored' : '')}>
+    <div className={'world-card ' + (restored ? 'restored' : '')}>
       <div className="location-pin"><MapPin size={20} /></div>
       <h3>{quest.location}</h3>
     </div>
-    <div className="world-status"><RadioTower size={16} /><strong>{record.completedAt ? 'Restored' : 'Awaiting restoration'}</strong></div>
-    <p>{record.completedAt ? quest.effect : 'Finish the quest and its explanation to restore this location.'}</p>
+    <div className="world-status"><RadioTower size={16} /><strong>{restored ? 'Restored' : 'Awaiting restoration'}</strong></div>
+    <p>{restored ? quest.effect : pending}</p>
     {record.independentAt && <p className="success"><Check size={15} /> Independent mastery recorded</p>}
     {children}
   </div>
