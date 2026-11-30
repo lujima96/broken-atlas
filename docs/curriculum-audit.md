@@ -6,8 +6,8 @@ and the next chapter’s entry skills. The course also keeps the Skyport Courier
 resume point. Existing lesson versions, quiz answers, and recorded passes carry
 forward.
 
-The authored route now contains **21 chapters, 48 concept cycles, and 120
-versioned quests**. The five extension chapters follow the existing route so
+The authored course now contains **24 chapters, 55 concept cycles, and 137
+versioned quests**. Three of those chapters are branches (see below). The five extension chapters follow the existing route so
 earlier chapter order and progress keys remain stable. Their authoring sources
 live in `authoring/scripts/extension_lessons.py` and the project modules beside
 it; `course_extension.py` regenerates only those five chapter IDs.
@@ -66,6 +66,9 @@ beginner entry, chapter order, earned credit, and coding drafts stay stable.
 | The Model Workshop | Build temporal folds, keep preprocessing inside the search, compare boosted trees with simple baselines, and trace convolution, attention, and low-rank parameter counts. | Auditable model selection, a native CPU architecture smoke lab, and a pinned optional pretrained BERT adaptation workflow. Distinguish synthetic mechanics from claims about real-world quality. |
 | The Prompt Forge | Parse response envelopes, reject semantic input errors, handle refusal and truncation, and bound a read-only tool loop. | An injectable provider boundary with replay tests, fixed tool permissions, bounded retries, and a separate explicit live command using server credentials. |
 | The Answer Citadel | Check context-bound citation IDs and verbatim quotes, distinguish integrity from entailment, and calculate supported coverage and false accepts. | A grounded-answer pipeline over the existing manual, explicit abstention, a complete error denominator, and an independent two-source evidence requirement. |
+| The Clockwork Annex (branch after The Instrument Workshop) | Trace iterators and generators, prove a stage is lazy, write decorators with arguments, and guarantee cleanup with context managers. The mission combines a lazy batch pipeline, a retry decorator, and a transaction manager. | Idiomatic Python for streaming data and reusable cross-cutting behavior, used later by retries and transactions in the backend chapters. |
+| The Cartographer’s Trial (branch after The Relayworks) | Estimate Big-O, replace nested loops with hashing, keep a binary search invariant, recurse from a base case, and search graphs with a queue and a heap. The mission validates a link file and compares BFS with Dijkstra. | Interview problem-solving: state a brute-force cost, improve it, and test empty, duplicate, and tie cases. |
+| The Freight Exchange (branch after The Service Harbor) | Clamp page sizes, page with keyset cursors, rate-limit with a token bucket, cache with TTL and invalidation, and run retrying idempotent jobs. The mission tests each piece with an injected clock. | Backend-scale patterns that a system design interview expects, with a clear note on which parts need shared storage across workers. |
 | The Launch Spire | Parse runtime configuration, separate public versions from secrets, define deployment probes, and verify an integrated artifact manifest. | A service combining persistence, a fitted model, retrieval, and cited answers; a detected/recovered regression; a Docker artifact; a remote smoke command; and an operator-run cloud deployment exercise. |
 
 ## UI and content audit completed

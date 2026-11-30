@@ -12,7 +12,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTS = ['harbor-ledger', 'atlas-model-search', 'atlas-prompt-assistant',
-            'atlas-cited-answers', 'atlas-operations-capstone']
+            'atlas-cited-answers', 'atlas-operations-capstone',
+            'instrument-pipeline', 'relay-route-planner', 'freight-gateway']
 
 
 def run(arguments, directory):
@@ -44,7 +45,7 @@ def main():
                     run([sys.executable, '-m', 'ruff', 'check', 'policy.py', 'store.py', 'api.py'], directory)
                     run([sys.executable, '-m', 'mypy', '--ignore-missing-imports', 'policy.py', 'store.py', 'api.py'], directory)
                 print(f'PASS {id} / {phase}: clean ZIP, contract, regression, native checks', flush=True)
-    print('Verified all 10 extension project exports. No live provider or remote cloud requests were made.')
+    print(f'Verified all {2 * len(PROJECTS)} extension project exports. No live provider or remote cloud requests were made.')
 
 
 if __name__ == '__main__':

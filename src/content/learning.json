@@ -2856,6 +2856,136 @@
         }
       },
       "solution": "def recovery_checks(observed):\n    return all(observed.get(key) is True for key in [\"ready\",\"persisted\",\"parity\",\"authenticated\"])\n"
+    },
+    {
+      "id": "interview-readiness",
+      "title": "Lazy streams, graph search, and request budgets",
+      "sources": [
+        "clockwork-annex",
+        "cartographers-trial",
+        "freight-exchange"
+      ],
+      "questions": [
+        {
+          "prompt": "Stream records with iterators and generators · Repair case 1: which edit fixes the stated defect?",
+          "code": "# Every valid reading must be yielded, not just the first.\ndef valid(values):\n    for v in values:\n        if v >= 2:\n            return v",
+          "choices": [
+            "Replace return v with yield v.",
+            "Replace return v with break.",
+            "Wrap the for loop in list()."
+          ],
+          "answer": 0,
+          "feedback": "return ends the function after one value; yield hands back each valid value and resumes the loop."
+        },
+        {
+          "prompt": "Binary search and recursion · Trace case 1: what is printed?",
+          "code": "values = [1, 3, 5, 7, 9, 11]\nlo, hi = 0, len(values)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if values[mid] < 2 * 3:\n        lo = mid + 1\n    else:\n        hi = mid\nprint(lo)",
+          "choices": [
+            "3",
+            "2",
+            "6"
+          ],
+          "answer": 0,
+          "feedback": "mid is already known to be too small; keeping it in the range can stop the range from shrinking."
+        },
+        {
+          "prompt": "Cache reads and move slow work to a queue · Repair case 2: which edit fixes the stated defect?",
+          "code": "# Readers see an old report for up to 3 minutes after a save.\ndb.save(report)\nreturn 200",
+          "choices": [
+            "Delete the cached report key after the save commits.",
+            "Delete the cached key before validating the save.",
+            "Raise the TTL so the entry lives longer."
+          ],
+          "answer": 0,
+          "feedback": "A TTL alone leaves stale data visible; invalidate the key after the commit so the next read reloads it."
+        }
+      ],
+      "task": {
+        "filename": "main.py",
+        "entry": "reachable_within",
+        "starter": "def reachable_within(links, start, limit):\n    pass\n",
+        "objective": "Combine a queue, a seen set, and a budget.",
+        "rules": [
+          "links are [a, b] two-way pairs. Count distinct towers other than start reachable in at most limit hops.",
+          "A limit of 0 or less returns 0."
+        ],
+        "cases": [
+          {
+            "name": "Budget",
+            "args": [
+              [
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  "b",
+                  "c"
+                ],
+                [
+                  "c",
+                  "d"
+                ]
+              ],
+              "a",
+              2
+            ],
+            "expected": 2
+          },
+          {
+            "name": "Cycle",
+            "args": [
+              [
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  "b",
+                  "a"
+                ]
+              ],
+              "a",
+              5
+            ],
+            "expected": 1
+          },
+          {
+            "name": "Zero budget",
+            "args": [
+              [
+                [
+                  "a",
+                  "b"
+                ]
+              ],
+              "a",
+              0
+            ],
+            "expected": 0
+          },
+          {
+            "name": "Isolated",
+            "args": [
+              [],
+              "a",
+              3
+            ],
+            "expected": 0
+          }
+        ],
+        "explanation": {
+          "prompt": "Which evidence supports this change?",
+          "choices": [
+            "The stated boundary and failure cases agree with the contract.",
+            "One happy-path example prints a plausible value.",
+            "The implementation has more lines than the starter."
+          ],
+          "answer": 0,
+          "feedback": "Use the contract and observed outcomes, including a case that would fail before the change."
+        }
+      },
+      "solution": "from collections import deque\ndef reachable_within(links, start, limit):\n    graph = {}\n    for a, b in links:\n        graph.setdefault(a, []).append(b); graph.setdefault(b, []).append(a)\n    hops, queue = {start: 0}, deque([start])\n    while queue:\n        node = queue.popleft()\n        if hops[node] == limit: continue\n        for nxt in graph.get(node, []):\n            if nxt not in hops:\n                hops[nxt] = hops[node] + 1; queue.append(nxt)\n    return len(hops) - 1 if limit > 0 else 0\n"
     }
   ],
   "demonstrations": {
@@ -4589,6 +4719,294 @@
         }
       },
       "solution": "def public_release(config, db_ready, model_ready):\n    version=config.get(\"version\",\"\")\n    return {\"version\":version,\"ready\":bool(version) and db_ready and model_ready}\n",
+      "walkthrough": [
+        "Explain the changed requirement and trace one input through your implementation.",
+        "Show a boundary or failure case that the old behavior would get wrong. Describe the observed result.",
+        "Connect this change to your chapter project: explain where it belongs, a tradeoff, and how you would verify the full artifact."
+      ]
+    },
+    "clockwork-annex": {
+      "title": "Skip comment lines while batching a stream",
+      "task": {
+        "filename": "main.py",
+        "entry": "clean_batches",
+        "starter": "def clean_batches(lines, size):\n    pass\n",
+        "objective": "Skip comment lines while batching a stream",
+        "rules": [
+          "Strip each line. Skip blank lines and lines starting with \"#\".",
+          "Group the remaining lines into consecutive lists of at most size items; size is positive."
+        ],
+        "cases": [
+          {
+            "name": "Mixed",
+            "args": [
+              [
+                "a",
+                "# x",
+                "",
+                "b",
+                "c"
+              ],
+              2
+            ],
+            "expected": [
+              [
+                "a",
+                "b"
+              ],
+              [
+                "c"
+              ]
+            ]
+          },
+          {
+            "name": "Only comments",
+            "args": [
+              [
+                "#",
+                "# y"
+              ],
+              3
+            ],
+            "expected": []
+          },
+          {
+            "name": "Whitespace",
+            "args": [
+              [
+                "  a  ",
+                " "
+              ],
+              1
+            ],
+            "expected": [
+              [
+                "a"
+              ]
+            ]
+          },
+          {
+            "name": "Empty",
+            "args": [
+              [],
+              2
+            ],
+            "expected": []
+          }
+        ],
+        "explanation": {
+          "prompt": "Which evidence supports this change?",
+          "choices": [
+            "The stated boundary and failure cases agree with the contract.",
+            "One happy-path example prints a plausible value.",
+            "The implementation has more lines than the starter."
+          ],
+          "answer": 0,
+          "feedback": "Use the contract and observed outcomes, including a case that would fail before the change."
+        }
+      },
+      "solution": "def clean_batches(lines, size):\n    out, batch = [], []\n    for line in lines:\n        text = line.strip()\n        if not text or text.startswith(\"#\"): continue\n        batch.append(text)\n        if len(batch) == size:\n            out.append(batch); batch = []\n    if batch: out.append(batch)\n    return out\n",
+      "walkthrough": [
+        "Explain the changed requirement and trace one input through your implementation.",
+        "Show a boundary or failure case that the old behavior would get wrong. Describe the observed result.",
+        "Connect this change to your chapter project: explain where it belongs, a tradeoff, and how you would verify the full artifact."
+      ]
+    },
+    "cartographers-trial": {
+      "title": "Return the shortest route instead of its length",
+      "task": {
+        "filename": "main.py",
+        "entry": "route",
+        "starter": "def route(links, start, goal):\n    pass\n",
+        "objective": "Return the shortest route instead of its length",
+        "rules": [
+          "links are [a, b] two-way pairs. Use breadth-first search and explore neighbors in ascending name order.",
+          "Return the towers from start to goal, [start] when they are equal, or None when unreachable."
+        ],
+        "cases": [
+          {
+            "name": "Two hops",
+            "args": [
+              [
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  "b",
+                  "c"
+                ]
+              ],
+              "a",
+              "c"
+            ],
+            "expected": [
+              "a",
+              "b",
+              "c"
+            ]
+          },
+          {
+            "name": "Tie by name",
+            "args": [
+              [
+                [
+                  "a",
+                  "c"
+                ],
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  "b",
+                  "d"
+                ],
+                [
+                  "c",
+                  "d"
+                ]
+              ],
+              "a",
+              "d"
+            ],
+            "expected": [
+              "a",
+              "b",
+              "d"
+            ]
+          },
+          {
+            "name": "Same tower",
+            "args": [
+              [],
+              "a",
+              "a"
+            ],
+            "expected": [
+              "a"
+            ]
+          },
+          {
+            "name": "Unreachable",
+            "args": [
+              [
+                [
+                  "a",
+                  "b"
+                ]
+              ],
+              "a",
+              "z"
+            ],
+            "expected": null
+          }
+        ],
+        "explanation": {
+          "prompt": "Which evidence supports this change?",
+          "choices": [
+            "The stated boundary and failure cases agree with the contract.",
+            "One happy-path example prints a plausible value.",
+            "The implementation has more lines than the starter."
+          ],
+          "answer": 0,
+          "feedback": "Use the contract and observed outcomes, including a case that would fail before the change."
+        }
+      },
+      "solution": "from collections import deque\ndef route(links, start, goal):\n    graph = {}\n    for a, b in links:\n        graph.setdefault(a, []).append(b); graph.setdefault(b, []).append(a)\n    parent, queue = {start: None}, deque([start])\n    while queue:\n        node = queue.popleft()\n        if node == goal:\n            path = []\n            while node is not None:\n                path.append(node); node = parent[node]\n            return path[::-1]\n        for nxt in sorted(graph.get(node, [])):\n            if nxt not in parent:\n                parent[nxt] = node; queue.append(nxt)\n    return None\n",
+      "walkthrough": [
+        "Explain the changed requirement and trace one input through your implementation.",
+        "Show a boundary or failure case that the old behavior would get wrong. Describe the observed result.",
+        "Connect this change to your chapter project: explain where it belongs, a tradeoff, and how you would verify the full artifact."
+      ]
+    },
+    "freight-exchange": {
+      "title": "Add Retry-After to a fixed-window limiter",
+      "task": {
+        "filename": "main.py",
+        "entry": "window_status",
+        "starter": "def window_status(times, limit, window):\n    pass\n",
+        "objective": "Add Retry-After to a fixed-window limiter",
+        "rules": [
+          "Count requests per fixed window; a request at time t belongs to window t // window.",
+          "Return [status, retry_after] per request: [200, 0] within the limit, otherwise [429, seconds until the next window starts]."
+        ],
+        "cases": [
+          {
+            "name": "Over the limit",
+            "args": [
+              [
+                0,
+                1,
+                2,
+                10
+              ],
+              2,
+              10
+            ],
+            "expected": [
+              [
+                200,
+                0
+              ],
+              [
+                200,
+                0
+              ],
+              [
+                429,
+                8
+              ],
+              [
+                200,
+                0
+              ]
+            ]
+          },
+          {
+            "name": "Window edge",
+            "args": [
+              [
+                9,
+                10
+              ],
+              1,
+              10
+            ],
+            "expected": [
+              [
+                200,
+                0
+              ],
+              [
+                200,
+                0
+              ]
+            ]
+          },
+          {
+            "name": "Empty",
+            "args": [
+              [],
+              1,
+              10
+            ],
+            "expected": []
+          }
+        ],
+        "explanation": {
+          "prompt": "Which evidence supports this change?",
+          "choices": [
+            "The stated boundary and failure cases agree with the contract.",
+            "One happy-path example prints a plausible value.",
+            "The implementation has more lines than the starter."
+          ],
+          "answer": 0,
+          "feedback": "Use the contract and observed outcomes, including a case that would fail before the change."
+        },
+        "numericTolerance": 1e-09
+      },
+      "solution": "def window_status(times, limit, window):\n    counts, out = {}, []\n    for t in times:\n        w = t // window\n        counts[w] = counts.get(w, 0) + 1\n        out.append([200, 0] if counts[w] <= limit else [429, (w + 1) * window - t])\n    return out\n",
       "walkthrough": [
         "Explain the changed requirement and trace one input through your implementation.",
         "Show a boundary or failure case that the old behavior would get wrong. Describe the observed result.",

@@ -20787,5 +20787,2748 @@
       "answer": 0,
       "feedback": "An incomplete prerequisite remains part of the project evidence."
     }
+  },
+  {
+    "id": "stream-readings-lazily",
+    "chapter_id": "clockwork-annex",
+    "number": "22.1",
+    "version": 1,
+    "title": "Stream records with iterators and generators",
+    "competency": "Use the iterator protocol and generator functions to process records one at a time.",
+    "story": "The workshop log is too long to load at once. Each stage should pull one reading, transform it, and pass it on.",
+    "effect": "A lazy pipeline validates and batches readings without building a full list.",
+    "location": "The Clockwork Annex",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "first_valid",
+      "starter": "def first_valid(values, limit):\n    pass\n",
+      "objective": "Return the first limit nonnegative values, stopping as soon as enough are found.",
+      "rules": [
+        "Keep values with value >= 0 in encounter order. Stop the scan the moment you have limit values.",
+        "A limit of 0 or less returns [] without inspecting anything. Values after the stopping point may be malformed and must not be compared."
+      ],
+      "cases": [
+        {
+          "name": "Stops early",
+          "args": [
+            [
+              4,
+              -1,
+              2,
+              "bad"
+            ],
+            2
+          ],
+          "expected": [
+            4,
+            2
+          ]
+        },
+        {
+          "name": "Skips negatives",
+          "args": [
+            [
+              -3,
+              0,
+              7
+            ],
+            5
+          ],
+          "expected": [
+            0,
+            7
+          ]
+        },
+        {
+          "name": "Zero limit",
+          "args": [
+            [
+              "bad"
+            ],
+            0
+          ],
+          "expected": []
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            3
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why can a second loop over the same generator produce nothing?",
+        "choices": [
+          "A generator is a one-pass iterator that is exhausted after its last value.",
+          "Generators delete their input list.",
+          "A for loop resets every iterator automatically."
+        ],
+        "answer": 0,
+        "feedback": "Iterating consumes a generator; create a new one to iterate again."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "batches",
+      "starter": "def batches(values, size):\n    pass\n",
+      "objective": "Group values into consecutive lists of at most size items.",
+      "rules": [
+        "Keep order. The last batch may be shorter. Never produce an empty batch.",
+        "size is a positive integer. An empty input returns []."
+      ],
+      "cases": [
+        {
+          "name": "Even",
+          "args": [
+            [
+              1,
+              2,
+              3,
+              4
+            ],
+            2
+          ],
+          "expected": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "name": "Remainder",
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            2
+          ],
+          "expected": [
+            [
+              1,
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            3
+          ],
+          "expected": []
+        },
+        {
+          "name": "Large size",
+          "args": [
+            [
+              5
+            ],
+            10
+          ],
+          "expected": [
+            [
+              5
+            ]
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Loop over the input once and stop as soon as you have enough.",
+      "Skip a bad item with continue so later items still flow.",
+      "Do not look at values you no longer need: they may be malformed."
+    ],
+    "concept": "Use the iterator protocol and generator functions to process records one at a time.",
+    "example": {
+      "code": "def valid(values):\n    for value in values:\n        if value >= 0:\n            yield value\n\nstream = valid([3, -1, 0, 5])\nprint(next(stream))\nprint(list(stream))\n",
+      "note": "next consumes the first value; list collects only the values that remain."
+    },
+    "prediction": {
+      "prompt": "What does list(stream) print after the first next call?",
+      "choices": [
+        "[0, 5]",
+        "[3, 0, 5]",
+        "[]"
+      ],
+      "answer": 0,
+      "feedback": "The generator resumes after 3 and yields the remaining valid values."
+    }
+  },
+  {
+    "id": "stream-readings-lazily-exercise",
+    "chapter_id": "clockwork-annex",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Count without a list",
+    "competency": "Use the iterator protocol and generator functions to process records one at a time.",
+    "story": "The workshop log is too long to load at once. Each stage should pull one reading, transform it, and pass it on.",
+    "effect": "A lazy pipeline validates and batches readings without building a full list.",
+    "location": "The Clockwork Annex",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "count_positive",
+      "starter": "def count_positive(values):\n    pass\n",
+      "objective": "Count positive numbers from any iterable, including a generator.",
+      "rules": [
+        "Iterate once. Do not call len on values or convert it to a list.",
+        "Zero is not positive. An empty iterable returns 0."
+      ],
+      "cases": [
+        {
+          "name": "Mixed",
+          "args": [
+            [
+              3,
+              0,
+              -2,
+              5
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": 0
+        },
+        {
+          "name": "All zero",
+          "args": [
+            [
+              0,
+              0
+            ]
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Loop over the input once and stop as soon as you have enough.",
+      "Skip a bad item with continue so later items still flow.",
+      "Do not look at values you no longer need: they may be malformed."
+    ]
+  },
+  {
+    "id": "wrap-with-decorators",
+    "chapter_id": "clockwork-annex",
+    "number": "22.2",
+    "version": 1,
+    "title": "Wrap behavior with decorators and context managers",
+    "competency": "Add reusable behavior around functions and guarantee cleanup with context managers.",
+    "story": "Every instrument call needs a count, and every calibration must release its lock even when a reading fails.",
+    "effect": "Shared behavior lives in one decorator, and cleanup runs on success and failure.",
+    "location": "The Clockwork Annex",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "retry_calls",
+      "starter": "def retry_calls(outcomes, limit):\n    pass\n",
+      "objective": "Simulate a retry decorator: count attempts until success or the limit.",
+      "rules": [
+        "outcomes lists call results in order: \"ok\" or \"error\". Stop at the first \"ok\".",
+        "Never make more than limit attempts or more attempts than outcomes. Return [attempts, succeeded]. A limit below 1 makes no attempts."
+      ],
+      "cases": [
+        {
+          "name": "First try",
+          "args": [
+            [
+              "ok"
+            ],
+            3
+          ],
+          "expected": [
+            1,
+            true
+          ]
+        },
+        {
+          "name": "Second try",
+          "args": [
+            [
+              "error",
+              "ok"
+            ],
+            3
+          ],
+          "expected": [
+            2,
+            true
+          ]
+        },
+        {
+          "name": "Gives up",
+          "args": [
+            [
+              "error",
+              "error",
+              "ok"
+            ],
+            2
+          ],
+          "expected": [
+            2,
+            false
+          ]
+        },
+        {
+          "name": "No budget",
+          "args": [
+            [
+              "ok"
+            ],
+            0
+          ],
+          "expected": [
+            0,
+            false
+          ]
+        },
+        {
+          "name": "Runs out of outcomes",
+          "args": [
+            [
+              "error"
+            ],
+            3
+          ],
+          "expected": [
+            1,
+            false
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Why must a wrapper return func(*args)?",
+        "choices": [
+          "Otherwise the decorated function returns None to every caller.",
+          "Python requires every function to return a value.",
+          "The decorator runs only once at import."
+        ],
+        "answer": 0,
+        "feedback": "The wrapper replaces the original function, so it must pass back the original result."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "close_order",
+      "starter": "def close_order(resources, fail_at):\n    pass\n",
+      "objective": "Open resources in order and close them in reverse, as nested with blocks do.",
+      "rules": [
+        "Log \"open:name\" for each resource in order. If fail_at equals a name, stop after opening it. fail_at may be None.",
+        "Then log \"close:name\" for every opened resource in reverse order. Return the log."
+      ],
+      "cases": [
+        {
+          "name": "All open",
+          "args": [
+            [
+              "db",
+              "file"
+            ],
+            null
+          ],
+          "expected": [
+            "open:db",
+            "open:file",
+            "close:file",
+            "close:db"
+          ]
+        },
+        {
+          "name": "Fails at first",
+          "args": [
+            [
+              "db",
+              "file"
+            ],
+            "db"
+          ],
+          "expected": [
+            "open:db",
+            "close:db"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            null
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Track how many attempts have run and stop at the limit.",
+      "Stop at the first success; never make an attempt you were not allowed.",
+      "A limit below one means no attempt runs at all."
+    ],
+    "concept": "Add reusable behavior around functions and guarantee cleanup with context managers.",
+    "example": {
+      "code": "def counted(func):\n    def wrapper(*args):\n        wrapper.calls += 1\n        return func(*args)\n    wrapper.calls = 0\n    return wrapper\n\n@counted\ndef double(x):\n    return x * 2\n\ndouble(2)\ndouble(5)\nprint(double.calls)\n",
+      "note": "The decorator replaces double with a wrapper that counts calls and returns the original result."
+    },
+    "prediction": {
+      "prompt": "What is printed?",
+      "choices": [
+        "2",
+        "0",
+        "10"
+      ],
+      "answer": 0,
+      "feedback": "Each call to double goes through wrapper, which increments calls."
+    }
+  },
+  {
+    "id": "wrap-with-decorators-exercise",
+    "chapter_id": "clockwork-annex",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Clean up on failure",
+    "competency": "Add reusable behavior around functions and guarantee cleanup with context managers.",
+    "story": "Every instrument call needs a count, and every calibration must release its lock even when a reading fails.",
+    "effect": "Shared behavior lives in one decorator, and cleanup runs on success and failure.",
+    "location": "The Clockwork Annex",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "run_steps",
+      "starter": "def run_steps(steps):\n    pass\n",
+      "objective": "Record open and close around a list of steps, even when a step fails.",
+      "rules": [
+        "Return a log list. Append \"open\", then each step name in order. A step named \"fail\" is logged and stops the remaining steps.",
+        "Always append \"close\" last, after success or failure."
+      ],
+      "cases": [
+        {
+          "name": "Success",
+          "args": [
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expected": [
+            "open",
+            "a",
+            "b",
+            "close"
+          ]
+        },
+        {
+          "name": "Failure",
+          "args": [
+            [
+              "a",
+              "fail",
+              "b"
+            ]
+          ],
+          "expected": [
+            "open",
+            "a",
+            "fail",
+            "close"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": [
+            "open",
+            "close"
+          ]
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Track how many attempts have run and stop at the limit.",
+      "Stop at the first success; never make an attempt you were not allowed.",
+      "A limit below one means no attempt runs at all."
+    ]
+  },
+  {
+    "id": "instrument-pipeline",
+    "chapter_id": "clockwork-annex",
+    "number": "Mission",
+    "version": 1,
+    "kind": "boss",
+    "title": "Instrument Pipeline",
+    "competency": "Stream records lazily with generators, and wrap retries and cleanup in decorators and context managers.",
+    "story": "Finish a reproducible engineering artifact, then build its changed contract independently.",
+    "effect": "Stream records lazily with generators, and wrap retries and cleanup in decorators and context managers.",
+    "location": "The Clockwork Annex",
+    "task": {
+      "filename": "verify.py",
+      "starter": "from pathlib import Path\nfrom settings import BATCH_SIZE, MAX_CHARGE\nfrom stream import parse_readings, batched\nfrom tools import retry, transaction\n\n\ndef main():\n    lines = Path(\"data/readings.txt\").read_text().splitlines()\n    store = {}\n    timeouts = {\"remaining\": 1}\n    attempts = []\n\n    @retry(2)\n    def send(batch):\n        attempts.append(len(batch))\n        if timeouts[\"remaining\"]:\n            timeouts[\"remaining\"] -= 1\n            raise TimeoutError(\"simulated uplink timeout\")\n        return len(batch)\n\n    accepted = rejected = 0\n    for batch in batched(parse_readings(lines), BATCH_SIZE):\n        try:\n            with transaction(store):\n                for row in batch:\n                    if row[\"charge\"] > MAX_CHARGE:\n                        raise ValueError(\"charge above sensor range\")\n                    store[row[\"station\"]] = row[\"charge\"]\n                accepted += send(batch)\n        except ValueError:\n            rejected += len(batch)\n    print(f\"accepted={accepted} rejected={rejected} send_attempts={len(attempts)}\")\n    print(f\"north={store.get('north')} stations={sorted(store)}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "accepted=4 rejected=2 send_attempts=3\nnorth=40 stations=['bay', 'cove', 'north', 'south']\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "tools.py": "import functools\n\n\ndef retry(times, retry_on=(TimeoutError,)):\n    if times < 1:\n        raise ValueError(\"times must be positive\")\n\n    def decorate(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for attempt in range(1, times + 1):\n                try:\n                    return func(*args, **kwargs)\n                except retry_on:\n                    if attempt == times:\n                        raise\n        return wrapper\n    return decorate\n\n\nclass transaction:\n    def __init__(self, store):\n        self.store = store\n\n    def __enter__(self):\n        self.snapshot = dict(self.store)\n        return self.store\n\n    def __exit__(self, exc_type, exc, tb):\n        if exc_type is not None:\n            pass\n        return False\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "instrument-pipeline",
+        "files": {
+          "stream.py": "from settings import UNIQUE_STATIONS\n\ndef parse_readings(lines):\n    raise NotImplementedError('Implement the build contract.')\n\ndef batched(items, size):\n    raise NotImplementedError('Implement the build contract.')\n",
+          "tools.py": "import functools\n\ndef retry(times, retry_on=(TimeoutError,)):\n    raise NotImplementedError('Implement the build contract.')\n\nclass transaction:\n\n    def __init__(self, store):\n        raise NotImplementedError('Implement the build contract.')\n\n    def __enter__(self):\n        raise NotImplementedError('Implement the build contract.')\n\n    def __exit__(self, exc_type, exc, tb):\n        raise NotImplementedError('Implement the build contract.')\n",
+          "test_regression.py": "import unittest\n\nclass Regression(unittest.TestCase):\n    def test_required_boundary(self):\n        self.fail(\"Write the regression described in build-contract.md\")\n",
+          "README.md": "# Instrument Pipeline\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py reads data/readings.txt lazily, groups valid readings into batches,\nand writes each batch inside a transaction. A batch containing an out-of-range\ncharge is rolled back as a whole, so the earlier north reading survives. The\nuplink times out once and the retry decorator recovers. Change BATCH_SIZE or\nUNIQUE_STATIONS in settings.py and predict the new summary before running it.\n"
+        },
+        "assets": {
+          "settings.py": "BATCH_SIZE = 2\nMAX_CHARGE = 100\nUNIQUE_STATIONS = False\n",
+          "contract_tests.py": "import unittest\nfrom settings import UNIQUE_STATIONS\nfrom stream import parse_readings, batched\nfrom tools import retry, transaction\n\n\ndef stops_after(*values):\n    yield from values\n    raise AssertionError(\"read past the values this stage needed\")\n\n\nclass Contract(unittest.TestCase):\n    def test_parse_skips_malformed_lines_and_keeps_zero(self):\n        lines = [\"# station,charge\", \"\", \"a,0\", \"b,-1\", \"c,x\", \"d,1,2\", \" e , 7 \", \",3\", \"f,\\u0663\"]\n        self.assertEqual(list(parse_readings(lines)), [{\"station\": \"a\", \"charge\": 0}, {\"station\": \"e\", \"charge\": 7}])\n\n    def test_parse_is_lazy(self):\n        self.assertEqual(next(iter(parse_readings(stops_after(\"a,1\")))), {\"station\": \"a\", \"charge\": 1})\n\n    def test_duplicate_station_policy(self):\n        charges = [row[\"charge\"] for row in parse_readings([\"a,1\", \"b,5\", \"a,2\"])]\n        self.assertEqual(charges, [1, 5] if UNIQUE_STATIONS else [1, 5, 2])\n\n    def test_batches_keep_order_and_remainder(self):\n        self.assertEqual(list(batched(range(5), 2)), [[0, 1], [2, 3], [4]])\n        self.assertEqual(list(batched([], 3)), [])\n        with self.assertRaises(ValueError):\n            list(batched([1], 0))\n\n    def test_batching_is_lazy(self):\n        self.assertEqual(next(iter(batched(stops_after(1, 2), 2))), [1, 2])\n\n    def test_retry_bounds_attempts_and_reraises(self):\n        calls = []\n\n        @retry(3)\n        def always_slow():\n            calls.append(1)\n            raise TimeoutError(\"slow\")\n\n        with self.assertRaises(TimeoutError):\n            always_slow()\n        self.assertEqual(len(calls), 3)\n\n    def test_retry_skips_permanent_errors_and_keeps_metadata(self):\n        calls = []\n\n        @retry(3)\n        def invalid(value):\n            \"\"\"Docs.\"\"\"\n            calls.append(value)\n            raise ValueError(\"bad\")\n\n        with self.assertRaises(ValueError):\n            invalid(value=1)\n        self.assertEqual(calls, [1])\n        self.assertEqual((invalid.__name__, invalid.__doc__), (\"invalid\", \"Docs.\"))\n\n    def test_retry_returns_the_result(self):\n        outcomes = [TimeoutError(), \"ok\"]\n\n        @retry(2)\n        def flaky():\n            value = outcomes.pop(0)\n            if isinstance(value, Exception):\n                raise value\n            return value\n\n        self.assertEqual(flaky(), \"ok\")\n        with self.assertRaises(ValueError):\n            retry(0)\n\n    def test_transaction_commits_and_rolls_back(self):\n        store = {\"a\": 1}\n        with transaction(store) as active:\n            active[\"b\"] = 2\n        self.assertEqual(store, {\"a\": 1, \"b\": 2})\n        with self.assertRaises(KeyError):\n            with transaction(store):\n                store[\"a\"] = 9\n                del store[\"b\"]\n                raise KeyError(\"boom\")\n        self.assertEqual(store, {\"a\": 1, \"b\": 2})\n",
+          "data/readings.txt": "# station,charge\nnorth,40\nsouth,0\neast,abc\nwest,-3\n\nnorth,55\nridge,140\ncove,7\nbay,12\n",
+          "build-contract.md": "# Instrument pipeline contract\n\nImplement stream.parse_readings(lines), stream.batched(items, size),\ntools.retry(times, retry_on=(TimeoutError,)), and tools.transaction(store).\n\nparse_readings is a generator. For each line, strip whitespace and skip blank\nlines and lines starting with \"#\". Split on commas; require exactly two fields,\neach stripped. The station must be nonempty and the charge must be ASCII digits\nonly (so \"-3\", \"1.5\", and non-ASCII digits are skipped). Yield\n{\"station\": name, \"charge\": int(charge)}. UNIQUE_STATIONS is False: when\ntrue, keep only the first valid reading for each station. Never read further\nthan the caller asks.\n\nbatched is a generator that yields consecutive lists of at most size items and\nnever an empty list. size < 1 raises ValueError. It must not pull the next\nitem before yielding a full batch.\n\nretry(times) returns a decorator. times < 1 raises ValueError immediately. The\nwrapper forwards positional and keyword arguments, returns the function result,\nretries only exceptions in retry_on, makes at most times attempts, and\nre-raises the last error. Other exceptions propagate on the first attempt.\nUse functools.wraps so __name__ and __doc__ are preserved.\n\ntransaction(store) is a context manager over a dictionary. __enter__ snapshots\nthe dictionary and returns the same store object. On a clean exit keep the\nchanges. When the body raises, restore the snapshot in place and let the\nexception propagate.\n\nverify.py streams data/readings.txt in batches of BATCH_SIZE=2, rejects a\nwhole batch inside a transaction when a charge exceeds MAX_CHARGE, and sends\naccepted batches through a retried uplink that times out once. Write the\nregression described in test_regression.py: a failed transaction must restore\nthe previous store. The independent build keeps only the first reading per\nstation and uses batches of three.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it."
+    },
+    "transfer": {
+      "filename": "verify.py",
+      "starter": "from pathlib import Path\nfrom settings import BATCH_SIZE, MAX_CHARGE\nfrom stream import parse_readings, batched\nfrom tools import retry, transaction\n\n\ndef main():\n    lines = Path(\"data/readings.txt\").read_text().splitlines()\n    store = {}\n    timeouts = {\"remaining\": 1}\n    attempts = []\n\n    @retry(2)\n    def send(batch):\n        attempts.append(len(batch))\n        if timeouts[\"remaining\"]:\n            timeouts[\"remaining\"] -= 1\n            raise TimeoutError(\"simulated uplink timeout\")\n        return len(batch)\n\n    accepted = rejected = 0\n    for batch in batched(parse_readings(lines), BATCH_SIZE):\n        try:\n            with transaction(store):\n                for row in batch:\n                    if row[\"charge\"] > MAX_CHARGE:\n                        raise ValueError(\"charge above sensor range\")\n                    store[row[\"station\"]] = row[\"charge\"]\n                accepted += send(batch)\n        except ValueError:\n            rejected += len(batch)\n    print(f\"accepted={accepted} rejected={rejected} send_attempts={len(attempts)}\")\n    print(f\"north={store.get('north')} stations={sorted(store)}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "accepted=2 rejected=3 send_attempts=2\nnorth=None stations=['bay', 'cove']\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "tools.py": "import functools\n\n\ndef retry(times, retry_on=(TimeoutError,)):\n    if times < 1:\n        raise ValueError(\"times must be positive\")\n\n    def decorate(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            for attempt in range(1, times + 1):\n                try:\n                    return func(*args, **kwargs)\n                except retry_on:\n                    if attempt == times:\n                        raise\n        return wrapper\n    return decorate\n\n\nclass transaction:\n    def __init__(self, store):\n        self.store = store\n\n    def __enter__(self):\n        self.snapshot = dict(self.store)\n        return self.store\n\n    def __exit__(self, exc_type, exc, tb):\n        if exc_type is not None:\n            pass\n        return False\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "instrument-pipeline-independent",
+        "files": {
+          "stream.py": "",
+          "tools.py": "",
+          "test_regression.py": "",
+          "README.md": "# Instrument Pipeline\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py reads data/readings.txt lazily, groups valid readings into batches,\nand writes each batch inside a transaction. A batch containing an out-of-range\ncharge is rolled back as a whole, so the earlier north reading survives. The\nuplink times out once and the retry decorator recovers. Change BATCH_SIZE or\nUNIQUE_STATIONS in settings.py and predict the new summary before running it.\n"
+        },
+        "assets": {
+          "settings.py": "BATCH_SIZE = 3\nMAX_CHARGE = 100\nUNIQUE_STATIONS = True\n",
+          "contract_tests.py": "import unittest\nfrom settings import UNIQUE_STATIONS\nfrom stream import parse_readings, batched\nfrom tools import retry, transaction\n\n\ndef stops_after(*values):\n    yield from values\n    raise AssertionError(\"read past the values this stage needed\")\n\n\nclass Contract(unittest.TestCase):\n    def test_parse_skips_malformed_lines_and_keeps_zero(self):\n        lines = [\"# station,charge\", \"\", \"a,0\", \"b,-1\", \"c,x\", \"d,1,2\", \" e , 7 \", \",3\", \"f,\\u0663\"]\n        self.assertEqual(list(parse_readings(lines)), [{\"station\": \"a\", \"charge\": 0}, {\"station\": \"e\", \"charge\": 7}])\n\n    def test_parse_is_lazy(self):\n        self.assertEqual(next(iter(parse_readings(stops_after(\"a,1\")))), {\"station\": \"a\", \"charge\": 1})\n\n    def test_duplicate_station_policy(self):\n        charges = [row[\"charge\"] for row in parse_readings([\"a,1\", \"b,5\", \"a,2\"])]\n        self.assertEqual(charges, [1, 5] if UNIQUE_STATIONS else [1, 5, 2])\n\n    def test_batches_keep_order_and_remainder(self):\n        self.assertEqual(list(batched(range(5), 2)), [[0, 1], [2, 3], [4]])\n        self.assertEqual(list(batched([], 3)), [])\n        with self.assertRaises(ValueError):\n            list(batched([1], 0))\n\n    def test_batching_is_lazy(self):\n        self.assertEqual(next(iter(batched(stops_after(1, 2), 2))), [1, 2])\n\n    def test_retry_bounds_attempts_and_reraises(self):\n        calls = []\n\n        @retry(3)\n        def always_slow():\n            calls.append(1)\n            raise TimeoutError(\"slow\")\n\n        with self.assertRaises(TimeoutError):\n            always_slow()\n        self.assertEqual(len(calls), 3)\n\n    def test_retry_skips_permanent_errors_and_keeps_metadata(self):\n        calls = []\n\n        @retry(3)\n        def invalid(value):\n            \"\"\"Docs.\"\"\"\n            calls.append(value)\n            raise ValueError(\"bad\")\n\n        with self.assertRaises(ValueError):\n            invalid(value=1)\n        self.assertEqual(calls, [1])\n        self.assertEqual((invalid.__name__, invalid.__doc__), (\"invalid\", \"Docs.\"))\n\n    def test_retry_returns_the_result(self):\n        outcomes = [TimeoutError(), \"ok\"]\n\n        @retry(2)\n        def flaky():\n            value = outcomes.pop(0)\n            if isinstance(value, Exception):\n                raise value\n            return value\n\n        self.assertEqual(flaky(), \"ok\")\n        with self.assertRaises(ValueError):\n            retry(0)\n\n    def test_transaction_commits_and_rolls_back(self):\n        store = {\"a\": 1}\n        with transaction(store) as active:\n            active[\"b\"] = 2\n        self.assertEqual(store, {\"a\": 1, \"b\": 2})\n        with self.assertRaises(KeyError):\n            with transaction(store):\n                store[\"a\"] = 9\n                del store[\"b\"]\n                raise KeyError(\"boom\")\n        self.assertEqual(store, {\"a\": 1, \"b\": 2})\n",
+          "data/readings.txt": "# station,charge\nnorth,40\nsouth,0\neast,abc\nwest,-3\n\nnorth,55\nridge,140\ncove,7\nbay,12\n",
+          "build-contract.md": "# Instrument pipeline contract\n\nImplement stream.parse_readings(lines), stream.batched(items, size),\ntools.retry(times, retry_on=(TimeoutError,)), and tools.transaction(store).\n\nparse_readings is a generator. For each line, strip whitespace and skip blank\nlines and lines starting with \"#\". Split on commas; require exactly two fields,\neach stripped. The station must be nonempty and the charge must be ASCII digits\nonly (so \"-3\", \"1.5\", and non-ASCII digits are skipped). Yield\n{\"station\": name, \"charge\": int(charge)}. UNIQUE_STATIONS is True: when\ntrue, keep only the first valid reading for each station. Never read further\nthan the caller asks.\n\nbatched is a generator that yields consecutive lists of at most size items and\nnever an empty list. size < 1 raises ValueError. It must not pull the next\nitem before yielding a full batch.\n\nretry(times) returns a decorator. times < 1 raises ValueError immediately. The\nwrapper forwards positional and keyword arguments, returns the function result,\nretries only exceptions in retry_on, makes at most times attempts, and\nre-raises the last error. Other exceptions propagate on the first attempt.\nUse functools.wraps so __name__ and __doc__ are preserved.\n\ntransaction(store) is a context manager over a dictionary. __enter__ snapshots\nthe dictionary and returns the same store object. On a clean exit keep the\nchanges. When the body raises, restore the snapshot in place and let the\nexception propagate.\n\nverify.py streams data/readings.txt in batches of BATCH_SIZE=3, rejects a\nwhole batch inside a transaction when a charge exceeds MAX_CHARGE, and sends\naccepted batches through a retried uplink that times out once. Write the\nregression described in test_regression.py: a failed transaction must restore\nthe previous store. The independent build keeps only the first reading per\nstation and uses batches of three.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it.",
+      "independentFiles": [
+        "stream.py",
+        "tools.py",
+        "test_regression.py"
+      ]
+    },
+    "hints": [
+      "Read the interface and run one provided check before implementing.",
+      "Separate boundary validation from computation and external I/O.",
+      "Use a failing regression to locate the smallest broken contract."
+    ],
+    "concept": "Stream records lazily with generators, and wrap retries and cleanup in decorators and context managers.",
+    "example": {
+      "code": "def valid(values):\n    for value in values:\n        if value >= 0:\n            yield value\n\nstream = valid([3, -1, 0, 5])\nprint(next(stream))\nprint(list(stream))\n",
+      "note": "The chapter examples establish the project prerequisites."
+    },
+    "prediction": {
+      "prompt": "What should happen when a required release check fails?",
+      "choices": [
+        "Keep the failure visible and repair the contract before recording completion.",
+        "Delete the check and keep the same claim.",
+        "Report success because another check passed."
+      ],
+      "answer": 0,
+      "feedback": "An incomplete prerequisite remains part of the project evidence."
+    }
+  },
+  {
+    "id": "count-the-work",
+    "chapter_id": "cartographers-trial",
+    "number": "23.1",
+    "version": 1,
+    "title": "Count the work: complexity and hashing",
+    "competency": "Estimate how running time grows and choose sets and dictionaries for fast lookups.",
+    "story": "The route clerk compares every manifest with every other manifest. With ten thousand entries the night shift never finishes.",
+    "effect": "Duplicate and pair checks run in one pass with a set or dictionary instead of nested loops.",
+    "location": "The Cartographer’s Trial",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "pair_with_sum",
+      "starter": "def pair_with_sum(values, target):\n    pass\n",
+      "objective": "Return the indices of the first pair that adds to target, in one pass.",
+      "rules": [
+        "Return [i, j] with i < j and values[i] + values[j] == target. Choose the smallest j; for that j, the smallest i.",
+        "Return None when no pair exists. An index never pairs with itself."
+      ],
+      "cases": [
+        {
+          "name": "Found",
+          "args": [
+            [
+              2,
+              7,
+              11,
+              15
+            ],
+            9
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "Same value twice",
+          "args": [
+            [
+              3,
+              3
+            ],
+            6
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "No self pair",
+          "args": [
+            [
+              3
+            ],
+            6
+          ],
+          "expected": null
+        },
+        {
+          "name": "Smallest i",
+          "args": [
+            [
+              2,
+              2,
+              3
+            ],
+            5
+          ],
+          "expected": [
+            0,
+            2
+          ]
+        },
+        {
+          "name": "Negative",
+          "args": [
+            [
+              -2,
+              8,
+              4
+            ],
+            6
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            1
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Why does a set make this scan O(n) on average?",
+        "choices": [
+          "Each membership check and insert takes constant time on average, so total work grows with the number of names.",
+          "Sets sort their items, so lookups are free.",
+          "A set stops the loop after the first duplicate."
+        ],
+        "answer": 0,
+        "feedback": "Hashing finds an item without scanning the others; n items cost about n checks."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "most_common",
+      "starter": "def most_common(words):\n    pass\n",
+      "objective": "Return the most frequent word, breaking ties by first appearance.",
+      "rules": [
+        "Count with a dictionary in one pass. On equal counts return the word that appeared first.",
+        "Return None for an empty list."
+      ],
+      "cases": [
+        {
+          "name": "Clear winner",
+          "args": [
+            [
+              "a",
+              "b",
+              "a"
+            ]
+          ],
+          "expected": "a"
+        },
+        {
+          "name": "Tie by first appearance",
+          "args": [
+            [
+              "b",
+              "a",
+              "a",
+              "b"
+            ]
+          ],
+          "expected": "b"
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": null
+        },
+        {
+          "name": "Single",
+          "args": [
+            [
+              "x"
+            ]
+          ],
+          "expected": "x"
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Ask what you need to remember about earlier items.",
+      "Store earlier items in a dictionary keyed by the value you will look up.",
+      "Check before you insert so an item never pairs with itself."
+    ],
+    "concept": "Estimate how running time grows and choose sets and dictionaries for fast lookups.",
+    "example": {
+      "code": "stations = [\"ash\", \"bay\", \"cove\", \"bay\"]\nseen = set()\nfor name in stations:\n    if name in seen:\n        print(\"duplicate\", name)\n    seen.add(name)\nprint(len(seen))\n",
+      "note": "Set membership is checked once per name, so the scan is a single pass."
+    },
+    "prediction": {
+      "prompt": "What is the last line printed?",
+      "choices": [
+        "3",
+        "4",
+        "2"
+      ],
+      "answer": 0,
+      "feedback": "The set holds ash, bay, and cove; the second bay is not added again."
+    }
+  },
+  {
+    "id": "count-the-work-exercise",
+    "chapter_id": "cartographers-trial",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Find the first repeat",
+    "competency": "Estimate how running time grows and choose sets and dictionaries for fast lookups.",
+    "story": "The route clerk compares every manifest with every other manifest. With ten thousand entries the night shift never finishes.",
+    "effect": "Duplicate and pair checks run in one pass with a set or dictionary instead of nested loops.",
+    "location": "The Cartographer’s Trial",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "first_repeat",
+      "starter": "def first_repeat(items):\n    pass\n",
+      "objective": "Return the first item that appears for a second time, or None.",
+      "rules": [
+        "Scan once from left to right. Return the item whose second occurrence comes earliest.",
+        "Items are hashable strings or integers."
+      ],
+      "cases": [
+        {
+          "name": "Repeat",
+          "args": [
+            [
+              "a",
+              "b",
+              "a",
+              "b"
+            ]
+          ],
+          "expected": "a"
+        },
+        {
+          "name": "Earliest second occurrence",
+          "args": [
+            [
+              "a",
+              "b",
+              "b",
+              "a"
+            ]
+          ],
+          "expected": "b"
+        },
+        {
+          "name": "None",
+          "args": [
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expected": null
+        },
+        {
+          "name": "Empty",
+          "args": [
+            []
+          ],
+          "expected": null
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Ask what you need to remember about earlier items.",
+      "Store earlier items in a dictionary keyed by the value you will look up.",
+      "Check before you insert so an item never pairs with itself."
+    ]
+  },
+  {
+    "id": "search-sorted-data",
+    "chapter_id": "cartographers-trial",
+    "number": "23.2",
+    "version": 1,
+    "title": "Binary search and recursion",
+    "competency": "Halve a sorted search space with an invariant, and solve problems recursively from a base case.",
+    "story": "The tide tables are sorted by time, yet the clerk still reads them from the top for every question.",
+    "effect": "Lookups on sorted data take O(log n) steps, and recursive solutions stop at a clear base case.",
+    "location": "The Cartographer’s Trial",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "lower_bound",
+      "starter": "def lower_bound(values, target):\n    pass\n",
+      "objective": "Return the first index whose value is at least target in a sorted list.",
+      "rules": [
+        "values is sorted ascending and may contain duplicates. Return len(values) when every value is smaller.",
+        "Use binary search with O(log n) steps. Do not use bisect, index, or a linear scan."
+      ],
+      "cases": [
+        {
+          "name": "Present",
+          "args": [
+            [
+              2,
+              5,
+              8,
+              12
+            ],
+            8
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Duplicates",
+          "args": [
+            [
+              1,
+              3,
+              3,
+              3,
+              9
+            ],
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "name": "Between",
+          "args": [
+            [
+              2,
+              5,
+              8
+            ],
+            6
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Past end",
+          "args": [
+            [
+              2,
+              5
+            ],
+            9
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Before start",
+          "args": [
+            [
+              2,
+              5
+            ],
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            4
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "Why must the data be sorted for binary search?",
+        "choices": [
+          "A comparison with the middle tells you which half cannot hold the target only when order is guaranteed.",
+          "Sorting makes list indexing faster.",
+          "An unsorted list raises an error inside a while loop."
+        ],
+        "answer": 0,
+        "feedback": "The invariant depends on every value left of lo being too small."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "count_in_range",
+      "starter": "def count_in_range(values, low, high):\n    pass\n",
+      "objective": "Count sorted values v with low <= v <= high using two binary searches.",
+      "rules": [
+        "values is sorted ascending. Return 0 when low > high.",
+        "Find the first index with a value >= low and the first index with a value > high, then subtract."
+      ],
+      "cases": [
+        {
+          "name": "Middle",
+          "args": [
+            [
+              1,
+              3,
+              3,
+              5,
+              8
+            ],
+            3,
+            5
+          ],
+          "expected": 3
+        },
+        {
+          "name": "None",
+          "args": [
+            [
+              1,
+              2
+            ],
+            5,
+            9
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Reversed bounds",
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            3,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "name": "All equal",
+          "args": [
+            [
+              4,
+              4
+            ],
+            4,
+            4
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            0,
+            1
+          ],
+          "expected": 0
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Keep a half-open range [lo, hi) of candidate positions.",
+      "If the middle value is too small, move lo to mid + 1; otherwise move hi to mid.",
+      "Stop when lo == hi. lo is the answer, even when it equals len(values)."
+    ],
+    "concept": "Halve a sorted search space with an invariant, and solve problems recursively from a base case.",
+    "example": {
+      "code": "times = [2, 5, 8, 12, 16, 23]\nlo, hi = 0, len(times)\nsteps = 0\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    steps += 1\n    if times[mid] < 12:\n        lo = mid + 1\n    else:\n        hi = mid\nprint(lo, steps)\n",
+      "note": "Each step halves the candidate range [lo, hi); lo ends at the first position whose value is at least 12."
+    },
+    "prediction": {
+      "prompt": "What is printed?",
+      "choices": [
+        "3 3",
+        "3 6",
+        "4 3"
+      ],
+      "answer": 0,
+      "feedback": "Index 3 holds 12, and three halvings shrink six candidates to none."
+    }
+  },
+  {
+    "id": "search-sorted-data-exercise",
+    "chapter_id": "cartographers-trial",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Recursive digit sum",
+    "competency": "Halve a sorted search space with an invariant, and solve problems recursively from a base case.",
+    "story": "The tide tables are sorted by time, yet the clerk still reads them from the top for every question.",
+    "effect": "Lookups on sorted data take O(log n) steps, and recursive solutions stop at a clear base case.",
+    "location": "The Cartographer’s Trial",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "digit_sum",
+      "starter": "def digit_sum(n):\n    pass\n",
+      "objective": "Return the sum of the decimal digits of a nonnegative integer using recursion.",
+      "rules": [
+        "Base case: a number below 10 is its own digit sum.",
+        "Otherwise return the last digit plus digit_sum of the remaining digits."
+      ],
+      "cases": [
+        {
+          "name": "Several digits",
+          "args": [
+            4096
+          ],
+          "expected": 19
+        },
+        {
+          "name": "Single digit",
+          "args": [
+            7
+          ],
+          "expected": 7
+        },
+        {
+          "name": "Zero",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Trailing zeros",
+          "args": [
+            1000
+          ],
+          "expected": 1
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Keep a half-open range [lo, hi) of candidate positions.",
+      "If the middle value is too small, move lo to mid + 1; otherwise move hi to mid.",
+      "Stop when lo == hi. lo is the answer, even when it equals len(values)."
+    ]
+  },
+  {
+    "id": "queue-graph-search",
+    "chapter_id": "cartographers-trial",
+    "number": "23.3",
+    "version": 1,
+    "title": "Stacks, queues, heaps, and graph search",
+    "competency": "Use stacks, queues, and heaps to explore graphs, find shortest hops, and pick the cheapest next item.",
+    "story": "Couriers ask for the fewest hops between relay towers. The map is a list of two-way links.",
+    "effect": "Breadth-first search returns the fewest hops, and a heap always pulls the cheapest next item.",
+    "location": "The Cartographer’s Trial",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "fewest_hops",
+      "starter": "def fewest_hops(links, start, goal):\n    pass\n",
+      "objective": "Return the fewest hops between two towers, or None.",
+      "rules": [
+        "links is a list of [a, b] two-way connections. Return 0 when start == goal.",
+        "Use breadth-first search. Return None when goal cannot be reached."
+      ],
+      "cases": [
+        {
+          "name": "Two hops",
+          "args": [
+            [
+              [
+                "a",
+                "b"
+              ],
+              [
+                "b",
+                "c"
+              ],
+              [
+                "a",
+                "d"
+              ]
+            ],
+            "a",
+            "c"
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Shortcut",
+          "args": [
+            [
+              [
+                "a",
+                "b"
+              ],
+              [
+                "b",
+                "c"
+              ],
+              [
+                "c",
+                "d"
+              ],
+              [
+                "a",
+                "d"
+              ]
+            ],
+            "a",
+            "d"
+          ],
+          "expected": 1
+        },
+        {
+          "name": "Same tower",
+          "args": [
+            [],
+            "a",
+            "a"
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Unreachable",
+          "args": [
+            [
+              [
+                "a",
+                "b"
+              ],
+              [
+                "c",
+                "d"
+              ]
+            ],
+            "a",
+            "d"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Cycle",
+          "args": [
+            [
+              [
+                "a",
+                "b"
+              ],
+              [
+                "b",
+                "c"
+              ],
+              [
+                "c",
+                "a"
+              ],
+              [
+                "c",
+                "e"
+              ]
+            ],
+            "a",
+            "e"
+          ],
+          "expected": 2
+        }
+      ],
+      "explanation": {
+        "prompt": "Why does breadth-first search find the fewest hops?",
+        "choices": [
+          "It finishes every node at distance d before any node at distance d + 1.",
+          "It always follows the alphabetically first link.",
+          "It visits nodes in random order."
+        ],
+        "answer": 0,
+        "feedback": "A first-in, first-out queue processes nodes in order of distance."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "cheapest_cost",
+      "starter": "def cheapest_cost(roads, start, goal):\n    pass\n",
+      "objective": "Return the lowest total cost between towers, or None.",
+      "rules": [
+        "roads is a list of [a, b, cost] two-way roads with nonnegative integer costs. Return 0 when start == goal.",
+        "Use a heap ordered by cost so far (Dijkstra’s algorithm). Return None when goal cannot be reached."
+      ],
+      "cases": [
+        {
+          "name": "Cheaper detour",
+          "args": [
+            [
+              [
+                "a",
+                "b",
+                5
+              ],
+              [
+                "a",
+                "c",
+                1
+              ],
+              [
+                "c",
+                "b",
+                1
+              ]
+            ],
+            "a",
+            "b"
+          ],
+          "expected": 2
+        },
+        {
+          "name": "Direct",
+          "args": [
+            [
+              [
+                "a",
+                "b",
+                3
+              ]
+            ],
+            "a",
+            "b"
+          ],
+          "expected": 3
+        },
+        {
+          "name": "Same tower",
+          "args": [
+            [],
+            "a",
+            "a"
+          ],
+          "expected": 0
+        },
+        {
+          "name": "Unreachable",
+          "args": [
+            [
+              [
+                "a",
+                "b",
+                1
+              ]
+            ],
+            "a",
+            "z"
+          ],
+          "expected": null
+        },
+        {
+          "name": "Zero cost road",
+          "args": [
+            [
+              [
+                "a",
+                "b",
+                0
+              ],
+              [
+                "b",
+                "c",
+                4
+              ]
+            ],
+            "a",
+            "c"
+          ],
+          "expected": 4
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Build an adjacency dictionary with both directions of each link.",
+      "Use collections.deque and popleft for first-in, first-out order.",
+      "Mark a tower as seen when you enqueue it, and record its distance as its parent’s plus one."
+    ],
+    "concept": "Use stacks, queues, and heaps to explore graphs, find shortest hops, and pick the cheapest next item.",
+    "example": {
+      "code": "from collections import deque\nlinks = {\"ash\": [\"bay\", \"cove\"], \"bay\": [\"dune\"], \"cove\": [\"dune\"], \"dune\": []}\nqueue = deque([\"ash\"])\nhops = {\"ash\": 0}\nwhile queue:\n    node = queue.popleft()\n    for nxt in links[node]:\n        if nxt not in hops:\n            hops[nxt] = hops[node] + 1\n            queue.append(nxt)\nprint(hops)\n",
+      "note": "The queue visits every one-hop tower before any two-hop tower."
+    },
+    "prediction": {
+      "prompt": "What hop count does dune receive?",
+      "choices": [
+        "2",
+        "1",
+        "3"
+      ],
+      "answer": 0,
+      "feedback": "dune is first reached from bay, one hop after bay."
+    }
+  },
+  {
+    "id": "queue-graph-search-exercise",
+    "chapter_id": "cartographers-trial",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Balance the brackets",
+    "competency": "Use stacks, queues, and heaps to explore graphs, find shortest hops, and pick the cheapest next item.",
+    "story": "Couriers ask for the fewest hops between relay towers. The map is a list of two-way links.",
+    "effect": "Breadth-first search returns the fewest hops, and a heap always pulls the cheapest next item.",
+    "location": "The Cartographer’s Trial",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "balanced",
+      "starter": "def balanced(text):\n    pass\n",
+      "objective": "Return whether (), [], and {} brackets are properly nested.",
+      "rules": [
+        "Push each opening bracket on a stack. A closing bracket must match the top of the stack.",
+        "Ignore other characters. Leftover opening brackets mean False."
+      ],
+      "cases": [
+        {
+          "name": "Nested",
+          "args": [
+            "{a[b(c)]}"
+          ],
+          "expected": true
+        },
+        {
+          "name": "Wrong order",
+          "args": [
+            "([)]"
+          ],
+          "expected": false
+        },
+        {
+          "name": "Unclosed",
+          "args": [
+            "(("
+          ],
+          "expected": false
+        },
+        {
+          "name": "Extra close",
+          "args": [
+            "())"
+          ],
+          "expected": false
+        },
+        {
+          "name": "Empty",
+          "args": [
+            ""
+          ],
+          "expected": true
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Build an adjacency dictionary with both directions of each link.",
+      "Use collections.deque and popleft for first-in, first-out order.",
+      "Mark a tower as seen when you enqueue it, and record its distance as its parent’s plus one."
+    ]
+  },
+  {
+    "id": "relay-route-planner",
+    "chapter_id": "cartographers-trial",
+    "number": "Mission",
+    "version": 1,
+    "kind": "boss",
+    "title": "Relay Route Planner",
+    "competency": "Analyze complexity, use hashing and binary search, and find routes with breadth-first search and Dijkstra’s algorithm.",
+    "story": "Finish a reproducible engineering artifact, then build its changed contract independently.",
+    "effect": "Analyze complexity, use hashing and binary search, and find routes with breadth-first search and Dijkstra’s algorithm.",
+    "location": "The Cartographer’s Trial",
+    "task": {
+      "filename": "verify.py",
+      "starter": "from pathlib import Path\nfrom graph import load_links, fewest_hops, cheapest_route\n\n\ndef show(path):\n    return \" > \".join(path) if path else \"unreachable\"\n\n\ndef main():\n    graph = load_links(Path(\"data/links.csv\").read_text().splitlines())\n    print(f\"towers={len(graph)} links={sum(len(n) for n in graph.values()) // 2}\")\n    for start, goal in [(\"ash\", \"ember\"), (\"fen\", \"ember\")]:\n        print(f\"hops {start}->{goal}: {show(fewest_hops(graph, start, goal))}\")\n        route = cheapest_route(graph, start, goal)\n        print(f\"cheapest {start}->{goal}: \" + (f\"{route[0]} via {show(route[1])}\" if route else \"unreachable\"))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "towers=7 links=7\nhops ash->ember: ash > bay > dune > ember\ncheapest ash->ember: 7 via ash > cove > bay > dune > ember\nhops fen->ember: unreachable\ncheapest fen->ember: unreachable\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "graph.py": "import heapq\nfrom collections import deque\nfrom settings import CLOSED\n\n\ndef load_links(lines):\n    graph = {}\n    for line in lines:\n        parts = [part.strip() for part in line.split(\",\")]\n        if len(parts) != 3:\n            continue\n        a, b, cost = parts\n        if not a or not b or a == b or not (cost.isascii() and cost.isdigit()):\n            continue\n        cost = int(cost)\n        graph.setdefault(a, {})\n        graph.setdefault(b, {})\n        if b not in graph[a] or cost < graph[a][b]:\n            graph[a][b] = cost\n            graph[b][a] = cost\n    return graph\n\n\ndef _usable(graph, node):\n    return node in graph and node not in CLOSED\n\n\ndef _path(parent, node):\n    path = []\n    while node is not None:\n        path.append(node)\n        node = parent[node]\n    return path[::-1]\n\n\ndef fewest_hops(graph, start, goal):\n    if not _usable(graph, start) or not _usable(graph, goal):\n        return None\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        if node == goal:\n            return _path(parent, node)\n        for nxt in sorted(graph[node]):\n            if nxt not in parent and nxt not in CLOSED:\n                parent[nxt] = node\n                queue.append(nxt)\n    return None\n\n\ndef cheapest_route(graph, start, goal):\n    if not _usable(graph, start) or not _usable(graph, goal):\n        return None\n    best = {start: 0}\n    parent = {start: None}\n    heap = [(0, start)]\n    while heap:\n        cost, node = heapq.heappop(heap)\n        if cost > best[node]:\n            continue\n        if node == goal:\n            return [cost, _path(parent, node)]\n        for nxt in sorted(graph[node]):\n            total = cost + graph[node][nxt]\n            if nxt not in CLOSED and nxt not in best:\n                best[nxt] = total\n                parent[nxt] = node\n                heapq.heappush(heap, (total, nxt))\n    return None\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "relay-route-planner",
+        "files": {
+          "graph.py": "import heapq\nfrom collections import deque\nfrom settings import CLOSED\n\ndef load_links(lines):\n    raise NotImplementedError('Implement the build contract.')\n\ndef _usable(graph, node):\n    raise NotImplementedError('Implement the build contract.')\n\ndef _path(parent, node):\n    raise NotImplementedError('Implement the build contract.')\n\ndef fewest_hops(graph, start, goal):\n    raise NotImplementedError('Implement the build contract.')\n\ndef cheapest_route(graph, start, goal):\n    raise NotImplementedError('Implement the build contract.')\n",
+          "test_regression.py": "import unittest\n\nclass Regression(unittest.TestCase):\n    def test_required_boundary(self):\n        self.fail(\"Write the regression described in build-contract.md\")\n",
+          "README.md": "# Relay Route Planner\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py loads data/links.csv, skipping malformed and negative links, then\ncompares the fewest-hop route with the cheapest route. They differ on purpose:\nthe direct ash-bay link is one hop but costs more than the detour through cove.\nBefore running, trace both searches on paper and predict the output. In an\ninterview, state each search's time complexity: O(V + E) for breadth-first\nsearch and O((V + E) log V) for Dijkstra with a binary heap.\n"
+        },
+        "assets": {
+          "settings.py": "CLOSED = set()\n",
+          "contract_tests.py": "import unittest\nfrom settings import CLOSED\nfrom graph import load_links, fewest_hops, cheapest_route\n\n\nclass Contract(unittest.TestCase):\n    def test_load_links_validates_and_keeps_cheapest_duplicate(self):\n        graph = load_links([\"from,to,cost\", \"a,b,4\", \"a,a,1\", \"a,c,-1\", \"c,\", \"a,b,2\", \"b,c,0\", \" x , y , 3 \"])\n        self.assertEqual(graph, {\"a\": {\"b\": 2}, \"b\": {\"a\": 2, \"c\": 0}, \"c\": {\"b\": 0}, \"x\": {\"y\": 3}, \"y\": {\"x\": 3}})\n\n    def test_fewest_hops_breaks_ties_by_name(self):\n        graph = load_links([\"a,c,1\", \"a,b,1\", \"b,d,1\", \"c,d,1\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"d\"), [\"a\", \"b\", \"d\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"a\"), [\"a\"])\n\n    def test_unknown_and_unreachable_towers(self):\n        graph = load_links([\"a,b,1\", \"c,d,1\"])\n        self.assertIsNone(fewest_hops(graph, \"a\", \"d\"))\n        self.assertIsNone(cheapest_route(graph, \"a\", \"d\"))\n        self.assertIsNone(fewest_hops(graph, \"a\", \"zz\"))\n        self.assertIsNone(cheapest_route(graph, \"zz\", \"a\"))\n\n    def test_cheapest_route_prefers_a_cheaper_detour(self):\n        graph = load_links([\"a,b,9\", \"a,c,1\", \"c,d,1\", \"d,b,1\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"b\"), [\"a\", \"b\"])\n        self.assertEqual(cheapest_route(graph, \"a\", \"b\"), [3, [\"a\", \"c\", \"d\", \"b\"]])\n        self.assertEqual(cheapest_route(graph, \"a\", \"a\"), [0, [\"a\"]])\n\n    def test_closed_towers_are_never_used(self):\n        for closed in CLOSED:\n            graph = load_links([f\"s,{closed},1\", f\"{closed},t,1\", \"s,q,5\", \"q,t,5\"])\n            self.assertEqual(fewest_hops(graph, \"s\", \"t\"), [\"s\", \"q\", \"t\"])\n            self.assertEqual(cheapest_route(graph, \"s\", \"t\"), [10, [\"s\", \"q\", \"t\"]])\n            self.assertIsNone(fewest_hops(graph, closed, \"t\"))\n\n    def test_long_chain_needs_no_recursion(self):\n        lines = [f\"n{i},n{i + 1},1\" for i in range(5000)]\n        graph = load_links(lines)\n        self.assertEqual(len(fewest_hops(graph, \"n0\", \"n5000\")), 5001)\n        self.assertEqual(cheapest_route(graph, \"n0\", \"n5000\")[0], 5000)\n",
+          "data/links.csv": "from,to,cost\nash,bay,4\nash,cove,1\ncove,bay,1\nbay,dune,2\ncove,dune,7\ndune,ember,3\nfen,glen,1\nash,ash,1\nbay,dune,-2\ncove,\ncove,dune,5\n",
+          "build-contract.md": "# Relay route planner contract\n\nImplement graph.load_links(lines), graph.fewest_hops(graph, start, goal), and\ngraph.cheapest_route(graph, start, goal). Use only the standard library.\n\nload_links parses \"a,b,cost\" lines into an undirected adjacency dictionary\n{tower: {neighbor: cost}}. Strip each field. Skip lines without exactly\nthree fields, empty names, self-links, and costs that are not ASCII digits\n(the header and negative costs are skipped this way). When a link repeats, keep\nthe lowest cost in both directions.\n\nfewest_hops uses breadth-first search with collections.deque and returns the\nlist of towers from start to goal, or None. Explore neighbors in ascending name\norder and record each tower's parent the first time it is reached, so ties are\nbroken by name. Return [start] when start == goal.\n\ncheapest_route uses Dijkstra's algorithm with heapq and returns [total_cost,\npath] or None. Push (cost, tower) pairs, skip stale heap entries, and replace a\ntower's parent whenever a strictly cheaper total is found.\n\nBoth searches return None for a tower missing from the graph. CLOSED is\n[]: no route may start at, end at, or pass through a closed tower. Neither\nsearch may use recursion; the contract includes a 5,000-tower chain. Write the\nregression described in test_regression.py: a later, cheaper path must replace\nthe first one found. The independent build closes the bay tower.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it."
+    },
+    "transfer": {
+      "filename": "verify.py",
+      "starter": "from pathlib import Path\nfrom graph import load_links, fewest_hops, cheapest_route\n\n\ndef show(path):\n    return \" > \".join(path) if path else \"unreachable\"\n\n\ndef main():\n    graph = load_links(Path(\"data/links.csv\").read_text().splitlines())\n    print(f\"towers={len(graph)} links={sum(len(n) for n in graph.values()) // 2}\")\n    for start, goal in [(\"ash\", \"ember\"), (\"fen\", \"ember\")]:\n        print(f\"hops {start}->{goal}: {show(fewest_hops(graph, start, goal))}\")\n        route = cheapest_route(graph, start, goal)\n        print(f\"cheapest {start}->{goal}: \" + (f\"{route[0]} via {show(route[1])}\" if route else \"unreachable\"))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "towers=7 links=7\nhops ash->ember: ash > cove > dune > ember\ncheapest ash->ember: 9 via ash > cove > dune > ember\nhops fen->ember: unreachable\ncheapest fen->ember: unreachable\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "graph.py": "import heapq\nfrom collections import deque\nfrom settings import CLOSED\n\n\ndef load_links(lines):\n    graph = {}\n    for line in lines:\n        parts = [part.strip() for part in line.split(\",\")]\n        if len(parts) != 3:\n            continue\n        a, b, cost = parts\n        if not a or not b or a == b or not (cost.isascii() and cost.isdigit()):\n            continue\n        cost = int(cost)\n        graph.setdefault(a, {})\n        graph.setdefault(b, {})\n        if b not in graph[a] or cost < graph[a][b]:\n            graph[a][b] = cost\n            graph[b][a] = cost\n    return graph\n\n\ndef _usable(graph, node):\n    return node in graph and node not in CLOSED\n\n\ndef _path(parent, node):\n    path = []\n    while node is not None:\n        path.append(node)\n        node = parent[node]\n    return path[::-1]\n\n\ndef fewest_hops(graph, start, goal):\n    if not _usable(graph, start) or not _usable(graph, goal):\n        return None\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        if node == goal:\n            return _path(parent, node)\n        for nxt in sorted(graph[node]):\n            if nxt not in parent and nxt not in CLOSED:\n                parent[nxt] = node\n                queue.append(nxt)\n    return None\n\n\ndef cheapest_route(graph, start, goal):\n    if not _usable(graph, start) or not _usable(graph, goal):\n        return None\n    best = {start: 0}\n    parent = {start: None}\n    heap = [(0, start)]\n    while heap:\n        cost, node = heapq.heappop(heap)\n        if cost > best[node]:\n            continue\n        if node == goal:\n            return [cost, _path(parent, node)]\n        for nxt in sorted(graph[node]):\n            total = cost + graph[node][nxt]\n            if nxt not in CLOSED and nxt not in best:\n                best[nxt] = total\n                parent[nxt] = node\n                heapq.heappush(heap, (total, nxt))\n    return None\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "relay-route-planner-independent",
+        "files": {
+          "graph.py": "",
+          "test_regression.py": "",
+          "README.md": "# Relay Route Planner\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py loads data/links.csv, skipping malformed and negative links, then\ncompares the fewest-hop route with the cheapest route. They differ on purpose:\nthe direct ash-bay link is one hop but costs more than the detour through cove.\nBefore running, trace both searches on paper and predict the output. In an\ninterview, state each search's time complexity: O(V + E) for breadth-first\nsearch and O((V + E) log V) for Dijkstra with a binary heap.\n"
+        },
+        "assets": {
+          "settings.py": "CLOSED = {'bay'}\n",
+          "contract_tests.py": "import unittest\nfrom settings import CLOSED\nfrom graph import load_links, fewest_hops, cheapest_route\n\n\nclass Contract(unittest.TestCase):\n    def test_load_links_validates_and_keeps_cheapest_duplicate(self):\n        graph = load_links([\"from,to,cost\", \"a,b,4\", \"a,a,1\", \"a,c,-1\", \"c,\", \"a,b,2\", \"b,c,0\", \" x , y , 3 \"])\n        self.assertEqual(graph, {\"a\": {\"b\": 2}, \"b\": {\"a\": 2, \"c\": 0}, \"c\": {\"b\": 0}, \"x\": {\"y\": 3}, \"y\": {\"x\": 3}})\n\n    def test_fewest_hops_breaks_ties_by_name(self):\n        graph = load_links([\"a,c,1\", \"a,b,1\", \"b,d,1\", \"c,d,1\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"d\"), [\"a\", \"b\", \"d\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"a\"), [\"a\"])\n\n    def test_unknown_and_unreachable_towers(self):\n        graph = load_links([\"a,b,1\", \"c,d,1\"])\n        self.assertIsNone(fewest_hops(graph, \"a\", \"d\"))\n        self.assertIsNone(cheapest_route(graph, \"a\", \"d\"))\n        self.assertIsNone(fewest_hops(graph, \"a\", \"zz\"))\n        self.assertIsNone(cheapest_route(graph, \"zz\", \"a\"))\n\n    def test_cheapest_route_prefers_a_cheaper_detour(self):\n        graph = load_links([\"a,b,9\", \"a,c,1\", \"c,d,1\", \"d,b,1\"])\n        self.assertEqual(fewest_hops(graph, \"a\", \"b\"), [\"a\", \"b\"])\n        self.assertEqual(cheapest_route(graph, \"a\", \"b\"), [3, [\"a\", \"c\", \"d\", \"b\"]])\n        self.assertEqual(cheapest_route(graph, \"a\", \"a\"), [0, [\"a\"]])\n\n    def test_closed_towers_are_never_used(self):\n        for closed in CLOSED:\n            graph = load_links([f\"s,{closed},1\", f\"{closed},t,1\", \"s,q,5\", \"q,t,5\"])\n            self.assertEqual(fewest_hops(graph, \"s\", \"t\"), [\"s\", \"q\", \"t\"])\n            self.assertEqual(cheapest_route(graph, \"s\", \"t\"), [10, [\"s\", \"q\", \"t\"]])\n            self.assertIsNone(fewest_hops(graph, closed, \"t\"))\n\n    def test_long_chain_needs_no_recursion(self):\n        lines = [f\"n{i},n{i + 1},1\" for i in range(5000)]\n        graph = load_links(lines)\n        self.assertEqual(len(fewest_hops(graph, \"n0\", \"n5000\")), 5001)\n        self.assertEqual(cheapest_route(graph, \"n0\", \"n5000\")[0], 5000)\n",
+          "data/links.csv": "from,to,cost\nash,bay,4\nash,cove,1\ncove,bay,1\nbay,dune,2\ncove,dune,7\ndune,ember,3\nfen,glen,1\nash,ash,1\nbay,dune,-2\ncove,\ncove,dune,5\n",
+          "build-contract.md": "# Relay route planner contract\n\nImplement graph.load_links(lines), graph.fewest_hops(graph, start, goal), and\ngraph.cheapest_route(graph, start, goal). Use only the standard library.\n\nload_links parses \"a,b,cost\" lines into an undirected adjacency dictionary\n{tower: {neighbor: cost}}. Strip each field. Skip lines without exactly\nthree fields, empty names, self-links, and costs that are not ASCII digits\n(the header and negative costs are skipped this way). When a link repeats, keep\nthe lowest cost in both directions.\n\nfewest_hops uses breadth-first search with collections.deque and returns the\nlist of towers from start to goal, or None. Explore neighbors in ascending name\norder and record each tower's parent the first time it is reached, so ties are\nbroken by name. Return [start] when start == goal.\n\ncheapest_route uses Dijkstra's algorithm with heapq and returns [total_cost,\npath] or None. Push (cost, tower) pairs, skip stale heap entries, and replace a\ntower's parent whenever a strictly cheaper total is found.\n\nBoth searches return None for a tower missing from the graph. CLOSED is\n['bay']: no route may start at, end at, or pass through a closed tower. Neither\nsearch may use recursion; the contract includes a 5,000-tower chain. Write the\nregression described in test_regression.py: a later, cheaper path must replace\nthe first one found. The independent build closes the bay tower.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it.",
+      "independentFiles": [
+        "graph.py",
+        "test_regression.py"
+      ]
+    },
+    "hints": [
+      "Read the interface and run one provided check before implementing.",
+      "Separate boundary validation from computation and external I/O.",
+      "Use a failing regression to locate the smallest broken contract."
+    ],
+    "concept": "Analyze complexity, use hashing and binary search, and find routes with breadth-first search and Dijkstra’s algorithm.",
+    "example": {
+      "code": "stations = [\"ash\", \"bay\", \"cove\", \"bay\"]\nseen = set()\nfor name in stations:\n    if name in seen:\n        print(\"duplicate\", name)\n    seen.add(name)\nprint(len(seen))\n",
+      "note": "The chapter examples establish the project prerequisites."
+    },
+    "prediction": {
+      "prompt": "What should happen when a required release check fails?",
+      "choices": [
+        "Keep the failure visible and repair the contract before recording completion.",
+        "Delete the check and keep the same claim.",
+        "Report success because another check passed."
+      ],
+      "answer": 0,
+      "feedback": "An incomplete prerequisite remains part of the project evidence."
+    }
+  },
+  {
+    "id": "page-and-limit-requests",
+    "chapter_id": "freight-exchange",
+    "number": "24.1",
+    "version": 1,
+    "title": "Paginate results and limit request rates",
+    "competency": "Return large collections in stable pages and protect a service with a token-bucket rate limit.",
+    "story": "A dispatcher script requests every shipment at once and retries in a tight loop. The ledger slows for everyone.",
+    "effect": "Clients read stable cursor pages, and bursts beyond the budget receive 429 with Retry-After.",
+    "location": "The Freight Exchange",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "cursor_page",
+      "starter": "def cursor_page(rows, after, limit):\n    pass\n",
+      "objective": "Return one keyset page and the cursor for the next request.",
+      "rules": [
+        "rows are dictionaries with a unique integer id, in any order. Sort by id. after is an id, or None for the first page.",
+        "Return {\"items\": ids, \"next\": cursor}. next is the last id on the page when more rows remain, otherwise None."
+      ],
+      "cases": [
+        {
+          "name": "First page",
+          "args": [
+            [
+              {
+                "id": 3
+              },
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              }
+            ],
+            null,
+            2
+          ],
+          "expected": {
+            "items": [
+              1,
+              2
+            ],
+            "next": 2
+          }
+        },
+        {
+          "name": "Last page",
+          "args": [
+            [
+              {
+                "id": 3
+              },
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              }
+            ],
+            2,
+            2
+          ],
+          "expected": {
+            "items": [
+              3
+            ],
+            "next": null
+          }
+        },
+        {
+          "name": "Exact end",
+          "args": [
+            [
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              }
+            ],
+            null,
+            2
+          ],
+          "expected": {
+            "items": [
+              1,
+              2
+            ],
+            "next": null
+          }
+        },
+        {
+          "name": "Past end",
+          "args": [
+            [
+              {
+                "id": 1
+              }
+            ],
+            5,
+            2
+          ],
+          "expected": {
+            "items": [],
+            "next": null
+          }
+        },
+        {
+          "name": "Inserted earlier row",
+          "args": [
+            [
+              {
+                "id": 1
+              },
+              {
+                "id": 2
+              },
+              {
+                "id": 0
+              },
+              {
+                "id": 3
+              }
+            ],
+            2,
+            5
+          ],
+          "expected": {
+            "items": [
+              3
+            ],
+            "next": null
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Why is an after-ID cursor safer than an offset when rows are inserted?",
+        "choices": [
+          "A new row before the offset shifts every later row, so offset pages can repeat or skip items; an ID cursor resumes after a fixed key.",
+          "Offsets are not allowed in SQL.",
+          "Cursors download every row at once."
+        ],
+        "answer": 0,
+        "feedback": "Keyset pagination anchors each page to a stable sort key."
+      },
+      "packages": [
+        "sqlite3"
+      ]
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "token_bucket",
+      "starter": "def token_bucket(times, capacity, rate):\n    pass\n",
+      "objective": "Decide 200 or 429 for each request time with a token bucket.",
+      "rules": [
+        "The bucket starts full with capacity tokens. Between requests it refills rate tokens per second, never above capacity.",
+        "Each allowed request spends one token. times are nondecreasing seconds. Return the list of statuses."
+      ],
+      "cases": [
+        {
+          "name": "Burst",
+          "args": [
+            [
+              0,
+              0,
+              0
+            ],
+            2,
+            1
+          ],
+          "expected": [
+            200,
+            200,
+            429
+          ]
+        },
+        {
+          "name": "Refill",
+          "args": [
+            [
+              0,
+              0,
+              1
+            ],
+            1,
+            1
+          ],
+          "expected": [
+            200,
+            429,
+            200
+          ]
+        },
+        {
+          "name": "Capped refill",
+          "args": [
+            [
+              0,
+              10,
+              10,
+              10
+            ],
+            2,
+            1
+          ],
+          "expected": [
+            200,
+            200,
+            200,
+            429
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            1,
+            1
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Sort by a unique, stable key such as id.",
+      "Keep rows whose key is greater than the cursor, then take at most limit.",
+      "Return the last key as the next cursor only when more rows remain."
+    ],
+    "concept": "Return large collections in stable pages and protect a service with a token-bucket rate limit.",
+    "example": {
+      "code": "rows = [{\"id\": n} for n in range(1, 8)]\nafter, limit = 0, 3\nwhile True:\n    page = [r[\"id\"] for r in rows if r[\"id\"] > after][:limit]\n    if not page:\n        break\n    print(page)\n    after = page[-1]\n",
+      "note": "Each request asks for rows after the last ID it saw, so pages never overlap or skip."
+    },
+    "prediction": {
+      "prompt": "How many pages are printed?",
+      "choices": [
+        "3",
+        "2",
+        "7"
+      ],
+      "answer": 0,
+      "feedback": "Seven rows at three per page need pages of 3, 3, and 1."
+    }
+  },
+  {
+    "id": "page-and-limit-requests-exercise",
+    "chapter_id": "freight-exchange",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Clamp a page size",
+    "competency": "Return large collections in stable pages and protect a service with a token-bucket rate limit.",
+    "story": "A dispatcher script requests every shipment at once and retries in a tight loop. The ledger slows for everyone.",
+    "effect": "Clients read stable cursor pages, and bursts beyond the budget receive 429 with Retry-After.",
+    "location": "The Freight Exchange",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "page_size",
+      "starter": "def page_size(requested, default, maximum):\n    pass\n",
+      "objective": "Choose a safe page size from a query parameter.",
+      "rules": [
+        "requested is a string or None. None or an empty string returns default.",
+        "A string that is not all ASCII digits returns None (the API answers 400). Digits are clamped to the range 1 through maximum."
+      ],
+      "cases": [
+        {
+          "name": "Default",
+          "args": [
+            null,
+            20,
+            100
+          ],
+          "expected": 20
+        },
+        {
+          "name": "Clamp high",
+          "args": [
+            "500",
+            20,
+            100
+          ],
+          "expected": 100
+        },
+        {
+          "name": "Clamp low",
+          "args": [
+            "0",
+            20,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "name": "Invalid",
+          "args": [
+            "ten",
+            20,
+            100
+          ],
+          "expected": null
+        },
+        {
+          "name": "Normal",
+          "args": [
+            "25",
+            20,
+            100
+          ],
+          "expected": 25
+        },
+        {
+          "name": "Empty",
+          "args": [
+            "",
+            20,
+            100
+          ],
+          "expected": 20
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Sort by a unique, stable key such as id.",
+      "Keep rows whose key is greater than the cursor, then take at most limit.",
+      "Return the last key as the next cursor only when more rows remain."
+    ]
+  },
+  {
+    "id": "cache-and-queue-work",
+    "chapter_id": "freight-exchange",
+    "number": "24.2",
+    "version": 1,
+    "title": "Cache reads and move slow work to a queue",
+    "competency": "Cache repeated reads with expiry and invalidation, and run slow work in background jobs with bounded retries.",
+    "story": "Every dashboard refresh recomputes the same route report, and each new shipment waits on a slow label printer.",
+    "effect": "Hot reads come from a cache that expires and is invalidated on writes, and slow work runs from a retrying queue.",
+    "location": "The Freight Exchange",
+    "kind": "quest",
+    "task": {
+      "filename": "main.py",
+      "entry": "cache_trace",
+      "starter": "def cache_trace(events, ttl):\n    pass\n",
+      "objective": "Replay reads and writes against a TTL cache and report hits and misses.",
+      "rules": [
+        "events are [time, action, key] with action \"read\" or \"write\". A read logs \"hit\" when the key has a fresh entry; otherwise it logs \"miss\" and caches the key until time + ttl.",
+        "A write logs \"write\" and invalidates the key. Return the log."
+      ],
+      "cases": [
+        {
+          "name": "Hit then expire",
+          "args": [
+            [
+              [
+                0,
+                "read",
+                "a"
+              ],
+              [
+                5,
+                "read",
+                "a"
+              ],
+              [
+                10,
+                "read",
+                "a"
+              ]
+            ],
+            10
+          ],
+          "expected": [
+            "miss",
+            "hit",
+            "miss"
+          ]
+        },
+        {
+          "name": "Write invalidates",
+          "args": [
+            [
+              [
+                0,
+                "read",
+                "a"
+              ],
+              [
+                1,
+                "write",
+                "a"
+              ],
+              [
+                2,
+                "read",
+                "a"
+              ]
+            ],
+            10
+          ],
+          "expected": [
+            "miss",
+            "write",
+            "miss"
+          ]
+        },
+        {
+          "name": "Separate keys",
+          "args": [
+            [
+              [
+                0,
+                "read",
+                "a"
+              ],
+              [
+                0,
+                "read",
+                "b"
+              ],
+              [
+                1,
+                "read",
+                "a"
+              ]
+            ],
+            5
+          ],
+          "expected": [
+            "miss",
+            "miss",
+            "hit"
+          ]
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            5
+          ],
+          "expected": []
+        }
+      ],
+      "explanation": {
+        "prompt": "Why must a write invalidate or update the cached entry?",
+        "choices": [
+          "Otherwise readers keep seeing the old value until the TTL expires.",
+          "Writes automatically clear every Python dictionary.",
+          "A TTL makes invalidation impossible."
+        ],
+        "answer": 0,
+        "feedback": "Cache-aside reads need an explicit plan for writes."
+      }
+    },
+    "transfer": {
+      "filename": "main.py",
+      "entry": "run_jobs",
+      "starter": "def run_jobs(jobs, max_attempts):\n    pass\n",
+      "objective": "Process a job queue with bounded retries and a dead-letter list.",
+      "rules": [
+        "jobs are [name, failures]: a job fails on its first failures attempts and then succeeds. A failed job goes to the back of the queue.",
+        "A job that fails max_attempts times goes to dead letters. Return {\"done\": names, \"dead\": names, \"attempts\": total}, with names in completion order."
+      ],
+      "cases": [
+        {
+          "name": "All succeed",
+          "args": [
+            [
+              [
+                "a",
+                0
+              ],
+              [
+                "b",
+                0
+              ]
+            ],
+            3
+          ],
+          "expected": {
+            "done": [
+              "a",
+              "b"
+            ],
+            "dead": [],
+            "attempts": 2
+          }
+        },
+        {
+          "name": "Retry at the back",
+          "args": [
+            [
+              [
+                "a",
+                1
+              ],
+              [
+                "b",
+                0
+              ]
+            ],
+            3
+          ],
+          "expected": {
+            "done": [
+              "b",
+              "a"
+            ],
+            "dead": [],
+            "attempts": 3
+          }
+        },
+        {
+          "name": "Dead letter",
+          "args": [
+            [
+              [
+                "a",
+                5
+              ],
+              [
+                "b",
+                0
+              ]
+            ],
+            2
+          ],
+          "expected": {
+            "done": [
+              "b"
+            ],
+            "dead": [
+              "a"
+            ],
+            "attempts": 3
+          }
+        },
+        {
+          "name": "Empty",
+          "args": [
+            [],
+            3
+          ],
+          "expected": {
+            "done": [],
+            "dead": [],
+            "attempts": 0
+          }
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Store each key with its expiry time.",
+      "An entry is fresh only while the current time is before its expiry.",
+      "A write deletes the key so the next read reloads it."
+    ],
+    "concept": "Cache repeated reads with expiry and invalidation, and run slow work in background jobs with bounded retries.",
+    "example": {
+      "code": "cache, now = {}, 0\n\ndef get_report(key, compute, ttl=10):\n    hit = cache.get(key)\n    if hit and hit[1] > now:\n        return hit[0], \"hit\"\n    value = compute()\n    cache[key] = (value, now + ttl)\n    return value, \"miss\"\n\nprint(get_report(\"north\", lambda: 42))\nprint(get_report(\"north\", lambda: 99))\nnow = 11\nprint(get_report(\"north\", lambda: 99))\n",
+      "note": "The second read is served from the cache; after the ten-second expiry the value is recomputed."
+    },
+    "prediction": {
+      "prompt": "What does the second call print?",
+      "choices": [
+        "(42, 'hit')",
+        "(99, 'miss')",
+        "(99, 'hit')"
+      ],
+      "answer": 0,
+      "feedback": "The entry is still fresh, so the cached 42 is returned without calling compute."
+    }
+  },
+  {
+    "id": "cache-and-queue-work-exercise",
+    "chapter_id": "freight-exchange",
+    "number": "Exercise",
+    "version": 1,
+    "title": "Is the entry fresh?",
+    "competency": "Cache repeated reads with expiry and invalidation, and run slow work in background jobs with bounded retries.",
+    "story": "Every dashboard refresh recomputes the same route report, and each new shipment waits on a slow label printer.",
+    "effect": "Hot reads come from a cache that expires and is invalidated on writes, and slow work runs from a retrying queue.",
+    "location": "The Freight Exchange",
+    "kind": "exercise",
+    "task": {
+      "filename": "main.py",
+      "entry": "fresh",
+      "starter": "def fresh(entry, now):\n    pass\n",
+      "objective": "Decide whether a cached entry may be served.",
+      "rules": [
+        "entry is None or [value, expires_at]. Return True only when now < expires_at.",
+        "A missing entry is never fresh."
+      ],
+      "cases": [
+        {
+          "name": "Fresh",
+          "args": [
+            [
+              5,
+              10
+            ],
+            9
+          ],
+          "expected": true
+        },
+        {
+          "name": "Expires exactly",
+          "args": [
+            [
+              5,
+              10
+            ],
+            10
+          ],
+          "expected": false
+        },
+        {
+          "name": "Missing",
+          "args": [
+            null,
+            0
+          ],
+          "expected": false
+        },
+        {
+          "name": "Stale",
+          "args": [
+            [
+              5,
+              10
+            ],
+            20
+          ],
+          "expected": false
+        }
+      ],
+      "explanation": {
+        "prompt": "Which result demonstrates this contract?",
+        "choices": [
+          "The boundary and failure cases agree with the specified behavior.",
+          "The code runs on one happy-path input.",
+          "Every invalid input is silently accepted."
+        ],
+        "answer": 0,
+        "feedback": "A useful implementation handles the explicit contract, including its failure behavior."
+      }
+    },
+    "hints": [
+      "Store each key with its expiry time.",
+      "An entry is fresh only while the current time is before its expiry.",
+      "A write deletes the key so the next read reloads it."
+    ]
+  },
+  {
+    "id": "freight-gateway",
+    "chapter_id": "freight-exchange",
+    "number": "Mission",
+    "version": 1,
+    "kind": "boss",
+    "title": "Freight Gateway",
+    "competency": "Page large collections with cursors, rate-limit clients, cache reads safely, and run slow work in retrying background jobs.",
+    "story": "Finish a reproducible engineering artifact, then build its changed contract independently.",
+    "effect": "Page large collections with cursors, rate-limit clients, cache reads safely, and run slow work in retrying background jobs.",
+    "location": "The Freight Exchange",
+    "task": {
+      "filename": "verify.py",
+      "starter": "import json\nfrom pathlib import Path\nfrom settings import CAPACITY, RATE, MAX_PAGE, TTL, MAX_ATTEMPTS\nfrom paging import parse_limit, page\nfrom limiter import TokenBucket\nfrom cache import TTLCache\nfrom jobs import run_queue\n\n\ndef main():\n    now = [0]\n    clock = lambda: now[0]\n\n    rows = json.loads(Path(\"data/shipments.json\").read_text())\n    cursor, pages, seen = None, [], []\n    while True:\n        result = page(rows, cursor, parse_limit(\"50\", 2, MAX_PAGE))\n        pages.append([row[\"id\"] for row in result[\"items\"]])\n        cursor = result[\"next\"]\n        if cursor is None:\n            break\n    print(f\"pages={pages}\")\n\n    bucket = TokenBucket(CAPACITY, RATE, clock)\n    burst = [bucket.allow(\"dock-a\") for _ in range(5)]\n    other = bucket.allow(\"dock-b\")[0]\n    now[0] = 2\n    later = bucket.allow(\"dock-a\")[0]\n    statuses = [200 if allowed else 429 for allowed, _ in burst]\n    print(f\"dock-a={statuses} retry_after={burst[-1][1]} dock-b={200 if other else 429} after_2s={200 if later else 429}\")\n\n    cache, loads = TTLCache(TTL, clock), []\n    def load():\n        loads.append(now[0])\n        return {\"region\": \"north\", \"open\": len(loads)}\n    hits = [cache.get(\"report:north\", load)[1] for _ in range(2)]\n    now[0] += TTL\n    hits.append(cache.get(\"report:north\", load)[1])\n    cache.invalidate(\"report:north\")\n    hits += [cache.get(\"report:north\", load)[1] for _ in range(2)]\n    print(f\"cache hits={hits} loads={len(loads)}\")\n\n    failures = {}\n    def handler(job):\n        if job.get(\"invalid\"):\n            raise ValueError(\"invalid label\")\n        failures[job[\"id\"]] = failures.get(job[\"id\"], 0) + 1\n        if failures[job[\"id\"]] <= job.get(\"fail\", 0):\n            raise TimeoutError(\"printer busy\")\n    jobs = json.loads(Path(\"data/jobs.json\").read_text())\n    summary = run_queue(jobs, handler, MAX_ATTEMPTS, {\"label-0\"})\n    print(\"jobs \" + \" \".join(f\"{name}={value}\" for name, value in summary.items()))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "pages=[[1, 2], [3, 4], [5, 6], [7]]\ndock-a=[200, 200, 200, 429, 429] retry_after=1 dock-b=200 after_2s=200\ncache hits=[False, True, False, False, True] loads=3\njobs done=['label-1', 'label-2'] skipped=['label-0', 'label-1'] dead=['label-4', 'label-3'] attempts=7\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "limiter.py": "import math\n\n\nclass TokenBucket:\n    def __init__(self, capacity, rate, clock):\n        if capacity < 1 or rate <= 0:\n            raise ValueError(\"capacity and rate must be positive\")\n        self.capacity = capacity\n        self.rate = rate\n        self.clock = clock\n        self.buckets = {}\n\n    def allow(self, key):\n        now = self.clock()\n        tokens, last = self.buckets.get(key, (self.capacity, now))\n        tokens = tokens + (now - last) * self.rate\n        if tokens >= 1:\n            self.buckets[key] = (tokens - 1, now)\n            return True, 0\n        self.buckets[key] = (tokens, now)\n        return False, math.ceil((1 - tokens) / self.rate)\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "freight-gateway",
+        "files": {
+          "paging.py": "import base64\nimport json\nfrom settings import SORT_KEYS\n\ndef parse_limit(raw, default, maximum):\n    raise NotImplementedError('Implement the build contract.')\n\ndef encode_cursor(values):\n    raise NotImplementedError('Implement the build contract.')\n\ndef decode_cursor(text):\n    raise NotImplementedError('Implement the build contract.')\n\ndef page(rows, cursor, limit):\n    raise NotImplementedError('Implement the build contract.')\n",
+          "limiter.py": "import math\n\nclass TokenBucket:\n\n    def __init__(self, capacity, rate, clock):\n        raise NotImplementedError('Implement the build contract.')\n\n    def allow(self, key):\n        raise NotImplementedError('Implement the build contract.')\n",
+          "cache.py": "class TTLCache:\n\n    def __init__(self, ttl, clock):\n        raise NotImplementedError('Implement the build contract.')\n\n    def get(self, key, load):\n        raise NotImplementedError('Implement the build contract.')\n\n    def invalidate(self, key):\n        raise NotImplementedError('Implement the build contract.')\n",
+          "jobs.py": "from collections import deque\n\ndef run_queue(jobs, handler, max_attempts, completed):\n    raise NotImplementedError('Implement the build contract.')\n",
+          "test_regression.py": "import unittest\n\nclass Regression(unittest.TestCase):\n    def test_required_boundary(self):\n        self.fail(\"Write the regression described in build-contract.md\")\n",
+          "README.md": "# Freight Gateway\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py exercises four backend-scale building blocks with a fake clock, so\nevery run is deterministic: cursor pages over data/shipments.json, a token\nbucket for two clients, a TTL cache with expiry and invalidation, and a job\nqueue with retries, a dead letter, and a duplicate delivery that is skipped.\n\nThese are in-process versions. In a multi-worker deployment the limiter,\ncache, and queue need shared storage such as Redis or PostgreSQL; the\ninterfaces and tests here stay the same, and the walkthrough should say so.\n"
+        },
+        "assets": {
+          "settings.py": "SORT_KEYS = ['id']\nMAX_PAGE = 2\nCAPACITY = 3\nRATE = 1\nTTL = 30\nMAX_ATTEMPTS = 3\n",
+          "contract_tests.py": "import unittest\nfrom settings import SORT_KEYS\nfrom paging import parse_limit, encode_cursor, decode_cursor, page\nfrom limiter import TokenBucket\nfrom cache import TTLCache\nfrom jobs import run_queue\n\nROWS = [{\"id\": 1, \"created\": \"b\"}, {\"id\": 2, \"created\": \"a\"}, {\"id\": 3, \"created\": \"b\"},\n        {\"id\": 4, \"created\": \"a\"}, {\"id\": 5, \"created\": \"c\"}]\n\n\ndef all_pages(rows, limit):\n    cursor, ids = None, []\n    while True:\n        result = page(rows, cursor, limit)\n        ids.append([row[\"id\"] for row in result[\"items\"]])\n        cursor = result[\"next\"]\n        if cursor is None:\n            return ids\n\n\nclass Clock:\n    def __init__(self):\n        self.now = 0\n\n    def __call__(self):\n        return self.now\n\n\nclass Contract(unittest.TestCase):\n    def test_parse_limit(self):\n        self.assertEqual([parse_limit(raw, 20, 100) for raw in [None, \"\", \"5\", \"0\", \"500\"]], [20, 20, 5, 1, 100])\n        for raw in [\"ten\", \"-1\", \"1.5\", \"\\u0663\"]:\n            with self.assertRaises(ValueError):\n                parse_limit(raw, 20, 100)\n\n    def test_pages_cover_every_row_once_in_key_order(self):\n        order = sorted(ROWS, key=lambda row: [row[name] for name in SORT_KEYS])\n        pages = all_pages(ROWS, 2)\n        self.assertEqual(sum(pages, []), [row[\"id\"] for row in order])\n        self.assertTrue(all(len(p) <= 2 for p in pages))\n        self.assertEqual(page([], None, 3), {\"items\": [], \"next\": None})\n\n    def test_cursor_survives_an_inserted_earlier_row(self):\n        first = page(ROWS, None, 2)\n        earlier = {name: (\"\" if name == \"created\" else 0) for name in SORT_KEYS}\n        second = page(ROWS + [earlier], first[\"next\"], 10)\n        ids = [row[\"id\"] for row in first[\"items\"] + second[\"items\"]]\n        self.assertEqual(sorted(ids), [1, 2, 3, 4, 5])\n\n    def test_cursor_is_opaque_and_validated(self):\n        values = [ROWS[0][name] for name in SORT_KEYS]\n        self.assertEqual(decode_cursor(encode_cursor(values)), values)\n        self.assertIsNone(decode_cursor(None))\n        for bad in [\"!!!\", encode_cursor({\"id\": 1}), encode_cursor([True] * len(SORT_KEYS)), encode_cursor([1] * (len(SORT_KEYS) + 1)), \"\\u00e9\"]:\n            with self.assertRaises(ValueError):\n                page(ROWS, bad, 2)\n\n    def test_token_bucket_bursts_refills_and_reports_retry_after(self):\n        clock = Clock()\n        bucket = TokenBucket(2, 0.5, clock)\n        self.assertEqual([bucket.allow(\"a\") for _ in range(3)], [(True, 0), (True, 0), (False, 2)])\n        self.assertEqual(bucket.allow(\"b\"), (True, 0))\n        clock.now = 1\n        self.assertEqual(bucket.allow(\"a\"), (False, 1))\n        clock.now = 2\n        self.assertEqual(bucket.allow(\"a\"), (True, 0))\n        with self.assertRaises(ValueError):\n            TokenBucket(0, 1, clock)\n\n    def test_cache_hits_expires_and_invalidates(self):\n        clock, loads = Clock(), []\n        cache = TTLCache(10, clock)\n        load = lambda: loads.append(clock.now) or len(loads)\n        self.assertEqual(cache.get(\"k\", load), (1, False))\n        clock.now = 9\n        self.assertEqual(cache.get(\"k\", load), (1, True))\n        clock.now = 10\n        self.assertEqual(cache.get(\"k\", load), (2, False))\n        cache.invalidate(\"k\")\n        cache.invalidate(\"missing\")\n        self.assertEqual(cache.get(\"k\", load), (3, False))\n\n    def test_cache_does_not_store_failed_loads(self):\n        cache = TTLCache(10, Clock())\n        def broken():\n            raise TimeoutError(\"database slow\")\n        with self.assertRaises(TimeoutError):\n            cache.get(\"k\", broken)\n        self.assertEqual(cache.get(\"k\", lambda: \"ok\"), (\"ok\", False))\n\n    def test_queue_retries_dead_letters_and_skips_duplicates(self):\n        tries = {}\n        def handler(job):\n            tries[job[\"id\"]] = tries.get(job[\"id\"], 0) + 1\n            if job[\"id\"] == \"bad\":\n                raise ValueError(\"invalid\")\n            if tries[job[\"id\"]] <= job[\"fail\"]:\n                raise TimeoutError(\"busy\")\n        completed = {\"old\"}\n        jobs = [{\"id\": \"a\", \"fail\": 1}, {\"id\": \"old\", \"fail\": 0}, {\"id\": \"slow\", \"fail\": 9},\n                {\"id\": \"bad\", \"fail\": 0}, {\"id\": \"a\", \"fail\": 0}]\n        result = run_queue(jobs, handler, 3, completed)\n        self.assertEqual(result, {\"done\": [\"a\"], \"skipped\": [\"old\", \"a\"], \"dead\": [\"bad\", \"slow\"], \"attempts\": 6})\n        self.assertEqual(completed, {\"old\", \"a\"})\n        self.assertEqual(tries[\"bad\"], 1)\n",
+          "data/shipments.json": "[\n  {\n    \"id\": 1,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"ash\"\n  },\n  {\n    \"id\": 2,\n    \"created\": \"2026-11-01T09:00\",\n    \"dest\": \"bay\"\n  },\n  {\n    \"id\": 3,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"cove\"\n  },\n  {\n    \"id\": 4,\n    \"created\": \"2026-11-01T07:30\",\n    \"dest\": \"dune\"\n  },\n  {\n    \"id\": 5,\n    \"created\": \"2026-11-03T10:00\",\n    \"dest\": \"ember\"\n  },\n  {\n    \"id\": 6,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"fen\"\n  },\n  {\n    \"id\": 7,\n    \"created\": \"2026-11-01T09:00\",\n    \"dest\": \"glen\"\n  }\n]\n",
+          "data/jobs.json": "[\n  {\n    \"id\": \"label-0\",\n    \"fail\": 0\n  },\n  {\n    \"id\": \"label-1\",\n    \"fail\": 0\n  },\n  {\n    \"id\": \"label-2\",\n    \"fail\": 1\n  },\n  {\n    \"id\": \"label-3\",\n    \"fail\": 9\n  },\n  {\n    \"id\": \"label-4\",\n    \"invalid\": true\n  },\n  {\n    \"id\": \"label-1\",\n    \"fail\": 0\n  }\n]\n",
+          "build-contract.md": "# Freight gateway contract\n\nImplement paging.parse_limit, paging.encode_cursor, paging.decode_cursor,\npaging.page, limiter.TokenBucket, cache.TTLCache, and jobs.run_queue. Use only\nthe standard library and the injected clock; never call time directly.\n\nparse_limit(raw, default, maximum): None or \"\" returns default. Anything other\nthan an ASCII digit string raises ValueError. Clamp the value to 1..maximum.\n\npage(rows, cursor, limit) is keyset pagination ordered by SORT_KEYS=['id'].\nA row's key is the list of its SORT_KEYS values. Return rows whose key is\ngreater than the decoded cursor (all rows for no cursor), sorted by key, at\nmost limit of them, as {\"items\": rows, \"next\": cursor_or_None}. next encodes\nthe last returned row's key only when more rows remain. A cursor that cannot be\ncompared with the keys raises ValueError.\n\nencode_cursor(values) is URL-safe base64 of the JSON list. decode_cursor(text)\nreturns None for None or \"\", otherwise the decoded list. Raise ValueError unless\nit decodes to a list of len(SORT_KEYS) integers or strings (not booleans).\n\nTokenBucket(capacity, rate, clock) raises ValueError unless capacity >= 1 and\nrate > 0. allow(key) keeps a separate bucket per key that starts full, refills\nrate tokens per second since that key's previous call, and never exceeds\ncapacity. Return (True, 0) and spend a token, or (False, retry_after) where\nretry_after is the whole number of seconds (rounded up) until one token exists.\n\nTTLCache(ttl, clock).get(key, load) returns (value, True) while now < expiry,\notherwise calls load(), stores the value until now + ttl, and returns\n(value, False). A failing load stores nothing. invalidate(key) removes a key\nand ignores missing keys.\n\nrun_queue(jobs, handler, max_attempts, completed) processes jobs first in,\nfirst out. Skip (and record in \"skipped\") any job whose id is in completed. A\nTimeoutError sends the job to the back of the queue until it has failed\nmax_attempts times, then to \"dead\". A ValueError is permanent: dead at once.\nOn success add the id to completed and to \"done\". Count every handler call in\n\"attempts\". Return {\"done\", \"skipped\", \"dead\", \"attempts\"}.\n\nWrite the regression described in test_regression.py: idle time must never\nrefill a bucket above its capacity. The independent build pages by\n(created, id), raises the page size to 3, and tightens the rate limit and retry\nbudget in settings.py.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it."
+    },
+    "transfer": {
+      "filename": "verify.py",
+      "starter": "import json\nfrom pathlib import Path\nfrom settings import CAPACITY, RATE, MAX_PAGE, TTL, MAX_ATTEMPTS\nfrom paging import parse_limit, page\nfrom limiter import TokenBucket\nfrom cache import TTLCache\nfrom jobs import run_queue\n\n\ndef main():\n    now = [0]\n    clock = lambda: now[0]\n\n    rows = json.loads(Path(\"data/shipments.json\").read_text())\n    cursor, pages, seen = None, [], []\n    while True:\n        result = page(rows, cursor, parse_limit(\"50\", 2, MAX_PAGE))\n        pages.append([row[\"id\"] for row in result[\"items\"]])\n        cursor = result[\"next\"]\n        if cursor is None:\n            break\n    print(f\"pages={pages}\")\n\n    bucket = TokenBucket(CAPACITY, RATE, clock)\n    burst = [bucket.allow(\"dock-a\") for _ in range(5)]\n    other = bucket.allow(\"dock-b\")[0]\n    now[0] = 2\n    later = bucket.allow(\"dock-a\")[0]\n    statuses = [200 if allowed else 429 for allowed, _ in burst]\n    print(f\"dock-a={statuses} retry_after={burst[-1][1]} dock-b={200 if other else 429} after_2s={200 if later else 429}\")\n\n    cache, loads = TTLCache(TTL, clock), []\n    def load():\n        loads.append(now[0])\n        return {\"region\": \"north\", \"open\": len(loads)}\n    hits = [cache.get(\"report:north\", load)[1] for _ in range(2)]\n    now[0] += TTL\n    hits.append(cache.get(\"report:north\", load)[1])\n    cache.invalidate(\"report:north\")\n    hits += [cache.get(\"report:north\", load)[1] for _ in range(2)]\n    print(f\"cache hits={hits} loads={len(loads)}\")\n\n    failures = {}\n    def handler(job):\n        if job.get(\"invalid\"):\n            raise ValueError(\"invalid label\")\n        failures[job[\"id\"]] = failures.get(job[\"id\"], 0) + 1\n        if failures[job[\"id\"]] <= job.get(\"fail\", 0):\n            raise TimeoutError(\"printer busy\")\n    jobs = json.loads(Path(\"data/jobs.json\").read_text())\n    summary = run_queue(jobs, handler, MAX_ATTEMPTS, {\"label-0\"})\n    print(\"jobs \" + \" \".join(f\"{name}={value}\" for name, value in summary.items()))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "objective": "Build the project from its explicit interface and verify its success and failure cases.",
+      "rules": [
+        "Read build-contract.md in View provided files before editing.",
+        "Use the README commands from a fresh ZIP extraction. Keep credentials and generated evidence out of source control.",
+        "Write the required regression so it passes your implementation and fails the supplied defect.",
+        "Explain one success, one failure, and the independent change using observed results."
+      ],
+      "cases": [
+        {
+          "name": "Run the integrated project verification",
+          "project": {
+            "type": "command",
+            "argv": []
+          },
+          "expected": {
+            "stdout": "pages=[[4, 2, 7], [1, 3, 6], [5]]\ndock-a=[200, 200, 429, 429, 429] retry_after=2 dock-b=200 after_2s=200\ncache hits=[False, True, False, False, True] loads=3\njobs done=['label-1', 'label-2'] skipped=['label-0', 'label-1'] dead=['label-4', 'label-3'] attempts=6\n",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        {
+          "name": "Verify the visible implementation contract",
+          "project": {
+            "type": "unittest",
+            "module": "contract_tests"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Run your regression suite",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression"
+          },
+          "expected": "passes"
+        },
+        {
+          "name": "Your regression catches the deliberately broken implementation",
+          "project": {
+            "type": "unittest",
+            "module": "test_regression",
+            "defect": {
+              "limiter.py": "import math\n\n\nclass TokenBucket:\n    def __init__(self, capacity, rate, clock):\n        if capacity < 1 or rate <= 0:\n            raise ValueError(\"capacity and rate must be positive\")\n        self.capacity = capacity\n        self.rate = rate\n        self.clock = clock\n        self.buckets = {}\n\n    def allow(self, key):\n        now = self.clock()\n        tokens, last = self.buckets.get(key, (self.capacity, now))\n        tokens = tokens + (now - last) * self.rate\n        if tokens >= 1:\n            self.buckets[key] = (tokens - 1, now)\n            return True, 0\n        self.buckets[key] = (tokens, now)\n        return False, math.ceil((1 - tokens) / self.rate)\n"
+            }
+          },
+          "expected": "catches defect"
+        },
+        {
+          "name": "Document the clean setup commands",
+          "project": {
+            "type": "readme",
+            "lines": [
+              "python verify.py",
+              "python -m unittest -v contract_tests test_regression"
+            ]
+          },
+          "expected": "documented"
+        }
+      ],
+      "project": {
+        "archive": "freight-gateway-independent",
+        "files": {
+          "paging.py": "",
+          "limiter.py": "",
+          "cache.py": "",
+          "jobs.py": "",
+          "test_regression.py": "",
+          "README.md": "# Freight Gateway\n\nPython 3.12, standard library only. From a fresh extraction run:\n\npython verify.py\npython -m unittest -v contract_tests test_regression\n\nverify.py exercises four backend-scale building blocks with a fake clock, so\nevery run is deterministic: cursor pages over data/shipments.json, a token\nbucket for two clients, a TTL cache with expiry and invalidation, and a job\nqueue with retries, a dead letter, and a duplicate delivery that is skipped.\n\nThese are in-process versions. In a multi-worker deployment the limiter,\ncache, and queue need shared storage such as Redis or PostgreSQL; the\ninterfaces and tests here stay the same, and the walkthrough should say so.\n"
+        },
+        "assets": {
+          "settings.py": "SORT_KEYS = ['created', 'id']\nMAX_PAGE = 3\nCAPACITY = 2\nRATE = 0.5\nTTL = 30\nMAX_ATTEMPTS = 2\n",
+          "contract_tests.py": "import unittest\nfrom settings import SORT_KEYS\nfrom paging import parse_limit, encode_cursor, decode_cursor, page\nfrom limiter import TokenBucket\nfrom cache import TTLCache\nfrom jobs import run_queue\n\nROWS = [{\"id\": 1, \"created\": \"b\"}, {\"id\": 2, \"created\": \"a\"}, {\"id\": 3, \"created\": \"b\"},\n        {\"id\": 4, \"created\": \"a\"}, {\"id\": 5, \"created\": \"c\"}]\n\n\ndef all_pages(rows, limit):\n    cursor, ids = None, []\n    while True:\n        result = page(rows, cursor, limit)\n        ids.append([row[\"id\"] for row in result[\"items\"]])\n        cursor = result[\"next\"]\n        if cursor is None:\n            return ids\n\n\nclass Clock:\n    def __init__(self):\n        self.now = 0\n\n    def __call__(self):\n        return self.now\n\n\nclass Contract(unittest.TestCase):\n    def test_parse_limit(self):\n        self.assertEqual([parse_limit(raw, 20, 100) for raw in [None, \"\", \"5\", \"0\", \"500\"]], [20, 20, 5, 1, 100])\n        for raw in [\"ten\", \"-1\", \"1.5\", \"\\u0663\"]:\n            with self.assertRaises(ValueError):\n                parse_limit(raw, 20, 100)\n\n    def test_pages_cover_every_row_once_in_key_order(self):\n        order = sorted(ROWS, key=lambda row: [row[name] for name in SORT_KEYS])\n        pages = all_pages(ROWS, 2)\n        self.assertEqual(sum(pages, []), [row[\"id\"] for row in order])\n        self.assertTrue(all(len(p) <= 2 for p in pages))\n        self.assertEqual(page([], None, 3), {\"items\": [], \"next\": None})\n\n    def test_cursor_survives_an_inserted_earlier_row(self):\n        first = page(ROWS, None, 2)\n        earlier = {name: (\"\" if name == \"created\" else 0) for name in SORT_KEYS}\n        second = page(ROWS + [earlier], first[\"next\"], 10)\n        ids = [row[\"id\"] for row in first[\"items\"] + second[\"items\"]]\n        self.assertEqual(sorted(ids), [1, 2, 3, 4, 5])\n\n    def test_cursor_is_opaque_and_validated(self):\n        values = [ROWS[0][name] for name in SORT_KEYS]\n        self.assertEqual(decode_cursor(encode_cursor(values)), values)\n        self.assertIsNone(decode_cursor(None))\n        for bad in [\"!!!\", encode_cursor({\"id\": 1}), encode_cursor([True] * len(SORT_KEYS)), encode_cursor([1] * (len(SORT_KEYS) + 1)), \"\\u00e9\"]:\n            with self.assertRaises(ValueError):\n                page(ROWS, bad, 2)\n\n    def test_token_bucket_bursts_refills_and_reports_retry_after(self):\n        clock = Clock()\n        bucket = TokenBucket(2, 0.5, clock)\n        self.assertEqual([bucket.allow(\"a\") for _ in range(3)], [(True, 0), (True, 0), (False, 2)])\n        self.assertEqual(bucket.allow(\"b\"), (True, 0))\n        clock.now = 1\n        self.assertEqual(bucket.allow(\"a\"), (False, 1))\n        clock.now = 2\n        self.assertEqual(bucket.allow(\"a\"), (True, 0))\n        with self.assertRaises(ValueError):\n            TokenBucket(0, 1, clock)\n\n    def test_cache_hits_expires_and_invalidates(self):\n        clock, loads = Clock(), []\n        cache = TTLCache(10, clock)\n        load = lambda: loads.append(clock.now) or len(loads)\n        self.assertEqual(cache.get(\"k\", load), (1, False))\n        clock.now = 9\n        self.assertEqual(cache.get(\"k\", load), (1, True))\n        clock.now = 10\n        self.assertEqual(cache.get(\"k\", load), (2, False))\n        cache.invalidate(\"k\")\n        cache.invalidate(\"missing\")\n        self.assertEqual(cache.get(\"k\", load), (3, False))\n\n    def test_cache_does_not_store_failed_loads(self):\n        cache = TTLCache(10, Clock())\n        def broken():\n            raise TimeoutError(\"database slow\")\n        with self.assertRaises(TimeoutError):\n            cache.get(\"k\", broken)\n        self.assertEqual(cache.get(\"k\", lambda: \"ok\"), (\"ok\", False))\n\n    def test_queue_retries_dead_letters_and_skips_duplicates(self):\n        tries = {}\n        def handler(job):\n            tries[job[\"id\"]] = tries.get(job[\"id\"], 0) + 1\n            if job[\"id\"] == \"bad\":\n                raise ValueError(\"invalid\")\n            if tries[job[\"id\"]] <= job[\"fail\"]:\n                raise TimeoutError(\"busy\")\n        completed = {\"old\"}\n        jobs = [{\"id\": \"a\", \"fail\": 1}, {\"id\": \"old\", \"fail\": 0}, {\"id\": \"slow\", \"fail\": 9},\n                {\"id\": \"bad\", \"fail\": 0}, {\"id\": \"a\", \"fail\": 0}]\n        result = run_queue(jobs, handler, 3, completed)\n        self.assertEqual(result, {\"done\": [\"a\"], \"skipped\": [\"old\", \"a\"], \"dead\": [\"bad\", \"slow\"], \"attempts\": 6})\n        self.assertEqual(completed, {\"old\", \"a\"})\n        self.assertEqual(tries[\"bad\"], 1)\n",
+          "data/shipments.json": "[\n  {\n    \"id\": 1,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"ash\"\n  },\n  {\n    \"id\": 2,\n    \"created\": \"2026-11-01T09:00\",\n    \"dest\": \"bay\"\n  },\n  {\n    \"id\": 3,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"cove\"\n  },\n  {\n    \"id\": 4,\n    \"created\": \"2026-11-01T07:30\",\n    \"dest\": \"dune\"\n  },\n  {\n    \"id\": 5,\n    \"created\": \"2026-11-03T10:00\",\n    \"dest\": \"ember\"\n  },\n  {\n    \"id\": 6,\n    \"created\": \"2026-11-02T08:00\",\n    \"dest\": \"fen\"\n  },\n  {\n    \"id\": 7,\n    \"created\": \"2026-11-01T09:00\",\n    \"dest\": \"glen\"\n  }\n]\n",
+          "data/jobs.json": "[\n  {\n    \"id\": \"label-0\",\n    \"fail\": 0\n  },\n  {\n    \"id\": \"label-1\",\n    \"fail\": 0\n  },\n  {\n    \"id\": \"label-2\",\n    \"fail\": 1\n  },\n  {\n    \"id\": \"label-3\",\n    \"fail\": 9\n  },\n  {\n    \"id\": \"label-4\",\n    \"invalid\": true\n  },\n  {\n    \"id\": \"label-1\",\n    \"fail\": 0\n  }\n]\n",
+          "build-contract.md": "# Freight gateway contract\n\nImplement paging.parse_limit, paging.encode_cursor, paging.decode_cursor,\npaging.page, limiter.TokenBucket, cache.TTLCache, and jobs.run_queue. Use only\nthe standard library and the injected clock; never call time directly.\n\nparse_limit(raw, default, maximum): None or \"\" returns default. Anything other\nthan an ASCII digit string raises ValueError. Clamp the value to 1..maximum.\n\npage(rows, cursor, limit) is keyset pagination ordered by SORT_KEYS=['created', 'id'].\nA row's key is the list of its SORT_KEYS values. Return rows whose key is\ngreater than the decoded cursor (all rows for no cursor), sorted by key, at\nmost limit of them, as {\"items\": rows, \"next\": cursor_or_None}. next encodes\nthe last returned row's key only when more rows remain. A cursor that cannot be\ncompared with the keys raises ValueError.\n\nencode_cursor(values) is URL-safe base64 of the JSON list. decode_cursor(text)\nreturns None for None or \"\", otherwise the decoded list. Raise ValueError unless\nit decodes to a list of len(SORT_KEYS) integers or strings (not booleans).\n\nTokenBucket(capacity, rate, clock) raises ValueError unless capacity >= 1 and\nrate > 0. allow(key) keeps a separate bucket per key that starts full, refills\nrate tokens per second since that key's previous call, and never exceeds\ncapacity. Return (True, 0) and spend a token, or (False, retry_after) where\nretry_after is the whole number of seconds (rounded up) until one token exists.\n\nTTLCache(ttl, clock).get(key, load) returns (value, True) while now < expiry,\notherwise calls load(), stores the value until now + ttl, and returns\n(value, False). A failing load stores nothing. invalidate(key) removes a key\nand ignores missing keys.\n\nrun_queue(jobs, handler, max_attempts, completed) processes jobs first in,\nfirst out. Skip (and record in \"skipped\") any job whose id is in completed. A\nTimeoutError sends the job to the back of the queue until it has failed\nmax_attempts times, then to \"dead\". A ValueError is permanent: dead at once.\nOn success add the id to completed and to \"done\". Count every handler call in\n\"attempts\". Return {\"done\", \"skipped\", \"dead\", \"attempts\"}.\n\nWrite the regression described in test_regression.py: idle time must never\nrefill a bucket above its capacity. The independent build pages by\n(created, id), raises the page size to 3, and tightens the rate limit and retry\nbudget in settings.py.\n",
+          ".gitignore": ".venv/\n__pycache__/\n"
+        },
+        "argv": []
+      },
+      "explanation": {
+        "prompt": "Which evidence demonstrates completion of this project?",
+        "choices": [
+          "A reproducible artifact, meaningful failure checks, and an explanation of the design tradeoff.",
+          "A green log line without its command or inputs.",
+          "A copied reference solution without independent verification."
+        ],
+        "answer": 0,
+        "feedback": "Completion connects source, the explicit contract, observed checks, and an independent change."
+      },
+      "reflectionPrompt": "Describe one boundary or failure test, the behavior you observed, and a design tradeoff. For the independent build, explain what changed and which regression proves it.",
+      "independentFiles": [
+        "paging.py",
+        "limiter.py",
+        "cache.py",
+        "jobs.py",
+        "test_regression.py"
+      ]
+    },
+    "hints": [
+      "Read the interface and run one provided check before implementing.",
+      "Separate boundary validation from computation and external I/O.",
+      "Use a failing regression to locate the smallest broken contract."
+    ],
+    "concept": "Page large collections with cursors, rate-limit clients, cache reads safely, and run slow work in retrying background jobs.",
+    "example": {
+      "code": "rows = [{\"id\": n} for n in range(1, 8)]\nafter, limit = 0, 3\nwhile True:\n    page = [r[\"id\"] for r in rows if r[\"id\"] > after][:limit]\n    if not page:\n        break\n    print(page)\n    after = page[-1]\n",
+      "note": "The chapter examples establish the project prerequisites."
+    },
+    "prediction": {
+      "prompt": "What should happen when a required release check fails?",
+      "choices": [
+        "Keep the failure visible and repair the contract before recording completion.",
+        "Delete the check and keep the same claim.",
+        "Report success because another check passed."
+      ],
+      "answer": 0,
+      "feedback": "An incomplete prerequisite remains part of the project evidence."
+    }
   }
 ]

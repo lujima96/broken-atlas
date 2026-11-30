@@ -9,6 +9,7 @@ import model_project
 import forge_project
 import grounding_project
 import capstone_project
+from interview_projects import clockwork_project, route_project, gateway_project
 
 ROOT=Path(__file__).resolve().parents[2]
 PROJECTS={
@@ -17,6 +18,9 @@ PROJECTS={
     'prompt-forge':('atlas-prompt-assistant','Atlas Prompt Assistant',forge_project),
     'answer-citadel':('atlas-cited-answers','Cited Atlas Answers',grounding_project),
     'launch-spire':('atlas-operations-capstone','Atlas Operations Capstone',capstone_project),
+    'clockwork-annex':('instrument-pipeline','Instrument Pipeline',clockwork_project),
+    'cartographers-trial':('relay-route-planner','Relay Route Planner',route_project),
+    'freight-exchange':('freight-gateway','Freight Gateway',gateway_project),
 }
 
 

@@ -60,7 +60,7 @@ Vite builds a static Site in `dist/`. Setup copies the pinned Pyodide runtime an
 - Pass the integrated coding mission with its documented tests and explanation rubric. Then complete the independent build from blank Python implementation files. Its specification, data, documentation, and verification tools remain available. Passing that build restores the region and opens the next chapter.
 - The hint ladder and worked solutions belong to practice. Optional reviews are available for refreshers. Previously unlocked chapters and earlier drafts remain accessible. A new independent build has its own progress record.
 - Reading position, notes, selected quiz answers, attempt results, code, and settings save in IndexedDB with an immediate browser recovery copy. Local development also mirrors progress to `.atlas-local/progress.json` and restores it on startup. Existing coding drafts and evidence keep their quest-version keys. Learners can also export a Python file.
-- Settings includes progress backup download and restore, reading text size, and editor font size. Restore validates the file before asking to replace local progress. The Portfolio view collects chapter artifacts and saved interview walkthrough answers. The world map groups all 21 chapters by stage.
+- Settings includes progress backup download and restore, reading text size, and editor font size. Restore validates the file before asking to replace local progress. The Portfolio view collects chapter artifacts and saved interview walkthrough answers. The world map groups all 24 chapters by stage.
 
 Advanced readings now include 16 bridge lessons with worked numerical tables,
 runnable traces, and 18 editable mini-labs. Work through these smaller boundaries
@@ -180,8 +180,8 @@ Five chapters complete the authored path after The Index Hall:
 
 Each has two reading cycles, two six-question diagnostic quiz variants per cycle, scaffolded
 exercises, fresh coding problems, an eight-question chapter test, an integrated
-mission, a blank independent build, and interview prompts. The course has 48
-cycles and 120 versioned quests. Reports reviewed in the browser are consistency
+mission, a blank independent build, and interview prompts. The course has 55
+cycles and 137 versioned quests. Reports reviewed in the browser are consistency
 checks and learning aids, rather than private attestations of native execution.
 
 Normal tests make no paid model calls and provision no cloud resources. Native
@@ -190,7 +190,24 @@ and remote deployment results have different evidence labels. Citation quote
 integrity alone does not establish semantic support. Small synthetic fixtures
 demonstrate mechanics rather than broad real-world model quality.
 
-To check all ten new practice/independent project ZIPs, use Python 3.12 with the
+## Branch chapters: Python depth, algorithms, and backend scale
+
+Three chapters branch off the main route at the point where their prerequisites
+are taught. They do not block later chapters, so the main route and its saved
+progress are unchanged. Each one follows the full chapter pattern and ends in a
+standard-library project that runs in the browser and from a clean ZIP.
+
+| Chapter | Opens after | Artifact and evidence |
+| --- | --- | --- |
+| The Clockwork Annex | The Instrument Workshop | Iterators, generators, decorators, and context managers. The Instrument Pipeline streams readings lazily, retries a flaky uplink with a `functools.wraps` decorator, and rolls back a failed batch with a transaction context manager. Contract tests prove the stages never read past what they need. |
+| The Cartographer’s Trial | The Relayworks | Big-O analysis, hashing, binary search, recursion, stacks, queues, heaps, BFS, and Dijkstra, practiced as interview problems. The Relay Route Planner validates a link file and compares fewest-hop and cheapest routes without recursion. The independent build closes a tower. |
+| The Freight Exchange | The Service Harbor | Keyset pagination with opaque cursors, token-bucket rate limiting with Retry-After, TTL caching with invalidation, and a background job queue with retries, dead letters, and idempotent redelivery. The independent build pages by a composite key. |
+
+These projects use in-process stand-ins and an injected clock. Their READMEs
+explain where a multi-worker deployment needs shared storage such as Redis or
+PostgreSQL.
+
+To check all thirteen practice/independent project ZIPs, use Python 3.12 with the
 exported native requirements and CPU PyTorch. Set `ATLAS_TEST_DATABASE_URL` to a
 **disposable** PostgreSQL database, then run:
 

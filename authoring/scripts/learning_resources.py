@@ -283,6 +283,18 @@ def demonstration_resources(chapters):
        ['Return only version and ready.', 'ready is true only when version is nonempty and both dependencies are ready. Never expose token.'],
        [('Healthy', [{'version':'v1','token':'secret'},True,True], {'version':'v1','ready':True}), ('Storage down', [{'version':'v1'},False,True], {'version':'v1','ready':False}), ('Missing version', [{},True,True], {'version':'','ready':False})],
        'def public_release(config, db_ready, model_ready):\n    version=config.get("version","")\n    return {"version":version,"ready":bool(version) and db_ready and model_ready}\n'),
+      ('clockwork-annex', 'Skip comment lines while batching a stream', 'clean_batches', 'lines, size',
+       ['Strip each line. Skip blank lines and lines starting with "#".', 'Group the remaining lines into consecutive lists of at most size items; size is positive.'],
+       [('Mixed', [['a','# x','','b','c'],2], [['a','b'],['c']]), ('Only comments', [['#','# y'],3], []), ('Whitespace', [['  a  ',' '],1], [['a']]), ('Empty', [[],2], [])],
+       'def clean_batches(lines, size):\n    out, batch = [], []\n    for line in lines:\n        text = line.strip()\n        if not text or text.startswith("#"): continue\n        batch.append(text)\n        if len(batch) == size:\n            out.append(batch); batch = []\n    if batch: out.append(batch)\n    return out\n'),
+      ('cartographers-trial', 'Return the shortest route instead of its length', 'route', 'links, start, goal',
+       ['links are [a, b] two-way pairs. Use breadth-first search and explore neighbors in ascending name order.', 'Return the towers from start to goal, [start] when they are equal, or None when unreachable.'],
+       [('Two hops', [[['a','b'],['b','c']],'a','c'], ['a','b','c']), ('Tie by name', [[['a','c'],['a','b'],['b','d'],['c','d']],'a','d'], ['a','b','d']), ('Same tower', [[],'a','a'], ['a']), ('Unreachable', [[['a','b']],'a','z'], None)],
+       'from collections import deque\ndef route(links, start, goal):\n    graph = {}\n    for a, b in links:\n        graph.setdefault(a, []).append(b); graph.setdefault(b, []).append(a)\n    parent, queue = {start: None}, deque([start])\n    while queue:\n        node = queue.popleft()\n        if node == goal:\n            path = []\n            while node is not None:\n                path.append(node); node = parent[node]\n            return path[::-1]\n        for nxt in sorted(graph.get(node, [])):\n            if nxt not in parent:\n                parent[nxt] = node; queue.append(nxt)\n    return None\n'),
+      ('freight-exchange', 'Add Retry-After to a fixed-window limiter', 'window_status', 'times, limit, window',
+       ['Count requests per fixed window; a request at time t belongs to window t // window.', 'Return [status, retry_after] per request: [200, 0] within the limit, otherwise [429, seconds until the next window starts].'],
+       [('Over the limit', [[0,1,2,10],2,10], [[200,0],[200,0],[429,8],[200,0]]), ('Window edge', [[9,10],1,10], [[200,0],[200,0]]), ('Empty', [[],1,10], [])],
+       'def window_status(times, limit, window):\n    counts, out = {}, []\n    for t in times:\n        w = t // window\n        counts[w] = counts.get(w, 0) + 1\n        out.append([200, 0] if counts[w] <= limit else [429, (w + 1) * window - t])\n    return out\n'),
     ]
     result = {}
     for id, title, entry, params, rules, cases, solution in specs:
@@ -340,6 +352,10 @@ def review_resources(chapters, demonstrations):
         ['Return true only if ready, persisted, parity, and authenticated are all explicitly true.', 'Missing or merely truthy values are not proof.'],
         [('Complete', [{'ready':True,'persisted':True,'parity':True,'authenticated':True}],True), ('Lost state', [{'ready':True,'persisted':False,'parity':True,'authenticated':True}],False), ('Missing', [{}],False), ('Truthy string', [{'ready':'yes','persisted':True,'parity':True,'authenticated':True}],False)],
         'def recovery_checks(observed):\n    return all(observed.get(key) is True for key in ["ready","persisted","parity","authenticated"])\n'),
+      'interview-readiness': function('reachable_within','links, start, limit', 'Combine a queue, a seen set, and a budget.',
+        ['links are [a, b] two-way pairs. Count distinct towers other than start reachable in at most limit hops.', 'A limit of 0 or less returns 0.'],
+        [('Budget', [[['a','b'],['b','c'],['c','d']],'a',2], 2), ('Cycle', [[['a','b'],['b','a']],'a',5], 1), ('Zero budget', [[['a','b']],'a',0], 0), ('Isolated', [[],'a',3], 0)],
+        'from collections import deque\ndef reachable_within(links, start, limit):\n    graph = {}\n    for a, b in links:\n        graph.setdefault(a, []).append(b); graph.setdefault(b, []).append(a)\n    hops, queue = {start: 0}, deque([start])\n    while queue:\n        node = queue.popleft()\n        if hops[node] == limit: continue\n        for nxt in graph.get(node, []):\n            if nxt not in hops:\n                hops[nxt] = hops[node] + 1; queue.append(nxt)\n    return len(hops) - 1 if limit > 0 else 0\n'),
     }
     groups = [
       ('foundations', 'State, functions, and validation', ['ember-road','ashen-reach'], 'signal-ridge'),
@@ -353,6 +369,7 @@ def review_resources(chapters, demonstrations):
       ('ownership-and-selection', 'Isolation, retries, and model selection', ['service-harbor','model-workshop'], 'service-harbor'),
       ('bounded-answers', 'Tool permissions and citation evidence', ['prompt-forge','answer-citadel'], 'answer-citadel'),
       ('capstone-recovery', 'Recovery across application boundaries', ['watchtower','signal-exchange','launch-spire'], 'launch-spire'),
+      ('interview-readiness', 'Lazy streams, graph search, and request budgets', ['clockwork-annex','cartographers-trial','freight-exchange'], 'cartographers-trial'),
     ]
     result = []
     for id, title, sources, task_source in groups:

@@ -47,6 +47,8 @@ def build_cycle(chapter, number, spec):
                 effect=spec['effect'], location=chapter['title'])
     task = function_task(spec['practice'])
     task['explanation'] = question(*spec['explanation'])
+    if spec.get('packages'):
+        task['packages'] = spec['packages']
     transfer = function_task(spec['transfer'])
     example = spec['example']
     quest = dict(**meta, kind='quest', task=task, transfer=transfer,
@@ -68,7 +70,9 @@ def build_cycle(chapter, number, spec):
 
 
 def main():
-    from extension_lessons import CHAPTERS
+    from extension_lessons import CHAPTERS as EXTENSION
+    from interview_lessons import CHAPTERS as INTERVIEW
+    CHAPTERS = EXTENSION + INTERVIEW
     from extension_projects import project_mission
     chapters_path = ROOT / 'src/content/chapters.json'
     quests_path = ROOT / 'src/content/ashen-reach.json'

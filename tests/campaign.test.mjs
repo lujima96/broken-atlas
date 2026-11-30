@@ -167,18 +167,20 @@ test('all chapters require independent builds for a new learner', () => {
   assert.deepEqual(value.retainedChapterAccess, [])
   for (const [index, chapter] of chapters.entries()) {
     const mission = quests.find(quest => quest.id === chapter.mission)
-    const nextReading = chapters[index + 1]?.cycles[0].quest
+    // Branch chapters share a prerequisite, so check every chapter this one unlocks.
+    const nextReadings = chapters.filter(next => next.prerequisite === chapter.id).map(next => 'reading:' + next.cycles[0].quest)
+    const nextStates = () => nextReadings.map(id => step(value, id).state)
     assert.equal(step(value, 'reading:' + chapter.cycles[0].quest).state, 'available')
     assert.equal(step(value, 'mission-variant:' + mission.id).state, 'locked')
     value = passChapterTest(value, chapter.id)
     assert.equal(step(value, 'mission:' + mission.id).state, 'available')
-    if (nextReading) assert.equal(step(value, 'reading:' + nextReading).state, 'locked')
+    assert.ok(nextStates().every(state => state === 'locked'))
     value.records[mission.id + '@' + mission.version] = { completedAt: 3 }
     assert.equal(step(value, 'mission-variant:' + mission.id).state, 'available')
-    if (nextReading) assert.equal(step(value, 'reading:' + nextReading).state, 'locked')
+    assert.ok(nextStates().every(state => state === 'locked'))
     value.records[independentBuildKey(mission)] = { independentAt: 4 }
     assert.equal(campaign(value)[index].restored, true)
-    if (nextReading) assert.equal(step(value, 'reading:' + nextReading).state, 'available')
+    assert.ok(nextStates().every(state => state === 'available'))
   }
 })
 
@@ -203,7 +205,7 @@ test('every previous ten-question pass still opens its original coding work and 
     value.records[independentBuildKey(mission)] = {independentAt:4,code:{transfer:'saved work'}}
     assert.equal(campaign(value).find(path=>path.chapter.id===chapter.id).restored,true)
   }
-  assert.equal(campaign(value).filter(path=>path.restored).length,21)
+  assert.equal(campaign(value).filter(path=>path.restored).length,chapters.length)
   assert.equal(readProgressBackup(progressBackup({...value,active:founder})).progress.records[independentBuildKey(quests.find(q=>q.id==='courier-dispatch'))].code.transfer,'saved work')
 })
 
